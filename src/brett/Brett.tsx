@@ -17,6 +17,8 @@ type Props = {
   sisteTrekk?: [string, string];
   /** `styrke` fra 0 til 1: hvor tykk og tydelig pilen tegnes. Utelatt gir en vanlig pil. */
   piler?: { fra: string; til: string; styrke?: number }[];
+  /** felt som fremheves, f.eks. brikken et hint peker på */
+  markerte?: string[];
   onTrekk?: (fra: string, til: string) => void;
   /** økes for å tegne stillingen på nytt selv om den er uendret, f.eks. etter et avvist trekk */
   versjon?: number;
@@ -30,13 +32,21 @@ const pensel = (styrke: number) => `styrke-${STYRKER[Math.round(Math.min(Math.ma
 const pensler = Object.fromEntries(
   [...STYRKER].map((k, i) => [`styrke-${k}`, { key: `s${k}`, color: '#15781B', opacity: 0.3 + (0.7 * i) / 9, lineWidth: 10 }]),
 ) as unknown as DrawBrushes;
-const pil = (p: { fra: string; til: string; styrke?: number }): DrawShape =>
-  p.styrke === undefined
-    ? { orig: p.fra as Key, dest: p.til as Key, brush: 'green' }
-    : { orig: p.fra as Key, dest: p.til as Key, brush: pensel(p.styrke), modifiers: { lineWidth: 4 + 12 * p.styrke } };
+// Pilhodet vokser med linjebredden, så på et trekk til nabofeltet (d2–d3) dekker et tykt hode hele
+// feltet. Korte piler tegnes derfor tynnere, og den tykkeste pilen er smalere enn chessground sin.
+const avstand = (fra: string, til: string) =>
+  Math.max(Math.abs(fra.charCodeAt(0) - til.charCodeAt(0)), Math.abs(fra.charCodeAt(1) - til.charCodeAt(1)));
+const bredde = (p: { fra: string; til: string; styrke?: number }) =>
+  Math.round((4 + 7 * (p.styrke ?? 0.8)) * (avstand(p.fra, p.til) <= 1 ? 0.7 : 1));
+const pil = (p: { fra: string; til: string; styrke?: number }): DrawShape => ({
+  orig: p.fra as Key,
+  dest: p.til as Key,
+  brush: pensel(p.styrke ?? 1),
+  modifiers: { lineWidth: bredde(p) },
+});
 
 /** Det felles sjakkbrettet. Verktøyet bestemmer hva som vises og hva et trekk betyr. */
-export function Brett({ fen, nederst, iTrekket, lovlige, sisteTrekk, piler, onTrekk, versjon }: Props) {
+export function Brett({ fen, nederst, iTrekket, lovlige, sisteTrekk, piler, markerte, onTrekk, versjon }: Props) {
   const element = useRef<HTMLDivElement>(null);
   const api = useRef<Api | null>(null);
   const trekk = useRef(onTrekk);
@@ -58,6 +68,7 @@ export function Brett({ fen, nederst, iTrekket, lovlige, sisteTrekk, piler, onTr
       orientation: nederst,
       turnColor: iTrekket,
       lastMove: sisteTrekk as Key[] | undefined,
+      highlight: { custom: new Map((markerte ?? []).map((k) => [k as Key, 'markert'])) },
       movable: {
         color: lovlige ? iTrekket : undefined,
         dests: (lovlige ?? new Map()) as Map<Key, Key[]>,
@@ -67,7 +78,7 @@ export function Brett({ fen, nederst, iTrekket, lovlige, sisteTrekk, piler, onTr
     api.current?.setAutoShapes(
       [...(piler ?? [])].sort((a, b) => (a.styrke ?? 1) - (b.styrke ?? 1)).map(pil),
     );
-  }, [fen, nederst, iTrekket, lovlige, sisteTrekk, piler, versjon]);
+  }, [fen, nederst, iTrekket, lovlige, sisteTrekk, piler, markerte, versjon]);
 
   return (
     <div className="brett">

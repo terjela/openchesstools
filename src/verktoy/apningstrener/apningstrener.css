@@ -18,34 +18,94 @@
   gap: 16px;
 }
 
-.apningsliste {
+/* Åpningene som et tre: familien øverst, variantene under. */
+.apningstre,
+.apningstre ul {
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.apningstre {
   background: var(--flate);
   border: 1px solid var(--linje);
   border-radius: 12px;
   overflow: hidden;
 }
 
-.apningsliste li + li {
+.apningstre li {
   border-top: 1px solid var(--linje);
 }
 
-.apningsliste a {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 2fr) auto;
-  gap: 4px 16px;
-  align-items: baseline;
-  min-height: 44px;
-  padding: 12px 16px;
-  box-sizing: border-box;
-  color: var(--tekst);
-  text-decoration: none;
+.apningstre > li:first-child {
+  border-top: 0;
 }
 
-.apningsliste a:hover {
+.grenrad {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 16px 8px calc(8px + var(--ledd, 0) * 24px);
+}
+
+.gren-veksle {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--dempet);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.gren-veksle span {
+  display: inline-block;
+  transition: transform 0.15s;
+}
+
+.gren-veksle[aria-expanded='true'] span {
+  transform: rotate(90deg);
+}
+
+.gren-veksle:hover {
   background: var(--aksent-svak);
+  color: var(--aksent-svak-tekst);
+}
+
+.gren-innhold {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 11px;
+}
+
+.gren-apning {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+}
+
+.gren-apning .notasjon {
+  flex: 1 1 220px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.fargevalg {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.fargevalg .knapp {
+  min-width: 72px;
+  padding: 0 14px;
 }
 
 .apningsnavn {
@@ -53,23 +113,240 @@
 }
 
 @media (max-width: 640px) {
-  .apningsliste a {
-    grid-template-columns: minmax(0, 1fr);
+  .grenrad {
+    padding-left: calc(4px + min(var(--ledd, 0), 3) * 16px);
+    padding-right: 12px;
+  }
+
+  .fargevalg {
+    margin-left: 0;
   }
 }
 
+/* Kortene i «Fortsett der du slapp»: én åpningsfamilie per kort, variantene under. */
+.pagaende {
+  gap: 8px;
+}
+
+.pagaende-rader {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pagaende-rader li {
+  padding-left: calc(min(var(--ledd, 0), 3) * 16px);
+}
+
+/* Navn og status til venstre, «Fortsett» og menyen til høyre. */
+.pagaende-rad {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pagaende-tekst {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.pagaende-navn {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.pagaende-rad .knapp {
+  flex: none;
+  padding: 0 16px;
+}
+
+/* Menyen med slett-valgene: diskret, og ikke ved siden av «Fortsett» som en lik knapp. */
+.meny-knapp {
+  flex: none;
+  width: 36px;
+  height: 44px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--dempet);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.meny-knapp:hover,
+.meny-knapp:focus-visible,
+.meny-knapp[aria-expanded='true'] {
+  background: var(--aksent-svak);
+  color: var(--aksent-svak-tekst);
+}
+
+.pagaende-meny {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 8px;
+}
+
+.bekreft {
+  border-top: 1px solid var(--linje);
+  padding-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.bekreft p {
+  margin: 0;
+}
+
+/* Velger */
+
+/* Kom-i-gang for en profil uten fremdrift: hvordan treningen foregår, og åpninger å begynne med. */
+.kom-i-gang {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.kom-i-gang .ingress {
+  margin: 0;
+  max-width: 68ch;
+}
+
+.kom-i-gang .seksjonstittel {
+  margin-bottom: 4px;
+}
+
+.anbefalte {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.anbefalt {
+  gap: 4px;
+}
+
+.anbefalt p {
+  margin: 0;
+}
+
+.anbefalt-handling {
+  margin-top: auto;
+  padding-top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.anbefalt-annen {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  font-size: 15px;
+  color: var(--aksent);
+}
+
+/* Nivå med forklaringen under. */
+.niva-felt {
+  flex: 1 1 240px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.niva-felt p {
+  margin: 0;
+  max-width: 44ch;
+}
+
+/* «Sett opp stillingen selv» er lukket til brukeren åpner den, så listen ikke skyves ned. */
+.oppsett-boks {
+  background: var(--flate);
+  border: 1px solid var(--linje);
+  border-radius: 12px;
+}
+
+.oppsett-boks > summary {
+  min-height: 44px;
+  padding: 12px 16px 12px 40px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  list-style: none;
+  cursor: pointer;
+  border-radius: 12px;
+}
+
+.oppsett-boks > summary::-webkit-details-marker {
+  display: none;
+}
+
+.oppsett-boks > summary::before {
+  content: '›';
+  position: absolute;
+  left: 16px;
+  top: 10px;
+  font-size: 22px;
+  line-height: 1;
+  color: var(--dempet);
+  transition: transform 0.15s;
+}
+
+.oppsett-boks[open] > summary::before {
+  transform: rotate(90deg);
+}
+
+.oppsett-boks > summary:hover {
+  background: var(--aksent-svak);
+}
+
+.oppsett-boks-tittel {
+  font-weight: 600;
+}
+
+.oppsett-boks .oppsett {
+  border: 0;
+  border-top: 1px solid var(--linje);
+  border-radius: 0 0 12px 12px;
+}
+
+/* Sidehodet over brettet er kompakt, så brettet får mest mulig av høyden. */
 .okt-topp {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px 12px;
+}
+
+.okt-topp .stikk {
+  font-size: 12px;
+}
+
+.okt-topp .tittel {
+  font-size: 24px;
+  line-height: 1.2;
 }
 
 /* Varianten brettet står i nå, under åpningen som trenes. */
 .navn-naa {
-  margin: 4px 0 0;
+  margin: 0;
   min-height: 1.5em;
+  font-size: 14px;
   color: var(--dempet);
 }
 
@@ -81,25 +358,65 @@
   color: var(--dempet);
 }
 
+/*
+ * Brettets side begrenses av både bredden og høyden som er igjen under det: --brett-topp er hvor
+ * langt ned på siden brettet begynner (målt i Okt), så hele brettet er synlig uten å rulle.
+ * På smale skjermer kommer statuslinjen rett under brettet, og brettet gir plass til den.
+ */
 .okt-flate {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 32px;
+  --hoyde: 100vh;
+  --brett-maks: calc(var(--hoyde) - var(--brett-topp, 200px) - 16px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+}
+
+@supports (height: 100dvh) {
+  .okt-flate {
+    --hoyde: 100dvh;
+  }
 }
 
 .okt-brett {
-  flex: 999 1 420px;
+  justify-self: center;
+  width: min(100%, max(260px, calc(var(--brett-maks) - 190px)));
+}
+
+.okt-status {
   min-width: 0;
-  max-width: 600px;
 }
 
 .okt-panel {
-  flex: 1 1 320px;
   min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 16px;
+}
+
+@media (min-width: 760px) {
+  .okt-flate {
+    grid-template-columns: max(280px, min(600px, var(--brett-maks), calc(100% - 312px))) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    gap: 16px 32px;
+  }
+
+  .okt-brett {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    justify-self: stretch;
+    width: 100%;
+  }
+
+  .okt-status {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .okt-panel {
+    grid-column: 2;
+    grid-row: 2;
+  }
 }
 
 .oppgave {
@@ -216,6 +533,30 @@
   color: var(--dempet);
 }
 
+/* Brukerens egne trekk, som man kan gå tilbake til. */
+.trekkliste .trekk-tilbake {
+  justify-self: start;
+  margin: -2px -6px;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--tekst);
+  font: inherit;
+  text-decoration: underline dotted var(--dempet);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.trekkliste .trekk-tilbake:hover:not(:disabled),
+.trekkliste .trekk-tilbake:focus-visible {
+  background: var(--aksent-svak);
+}
+
+.trekkliste .trekk-tilbake:disabled {
+  cursor: default;
+}
+
 .forklaring {
   white-space: pre-line;
   font-size: 15px;
@@ -313,4 +654,127 @@
 .knapp:disabled {
   opacity: 0.45;
   cursor: not-allowed;
+}
+
+/* Økt: statuslinjen ved brettet, oppsummeringen, hjelpen og forklaringene. */
+.okt {
+  gap: 16px;
+}
+
+@media (max-width: 759px) {
+  .okt-topp {
+    flex-wrap: nowrap;
+    align-items: flex-start;
+  }
+
+  .okt-topp > div {
+    min-width: 0;
+  }
+
+  .okt-topp .tittel {
+    font-size: 20px;
+  }
+
+  .okt-topp .knapp {
+    flex: none;
+  }
+}
+
+.okt-status {
+  padding: 12px 16px;
+  gap: 8px;
+}
+
+.okt-status .oppgave {
+  font-size: 17px;
+  line-height: 1.4;
+}
+
+.okt-status .oppgave .liten-tittel {
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.okt-status .knapperad {
+  gap: 8px;
+}
+
+.okt-dom {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.okt-dom:empty {
+  display: none;
+}
+
+.okt-dom .utfall {
+  font-size: 17px;
+}
+
+.okt-dom .linjetall {
+  font-family: var(--skrift-tittel);
+  font-weight: 600;
+  font-size: 18px;
+}
+
+.hjelptekst {
+  font-weight: 600;
+  color: var(--aksent);
+}
+
+.trykk-igjen {
+  color: var(--aksent);
+  font-weight: 600;
+}
+
+.skriv-trekk {
+  padding: 16px;
+  gap: 6px;
+}
+
+.skriv-rad {
+  display: flex;
+  gap: 8px;
+}
+
+.skriv-rad input {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--skrift-notasjon);
+}
+
+.skriv-feil {
+  font-size: 14px;
+  color: var(--feil);
+}
+
+.maler-hjelp {
+  font-size: 13px;
+}
+
+.forklaringer summary {
+  padding: 10px 0;
+  font-weight: 600;
+  color: var(--aksent);
+  cursor: pointer;
+}
+
+.forklaringer dl {
+  margin: 4px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+}
+
+.forklaringer dt {
+  font-weight: 600;
+}
+
+.forklaringer dd {
+  margin: 0 0 8px;
+  color: var(--dempet);
 }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Route, Routes, useParams, useSearchParams } from 'react-router-dom';
 import { chessgroundDests } from 'chessops/compat';
 import { makeFen } from 'chessops/fen';
@@ -6,15 +6,17 @@ import { makeSan, parseSan } from 'chessops/san';
 import { makeSquare, parseSquare, parseUci } from 'chessops/util';
 import { Brett } from '../../brett/Brett';
 import { prosent, tekst } from '../../tekst';
-import { alleSvar, hentValg, lagreSvar, lagreValg } from './lager';
+import { alleSvar, hentValg, lagreSvar, lagreValg, slettSvar } from './lager';
 import {
   type Apning,
   type Apningsinfo,
   type Apningsregister,
   type Farge,
+  type Forklaringstekst,
   type Forslag,
   type Motortrekk,
   type Navneliste,
+  type Navnenode,
   type Stillingslager,
   type Svar,
   type Utfall,
@@ -26,15 +28,17 @@ import {
   forfalte,
   forslag,
   fremdrift,
-  mottrekk,
   motstanderensTrekk,
   navnI,
+  navneledd,
+  navnetre,
   norskSan,
   nyttNavn,
-  opplasingstrinn,
+  opplasing,
+  egneTrekk,
+  START_DYBDE,
   lagApning,
   lagApningsregister,
-  pakkUt,
   plasser,
   rekke,
   rensSan,
@@ -43,8 +47,16 @@ import {
   teori,
   velgMottrekk,
   vurderTrekk,
+  anbefalinger,
+  repetisjonsstatus,
 } from './logikk';
+import { useTittel } from '../../ramme/tittel';
+import { useId, useSyncExternalStore } from 'react';
+import { type Hjelp, DYBDE_STEG, nokkel, tolkTrekk } from './logikk';
+import { mottrekkEtterBehov } from './logikk';
+import type { Role } from 'chessops/types';
 import { analyser, vurderStilling } from './motor';
+import { hentStillingslager } from './stillingslager';
 import './apningstrener.css';
 
 const t = tekst.apningstrener;
@@ -69,11 +81,14 @@ const hentOversikt = () =>
     oversikten = null;
     throw e;
   }));
+// Stillingene ligger i en komprimert binærfil (ADR 0008), forklaringene i en egen liten fil.
 const hentLager = () =>
-  (lageret ??= hentJson<Stillingslager>('stillinger.json').catch((e) => {
-    lageret = null;
-    throw e;
-  }));
+  (lageret ??= hentJson<Record<string, Forklaringstekst>>('tekster.json')
+    .then((tekster) => hentStillingslager(`${DATA}/stillinger.bin`, tekster))
+    .catch((e) => {
+      lageret = null;
+      throw e;
+    }));
 // Navnene er bare til visning. Mangler filen, vises sidene uten dem.
 let navnene: Promise<Navneliste> | null = null;
 const hentNavn = () =>
@@ -107,8 +122,11 @@ export default function Apningstrener({ profil }: { profil: string }) {
 // ------------------------------------------------------------------ velg åpning
 
 function Velg({ profil }: { profil: string }) {
+  useTittel(t.navn);
   const [oversikt, setOversikt] = useState<Oversikt | null | 'mangler'>(null);
   const [svar, setSvar] = useState<Svar[]>([]);
+  // Kom-i-gang vises først når svarene er hentet, så den ikke blinker forbi for en som har fremdrift.
+  const [svarHentet, setSvarHentet] = useState(false);
   const [valg, setValg] = useState(() => hentValg(profil));
   const [sok, setSok] = useState('');
   // Trekkene brukeren har satt opp på brettet ligger i adressen, så de er der igjen etter «tilbake».
@@ -125,11 +143,16 @@ function Velg({ profil }: { profil: string }) {
     hentOversikt()
       .then(setOversikt)
       .catch(() => setOversikt('mangler'));
-    alleSvar(profil).then(setSvar);
+    alleSvar(profil).then((s) => {
+      setSvar(s);
+      setSvarHentet(true);
+    });
   }, [profil]);
 
+  // Brettet for å sette opp stillingen er lukket til brukeren åpner det, eller har trekk i adressen.
+  const [oppsettApen, setOppsettApen] = useState(() => Boolean(trekkParam));
   // Stillingene trengs bare for å se om en oppsatt stilling har nok partier, så de hentes først da.
-  const harOppsatt = oppsatt.length > 0;
+  const harOppsatt = oppsatt.length > 0 && oppsettApen;
   useEffect(() => {
     if (harOppsatt) hentLager().then(setLager, () => undefined);
   }, [harOppsatt]);
@@ -145,24 +168,74 @@ function Velg({ profil }: { profil: string }) {
     lagreValg(profil, nytt);
   };
 
+  // Åpningene brukeren har trent, samlet per åpningsfamilie, sist brukt først.
   const pagaende = useMemo(() => {
+    if (!oversikt || oversikt === 'mangler') return [];
     const rep = repetisjoner(svar);
-    const sett = new Map<string, { apning: string; farge: Farge; forfalt: number }>();
+    const na = Date.now();
+    const navn = new Map(oversikt.apninger.map((a) => [a.id, a.navn]));
+    const rader = new Map<string, Pagaende>();
     for (const s of svar) {
       const n = `${s.apning}/${s.farge}`;
-      if (!sett.has(n)) sett.set(n, { apning: s.apning, farge: s.farge, forfalt: forfalte(rep, s.apning, s.farge, Date.now()).length });
+      let r = rader.get(n);
+      if (!r) {
+        const fullt = navn.get(s.apning) ?? s.apning;
+        r = { apning: s.apning, navn: fullt, farge: s.farge, status: repetisjonsstatus(rep, s.apning, s.farge, na), siste: 0, ider: [] };
+        rader.set(n, r);
+      }
+      r.ider.push(s.id);
+      r.siste = Math.max(r.siste, s.tid);
     }
-    return [...sett.values()];
-  }, [svar]);
+    const grupper = new Map<string, Kortgruppe>();
+    for (const r of rader.values()) {
+      const familie = navneledd(r.navn)[0];
+      const g = grupper.get(familie) ?? { familie, rader: [], siste: 0 };
+      g.rader.push(r);
+      g.siste = Math.max(g.siste, r.siste);
+      grupper.set(familie, g);
+    }
+    // Familiens egen åpning først og de andre under, som i treet; hvit før sort.
+    const FARGE = { hvit: 0, sort: 1 };
+    for (const g of grupper.values())
+      g.rader.sort((a, b) => a.navn.localeCompare(b.navn) || FARGE[a.farge] - FARGE[b.farge]);
+    return [...grupper.values()].sort((a, b) => b.siste - a.siste);
+  }, [svar, oversikt]);
+
+  // `alle`: hele familien slettes, ellers bare den ene raden.
+  const [sletter, setSletter] = useState<{ familie: string; rader: Pagaende[]; alle: boolean } | null>(null);
+  const bekreftSlett = async () => {
+    if (!sletter) return;
+    const ider = new Set(sletter.rader.flatMap((r) => r.ider));
+    await slettSvar(profil, [...ider]);
+    setSvar((s) => s.filter((x) => !ider.has(x.id)));
+    setSletter(null);
+  };
+  // Raden der menyen med slett-valgene er åpen.
+  const [meny, setMeny] = useState<string | null>(null);
+
+  const anbefalt = useMemo(
+    () => (oversikt && oversikt !== 'mangler' ? anbefalinger(oversikt.apninger, 4) : []),
+    [oversikt],
+  );
+
+  const [apne, setApne] = useState<ReadonlySet<string>>(new Set());
+  const veksle = (fullt: string) =>
+    setApne((a) => {
+      const ny = new Set(a);
+      if (!ny.delete(fullt)) ny.add(fullt);
+      return ny;
+    });
 
   if (oversikt === null) return null;
   if (oversikt === 'mangler') return <p className="smal">{t.manglerData}</p>;
 
-  const navn = (id: string) => oversikt.apninger.find((a) => a.id === id)?.navn ?? id;
   const ord = sok.toLowerCase().trim();
   // Med en oppsatt stilling vises bare åpningene som går gjennom den.
   const utvalg = harOppsatt && register ? register.gjennom(epd(spill(oppsatt))) : oversikt.apninger;
   const treff = utvalg.filter((a) => !ord || `${a.navn} ${a.eco}`.toLowerCase().includes(ord));
+  const tre = navnetre(treff);
+  // Ved søk, og når det er få åpninger igjen, vises hele treet; ellers bare familiene til de åpnes.
+  const alleApne = Boolean(ord) || treff.length <= 12;
   const VIS = 60;
 
   return (
@@ -172,17 +245,133 @@ function Velg({ profil }: { profil: string }) {
         <h1 className="tittel">{t.navn}</h1>
       </div>
 
+      {svarHentet && pagaende.length === 0 && (
+        <section className="kom-i-gang" aria-labelledby="kom-i-gang-tittel">
+          <p className="ingress">{t.slikTrenerDu}</p>
+          <div>
+            <h2 id="kom-i-gang-tittel" className="seksjonstittel">
+              {t.begynnHer}
+            </h2>
+            <p className="dempet">{t.begynnHerHjelp}</p>
+          </div>
+          <ul className="anbefalte">
+            {anbefalt.map(({ apning: a, farge }) => {
+              const annen = farge === 'hvit' ? 'sort' : 'hvit';
+              return (
+                <li key={a.id} className="kort anbefalt">
+                  <h3>{a.navn}</h3>
+                  <p className="notasjon">{a.start.map(norskSan).join(' ')}</p>
+                  <p className="dempet">{t.partier(a.partier)}</p>
+                  <div className="anbefalt-handling">
+                    <Link
+                      to={`${a.id}/${farge}`}
+                      className="knapp liten"
+                      aria-label={`${t.trenSom(a.navn)} ${t[farge].toLowerCase()}`}
+                    >
+                      {t.trenSomFarge(t[farge])}
+                    </Link>
+                    <Link
+                      to={`${a.id}/${annen}`}
+                      className="anbefalt-annen"
+                      aria-label={`${t.trenSom(a.navn)} ${t[annen].toLowerCase()}`}
+                    >
+                      {t.ellerSom(t[annen])}
+                    </Link>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+
       {pagaende.length > 0 && (
         <section>
           <h2 className="seksjonstittel">{t.pagaende}</h2>
           <div className="kortnett">
-            {pagaende.map((p) => (
-              <Link key={`${p.apning}/${p.farge}`} to={`${p.apning}/${p.farge}`} className="kort verktoykort">
-                <h3>{navn(p.apning)}</h3>
-                <p>
-                  {t[p.farge]} · {t.tilRepetisjon(p.forfalt)}
-                </p>
-              </Link>
+            {pagaende.map((g) => (
+              <section key={g.familie} className="kort pagaende">
+                <h3>{g.familie}</h3>
+                <ul className="pagaende-rader">
+                  {g.rader.map((r) => {
+                    // Når åpningen er familiens egen, står navnet alt i overskriften.
+                    const variant = nyttNavn(r.navn, g.familie);
+                    const navnet = variant ?? g.familie;
+                    const nokkel = `${r.apning}/${r.farge}`;
+                    const menyApen = meny === nokkel;
+                    return (
+                      <li key={nokkel} style={{ '--ledd': navneledd(r.navn).length - 1 } as CSSProperties}>
+                        <div className="pagaende-rad">
+                          <div className="pagaende-tekst">
+                            <span className="pagaende-navn">{variant ? `${variant} · ${t[r.farge]}` : t[r.farge]}</span>
+                            <span className="dempet">{repetisjonstekst(r.status)}</span>
+                          </div>
+                          <Link
+                            to={nokkel}
+                            className="knapp liten"
+                            aria-label={t.fortsettHjelp(navnet, t[r.farge])}
+                          >
+                            {t.fortsett}
+                          </Link>
+                          <button
+                            type="button"
+                            className="meny-knapp"
+                            aria-expanded={menyApen}
+                            aria-label={t.flereValg(navnet, t[r.farge])}
+                            title={t.flereValg(navnet, t[r.farge])}
+                            onClick={() => setMeny(menyApen ? null : nokkel)}
+                          >
+                            <span aria-hidden="true">⋯</span>
+                          </button>
+                        </div>
+                        {menyApen && (
+                          <div className="pagaende-meny" onKeyDown={(e) => e.key === 'Escape' && setMeny(null)}>
+                            <button
+                              type="button"
+                              className="knapp sekundar liten"
+                              onClick={() => {
+                                setMeny(null);
+                                setSletter({ familie: g.familie, rader: [r], alle: false });
+                              }}
+                            >
+                              {t.slettDenne}
+                            </button>
+                            {g.rader.length > 1 && (
+                              <button
+                                type="button"
+                                className="knapp sekundar liten"
+                                onClick={() => {
+                                  setMeny(null);
+                                  setSletter({ familie: g.familie, rader: g.rader, alle: true });
+                                }}
+                              >
+                                {t.slettHeleFamilien(g.familie)}
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+                {sletter?.familie === g.familie && (
+                  <div className="bekreft" role="alertdialog" aria-label={t.slettTittel}>
+                    <p>
+                      {sletter.alle
+                        ? t.slettAlle(g.familie)
+                        : t.slettEn(nyttNavn(sletter.rader[0].navn, g.familie) ?? g.familie, t[sletter.rader[0].farge])}
+                    </p>
+                    <div className="knapperad">
+                      <button type="button" className="knapp fare liten" onClick={bekreftSlett}>
+                        {t.slett}
+                      </button>
+                      <button type="button" className="knapp sekundar liten" onClick={() => setSletter(null)}>
+                        {t.avbryt}
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </section>
             ))}
           </div>
         </section>
@@ -191,25 +380,25 @@ function Velg({ profil }: { profil: string }) {
       <section className="velg-skjema">
         <h2 className="seksjonstittel">{t.velgApning}</h2>
         <div className="valgrad">
-          <fieldset className="veksler">
-            <legend>{t.farge}</legend>
-            {(['hvit', 'sort'] as const).map((f) => (
-              <label key={f}>
-                <input type="radio" name="farge" checked={valg.farge === f} onChange={() => velg({ farge: f })} />
-                <span>{t[f]}</span>
-              </label>
-            ))}
-          </fieldset>
-          <label className="felt">
-            <span>{t.niva}</span>
-            <select value={valg.niva} onChange={(e) => velg({ niva: Number(e.target.value) })}>
-              {t.nivaer(oversikt.nivagrenser).map((n, i) => (
-                <option key={n} value={i}>
-                  {n}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className="niva-felt">
+            <label className="felt">
+              <span>{t.niva}</span>
+              <select
+                value={valg.niva}
+                aria-describedby="niva-hjelp"
+                onChange={(e) => velg({ niva: Number(e.target.value) })}
+              >
+                {t.nivaer(oversikt.nivagrenser).map((n, i) => (
+                  <option key={n} value={i}>
+                    {n}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p id="niva-hjelp" className="dempet">
+              {t.nivaHjelp}
+            </p>
+          </div>
           <label className="felt bred">
             <span>{t.sok}</span>
             <input type="search" value={sok} onChange={(e) => setSok(e.target.value)} />
@@ -217,36 +406,124 @@ function Velg({ profil }: { profil: string }) {
         </div>
 
         {register && (
-          <Oppsett
-            trekk={oppsatt}
-            settOpp={settOpp}
-            register={register}
-            navneliste={navneliste}
-            lager={lager}
-            farge={valg.farge}
-            niva={valg.niva}
-          />
+          <details
+            className="oppsett-boks"
+            open={oppsettApen}
+            onToggle={(e) => setOppsettApen(e.currentTarget.open)}
+          >
+            <summary>
+              <span className="oppsett-boks-tittel">{t.settOpp}</span>
+              <span className="dempet">{t.settOppKort}</span>
+            </summary>
+            {/* Brettet bygges først når boksen åpnes, så det får riktig størrelse. */}
+            {oppsettApen && (
+              <Oppsett
+                trekk={oppsatt}
+                settOpp={settOpp}
+                register={register}
+                navneliste={navneliste}
+                lager={lager}
+                farge={valg.farge}
+                velgFarge={(farge) => velg({ farge })}
+                niva={valg.niva}
+              />
+            )}
+          </details>
         )}
 
         {harOppsatt && <h3 className="liten-tittel">{t.videreHerfra}</h3>}
-        {treff.length > 0 && (
-          <ul className="apningsliste">
-            {treff.slice(0, VIS).map((a) => (
-              <li key={a.id}>
-                <Link to={`${a.id}/${valg.farge}`}>
-                  <span className="apningsnavn">{a.navn}</span>
-                  <span className="notasjon">{a.start.map(norskSan).join(' ')}</span>
-                  <span className="dempet">{t.partier(a.partier)}</span>
-                </Link>
-              </li>
+        {tre.length > 0 && (
+          <ul className="apningstre">
+            {tre.slice(0, VIS).map((n) => (
+              <Gren key={n.fullt} node={n} ledd={0} apen={(f) => alleApne || apne.has(f)} veksle={veksle} />
             ))}
           </ul>
         )}
         {treff.length === 0 && <p className="dempet">{harOppsatt && !ord ? t.ingenVidere : t.ingenTreff}</p>}
-        {treff.length > VIS && <p className="dempet">{t.viserForste(VIS)}</p>}
+        {tre.length > VIS && <p className="dempet">{t.viserForste(VIS)}</p>}
         <p className="dempet">{t.kilde(oversikt.kilde)}</p>
       </section>
     </div>
+  );
+}
+
+/** En åpning med én farge brukeren har trent, slik den står på kortet for åpningsfamilien. */
+type Pagaende = {
+  apning: string;
+  navn: string;
+  farge: Farge;
+  status: ReturnType<typeof repetisjonsstatus>;
+  siste: number;
+  ider: string[];
+};
+
+/** Repetisjonene i en åpning slik de står på kortet: klare nå, ellers når den neste kommer. */
+const repetisjonstekst = ({ klare, neste }: Pagaende['status']) =>
+  klare > 0 ? t.klareNa(klare) : neste !== null ? t.nesteRepetisjon(neste, Date.now()) : t.ingenRepetisjon;
+type Kortgruppe = { familie: string; rader: Pagaende[]; siste: number };
+
+const antallApninger = (n: Navnenode): number => n.apninger.length + n.barn.reduce((s, b) => s + antallApninger(b), 0);
+
+/** Én åpningsfamilie, eller et ledd under den, med åpningene under når den er åpnet. */
+function Gren({
+  node,
+  ledd,
+  apen,
+  veksle,
+}: {
+  node: Navnenode;
+  ledd: number;
+  apen: (fullt: string) => boolean;
+  veksle: (fullt: string) => void;
+}) {
+  const harBarn = node.barn.length > 0;
+  const erApen = harBarn && apen(node.fullt);
+  const under = antallApninger(node) - node.apninger.length;
+  return (
+    <li>
+      <div className="grenrad" style={{ '--ledd': ledd } as CSSProperties}>
+        {harBarn ? (
+          <button
+            type="button"
+            className="gren-veksle"
+            aria-expanded={erApen}
+            aria-label={erApen ? t.skjulUnder(node.navn) : t.visUnder(node.navn)}
+            onClick={() => veksle(node.fullt)}
+          >
+            <span aria-hidden="true">›</span>
+          </button>
+        ) : (
+          <span className="gren-veksle" aria-hidden="true" />
+        )}
+        <div className="gren-innhold">
+          <span className="gren-navn">
+            <span className="apningsnavn">{node.navn}</span>
+            {harBarn && <span className="dempet"> · {t.apningerUnder(under)}</span>}
+          </span>
+          {node.apninger.map((a) => (
+            <div key={a.id} className="gren-apning">
+              <span className="notasjon">{a.start.map(norskSan).join(' ')}</span>
+              <span className="dempet">{t.partier(a.partier)}</span>
+              <span className="fargevalg" role="group" aria-label={t.trenSom(a.navn)}>
+                <Link to={`${a.id}/hvit`} className="knapp sekundar liten">
+                  {t.hvit}
+                </Link>
+                <Link to={`${a.id}/sort`} className="knapp sekundar liten">
+                  {t.sort}
+                </Link>
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+      {erApen && (
+        <ul>
+          {node.barn.map((b) => (
+            <Gren key={b.fullt} node={b} ledd={ledd + 1} apen={apen} veksle={veksle} />
+          ))}
+        </ul>
+      )}
+    </li>
   );
 }
 
@@ -283,6 +560,7 @@ function Oppsett({
   navneliste,
   lager,
   farge,
+  velgFarge,
   niva,
 }: {
   trekk: string[];
@@ -290,7 +568,9 @@ function Oppsett({
   register: Apningsregister;
   navneliste: Navneliste;
   lager: Stillingslager | null;
+  /** fargen brukeren trener med fra den oppsatte stillingen; den gjelder bare her */
   farge: Farge;
+  velgFarge: (farge: Farge) => void;
   niva: number;
 }) {
   const pos = useMemo(() => spill(trekk), [trekk]);
@@ -306,8 +586,7 @@ function Oppsett({
   // Økten må ha noe å gå på herfra: stillingen må finnes, og er motstanderen i trekket, må det finnes
   // noe vanlig eller teori å svare med. Ellers ville linjen slutte før den begynte.
   const bruker = farge === 'hvit' ? 'white' : 'black';
-  const data = lager?.stillinger[epd(pos)];
-  const stilling = data ? pakkUt(data) : undefined;
+  const stilling = lager?.stilling(epd(pos));
   const forSjelden =
     lager !== null && (!stilling || (pos.turn !== bruker && motstanderensTrekk(stilling, niva).length === 0));
 
@@ -330,7 +609,6 @@ function Oppsett({
         />
       </div>
       <div className="oppsett-panel">
-        <h3 className="liten-tittel">{t.settOpp}</h3>
         {!trekk.length ? (
           <p className="dempet">{t.settOppHjelp}</p>
         ) : (
@@ -371,6 +649,15 @@ function Oppsett({
             )}
           </>
         )}
+        <fieldset className="veksler">
+          <legend>{t.farge}</legend>
+          {(['hvit', 'sort'] as const).map((f) => (
+            <label key={f}>
+              <input type="radio" name="farge" checked={farge === f} onChange={() => velgFarge(f)} />
+              <span>{t[f]}</span>
+            </label>
+          ))}
+        </fieldset>
         <div className="knapperad">
           {adresse && !forSjelden ? (
             <Link to={adresse} className="knapp">
@@ -418,6 +705,52 @@ type Tilbakemelding = {
   kanBytte: boolean;
 };
 type Forklaring = { tekst: string; url: string };
+/**
+ * En stilling brukeren har svart i på linjen, til oppsummeringen når linjen er ferdig. `nr`:
+ * trekknummeret. Uten `utfall` telte ikke svaret, men stillingen ble lagret (bytte til teorien).
+ */
+type Linjesvar = { epd: string; nr: number; utfall?: Utfall; hjelp?: Hjelp };
+/** Hjelpen brukeren har bedt om i stillingen hen er i trekket i nå. */
+type Hjelpvisning = { grad: Hjelp; trekk: string } | 'henter' | 'ingen';
+
+/** Trekket med nummer, slik det står i trekklisten: «4. De2» eller «4… Lc5». `i`: plassen i alle trekkene fra begynnelsen. */
+const nummerert = (i: number, san: string) => `${Math.floor(i / 2) + 1}${i % 2 === 0 ? '.' : '…'} ${norskSan(san)}`;
+
+/**
+ * Hvor langt ned på siden elementet begynner, i piksler. Brettet bruker det til å få plass i høyden
+ * uten at man må rulle, uansett hvor høy topplinjen og sidehodet over er.
+ */
+function useToppavstand(klar: boolean) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [topp, setTopp] = useState<number | null>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const mal = () => setTopp(Math.round(el.getBoundingClientRect().top + window.scrollY));
+    mal();
+    const observator = new ResizeObserver(mal);
+    observator.observe(document.body);
+    window.addEventListener('resize', mal);
+    return () => {
+      observator.disconnect();
+      window.removeEventListener('resize', mal);
+    };
+  }, [klar]);
+  return [ref, topp] as const;
+}
+
+const UTEN_HOVER = '(hover: none)';
+/** Sant på berøringsskjermer, der man ikke kan holde over noe. */
+function useUtenHover() {
+  return useSyncExternalStore(
+    (endret) => {
+      const m = window.matchMedia(UTEN_HOVER);
+      m.addEventListener('change', endret);
+      return () => m.removeEventListener('change', endret);
+    },
+    () => window.matchMedia(UTEN_HOVER).matches,
+  );
+}
 
 function Okt({ profil }: { profil: string }) {
   const { id = '', farge: fargeParam } = useParams();
@@ -441,8 +774,35 @@ function Okt({ profil }: { profil: string }) {
   /** Teoritrekket brukeren holder over i listen. Det vises på brettet fra stillingen brukeren svarte i. */
   const [forhand, setForhand] = useState<string | null>(null);
   const [repeterer, setRepeterer] = useState(false);
+  /** Hvor mange trekk sti hadde da linjen begynte. Brukeren kan ikke gå tilbake forbi det. */
+  const [linjestart, setLinjestart] = useState(0);
+  /**
+   * Stillingene brukeren har svart i på denne linjen. Går brukeren tilbake og svarer på nytt i en av
+   * dem, teller ikke svaret: bare første forsøk i en stilling teller.
+   */
+  const [besvart, setBesvart] = useState<ReadonlySet<string>>(new Set());
   const [versjon, setVersjon] = useState(0);
   const startet = useRef(false);
+  const [hjelp, setHjelp] = useState<Hjelpvisning | null>(null);
+  const [linjelogg, setLinjelogg] = useState<Linjesvar[]>([]);
+  const [skrevet, setSkrevet] = useState('');
+  const [skrivFeil, setSkrivFeil] = useState<string | null>(null);
+  const nyLinjeKnapp = useRef<HTMLButtonElement>(null);
+  /** Stillingen brukeren er i trekket i, så et hint som kommer for sent ikke vises i en annen stilling. */
+  const gjeldende = useRef('');
+  /** Hvordan brukeren sist betjente siden. På berøringsskjerm forhåndsviser første trykk et teoritrekk. */
+  const peker = useRef<'mus' | 'beroring' | 'tastatur'>('mus');
+  const utenHover = useUtenHover();
+  useEffect(() => {
+    const ned = (e: PointerEvent) => (peker.current = e.pointerType === 'mouse' ? 'mus' : 'beroring');
+    const tast = () => (peker.current = 'tastatur');
+    window.addEventListener('pointerdown', ned, true);
+    window.addEventListener('keydown', tast, true);
+    return () => {
+      window.removeEventListener('pointerdown', ned, true);
+      window.removeEventListener('keydown', tast, true);
+    };
+  }, []);
 
   useEffect(() => {
     startet.current = false;
@@ -460,6 +820,7 @@ function Okt({ profil }: { profil: string }) {
   }, []);
 
   const data = apning && apning !== 'mangler' ? apning : null;
+  useTittel(data?.navn, t.navn);
   const utgang = useMemo(() => {
     const fra = fraParam.split(' ').filter(Boolean);
     if (!data || !fra.length) return [];
@@ -477,15 +838,22 @@ function Okt({ profil }: { profil: string }) {
     [data, utgang],
   );
   const rep = useMemo(() => repetisjoner(svar ?? []), [svar]);
-  const trinn = useMemo(
-    () => (fraUtgang ? opplasingstrinn(fraUtgang, farge, niva, rep) : 0),
+  // Hvor sjeldne mottrekk som er låst opp, og hvor dypt linjene går. Begge øker når det som er
+  // låst opp sitter.
+  const { trinn, dybde } = useMemo(
+    () => (fraUtgang ? opplasing(fraUtgang, farge, niva, rep) : { trinn: 0, dybde: START_DYBDE }),
     [fraUtgang, farge, niva, rep],
   );
   const status = useMemo(
-    () => (fraUtgang ? fremdrift(fraUtgang, farge, niva, trinn, rep) : null),
-    [fraUtgang, farge, niva, trinn, rep],
+    () => (fraUtgang ? fremdrift(fraUtgang, farge, niva, trinn, rep, dybde) : null),
+    [fraUtgang, farge, niva, trinn, rep, dybde],
   );
+  /** Hvorfor linjen sluttet: dataene tok slutt, eller brukeren har nådd dybden. */
+  const [sluttGrunn, setSluttGrunn] = useState<'data' | 'dybde'>('data');
   const pos = useMemo(() => (data ? spill([...data.start, ...sti]) : null), [data, sti]);
+  useEffect(() => {
+    gjeldende.current = pos ? epd(pos) : '';
+  }, [pos]);
 
   const nyLinje = useCallback(() => {
     if (!data) return;
@@ -499,13 +867,19 @@ function Okt({ profil }: { profil: string }) {
         return false;
       }
     });
-    setSti(forfalt ? forfalt.siste.sti : utgang);
+    const start = forfalt ? forfalt.siste.sti : utgang;
+    setSti(start);
+    setLinjestart(start.length);
+    setBesvart(new Set());
     setRepeterer(Boolean(forfalt));
     setMelding(null);
     setForklaring(null);
     setNyttForsok(false);
     setForsok(null);
     setForhand(null);
+    setHjelp(null);
+    setLinjelogg([]);
+    setSkrivFeil(null);
     setFase('motstander');
     setVersjon((v) => v + 1);
   }, [data, rep, farge, utgang]);
@@ -522,13 +896,34 @@ function Okt({ profil }: { profil: string }) {
     if (fase !== 'motstander' || !data || !pos || !startet.current) return;
     // På brukerens tur slutter linjen aldri: teorien eller Stockfish kan alltid vurdere trekket.
     if (pos.turn === bruker) return setFase('din');
+    // Har brukeren gjort så mange trekk som dybden er, slutter linjen her for nå.
+    if (egneTrekk(data.start, sti, utgang.length, farge) >= dybde) {
+      setSluttGrunn('dybde');
+      return setFase('slutt');
+    }
     // Motstanderen følger nivået, eller teorien når nivået ikke har statistikk. Uten noen av delene er linjen slutt.
-    const stilling = data.stilling(epd(pos));
-    const kandidater = stilling ? mottrekk(stilling, niva, trinn) : [];
-    if (!kandidater.length) return setFase('slutt');
-    const venter = setTimeout(() => setSti((s) => [...s, velgMottrekk(kandidater).s]), 500);
+    // Blant mottrekkene går det oftest dit brukeren har mest igjen å øve på, så samme linje ikke kommer igjen og igjen.
+    const kandidater = mottrekkEtterBehov(
+      data,
+      farge,
+      niva,
+      trinn,
+      rep,
+      sti,
+      egneTrekk(data.start, sti, utgang.length, farge),
+      dybde,
+      Date.now(),
+    );
+    if (!kandidater.length) {
+      setSluttGrunn('data');
+      return setFase('slutt');
+    }
+    // Rett etter brukerens trekk venter motstanderen litt lenger, så dommen kan leses før stillingen endrer seg.
+    const etterDitt = melding !== null && sti.length === melding.stiFor.length + 1;
+    const venter = setTimeout(() => setSti((s) => [...s, velgMottrekk(kandidater).s]), etterDitt ? 1000 : 500);
     return () => clearTimeout(venter);
-    // trinn er med vilje ikke en avhengighet: opplåsing skal ikke avbryte et trekk som er underveis
+    // trinn og dybde er med vilje ikke avhengigheter: opplåsing skal ikke avbryte et trekk som er underveis.
+    // pos følger sti, så sti trengs heller ikke.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fase, data, pos, bruker, niva]);
 
@@ -537,12 +932,15 @@ function Okt({ profil }: { profil: string }) {
     if (fase === 'din' && pos) analyser(makeFen(pos.toSetup())).catch(() => undefined);
   }, [fase, pos]);
 
-  const onTrekk = async (fra: string, til: string) => {
+  /** `valgt`: brikken en bonde blir til, når brukeren har skrevet trekket. På brettet blir den dronning. */
+  const onTrekk = async (fra: string, til: string, valgt?: Role) => {
     if (fase !== 'din' || !data || !pos || !svar) return;
     const stilling = data.stilling(epd(pos));
     const brikke = pos.board.get(parseSquare(fra)!);
-    const forvandling = brikke?.role === 'pawn' && /[18]$/.test(til) ? ('queen' as const) : undefined;
+    const forvandling = brikke?.role === 'pawn' && /[18]$/.test(til) ? (valgt ?? ('queen' as const)) : undefined;
     const trekk = { from: parseSquare(fra)!, to: parseSquare(til)!, promotion: forvandling };
+    const brukt = hjelp && typeof hjelp === 'object' ? hjelp.grad : undefined;
+    const forrigeValg = rep.get(nokkel({ farge, epd: epd(pos) }))?.godkjent;
     const san = rensSan(makeSan(pos, trekk));
     const etter = pos.clone();
     etter.play(trekk);
@@ -567,8 +965,12 @@ function Okt({ profil }: { profil: string }) {
     }
     const utfall = vurderTrekk(stilling, san, tap);
 
-    // Bare første forsøk i en stilling teller, og et trekk uten vurdering lagres ikke.
-    if (utfall && !nyttForsok) {
+    // Bare første forsøk i en stilling teller, også når brukeren har gått tilbake til den for å
+    // prøve noe annet. Et trekk uten vurdering lagres ikke.
+    const her = epd(pos);
+    if (utfall) setBesvart((b) => new Set(b).add(her));
+    const telte = Boolean(utfall && !besvart.has(her));
+    if (utfall && telte) {
       const nytt: Svar = {
         id: crypto.randomUUID(),
         tid: Date.now(),
@@ -579,10 +981,20 @@ function Okt({ profil }: { profil: string }) {
         sti,
         trekk: san,
         utfall,
+        ...(brukt && { hjelp: brukt }),
       };
+      setLinjelogg((l) => [...l, { epd: her, nr: Math.floor((data.start.length + sti.length) / 2) + 1, utfall, hjelp: brukt }]);
       await lagreSvar(profil, nytt);
       setSvar([...svar, nytt]);
     }
+    // Det som må sies i tillegg til dommen: hjelpen brukeren fikk, og at fremdriften nå regnes langs
+    // et annet trekk enn før (se «Dekning» i GLOSSARY.md).
+    const tillegg = [
+      ...(telte && brukt ? [brukt === 'hint' ? t.medHint : t.medSvar] : []),
+      ...(telte && utfall && erGodkjent(utfall) && forrigeValg && forrigeValg !== san
+        ? [t.nyttValg(norskSan(forrigeValg), norskSan(san))]
+        : []),
+    ];
 
     const teorien = teori(stilling);
     const funnet = teorien?.find((a) => a.trekk.s === san);
@@ -593,26 +1005,29 @@ function Okt({ profil }: { profil: string }) {
     const partier = iData ? iData.r.reduce((a, b) => a + b, 0) : 0;
     const iPraksis =
       iData && partier >= 20 ? ((farge === 'hvit' ? iData.r[0] : iData.r[2]) + iData.r[1] / 2) / partier : null;
+    const alternativer = forslag(stilling, niva, motor);
     setMelding({
       utfall: utfall ?? 'ukjent',
       trekk: san,
       stiFor: sti,
       utenTeori: !teorien,
-      // Et annet teoritrekk kan velges når brukerens trekk ikke er teori, er tvilsomt, eller er
-      // teori, men Stockfish mener et annet teoritrekk er klart bedre.
-      kanBytte:
-        (utfall === 'utenfor' && Boolean(teorien)) || utfall === 'tvilsomt' || (utfall === 'riktig' && bedre.length > 0),
-      alternativer: forslag(stilling, niva, motor),
-      tekst: {
-        riktig: bedre.length
-          ? `${t.riktig(vist, funnet?.andel ?? 0)} ${t.bedreTeori(bedre.map(norskSan))}`
-          : t.riktig(vist, funnet?.andel ?? 0),
-        tvilsomt: t.tvilsomt(vist, funnet?.andel ?? 0, tap ?? 0, iPraksis),
-        utenfor: teorien ? t.utenfor(vist) : t.utenforUtenTeori(vist),
-        feil: t.feil(vist),
-        ukjent: t.ikkeVurdert(vist),
-      }[utfall ?? 'ukjent'],
+      // Brukeren kan alltid velge et annet trekk fra listen i stedet for sitt eget, også etter et feil trekk.
+      kanBytte: alternativer.some((a) => a.s !== san),
+      alternativer,
+      tekst: [
+        {
+          riktig: bedre.length
+            ? `${t.riktig(vist, funnet?.andel ?? 0)} ${t.bedreTeori(bedre.map(norskSan))}`
+            : t.riktig(vist, funnet?.andel ?? 0),
+          tvilsomt: t.tvilsomt(vist, funnet?.andel ?? 0, tap ?? 0, iPraksis),
+          utenfor: teorien ? t.utenfor(vist) : t.utenforUtenTeori(vist),
+          feil: t.feil(vist),
+          ukjent: t.ikkeVurdert(vist),
+        }[utfall ?? 'ukjent'],
+        ...tillegg,
+      ].join(' '),
     });
+    setHjelp(null);
     const nyForklaring = data.tekst(epd(etter)) ?? data.tekst(epd(pos));
     if (nyForklaring) setForklaring(nyForklaring);
 
@@ -652,6 +1067,11 @@ function Okt({ profil }: { profil: string }) {
     setForhand(null);
     setForsok(null);
     setNyttForsok(false);
+    setHjelp(null);
+    // Stillingen kommer tilbake til repetisjon, så den skal med i oppsummeringen av linjen.
+    const e = epd(for_);
+    const nr = Math.floor((data.start.length + melding.stiFor.length) / 2) + 1;
+    setLinjelogg((l) => (l.some((s) => s.epd === e) ? l : [...l, { epd: e, nr }]));
     setMelding({ ...melding, utfall: 'byttet', trekk: san, tekst: t.byttet(norskSan(san)), kanBytte: false });
     const nyForklaring = data.tekst(epd(spill([san], for_))) ?? data.tekst(epd(for_));
     if (nyForklaring) setForklaring(nyForklaring);
@@ -660,6 +1080,36 @@ function Okt({ profil }: { profil: string }) {
     await lagreSvar(profil, nytt);
     setSvar((s) => [...(s ?? []), nytt]);
   };
+
+  /**
+   * Brukeren går tilbake til en tidligere stilling på linjen der brukeren var i trekket, for å prøve
+   * et annet trekk. Trekkene etter den tas bort, og motstanderen svarer på nytt.
+   */
+  const gaTilbake = (lengde: number) => {
+    if (fase === 'vurderer' || lengde < linjestart || lengde >= sti.length) return;
+    setSti(sti.slice(0, lengde));
+    setMelding(null);
+    setForklaring(null);
+    setNyttForsok(false);
+    setForsok(null);
+    setForhand(null);
+    setHjelp(null);
+    setFase('motstander');
+    setVersjon((v) => v + 1);
+  };
+  // Stillingene på linjen brukeren kan gå tilbake til, som antall trekk i sti: de der brukeren var i
+  // trekket og spilte et trekk. Knappen går til den siste av dem.
+  const tilbakepunkter = useMemo(() => {
+    if (!data) return [];
+    const hvitForst = data.start.length % 2 === 0;
+    const punkter: number[] = [];
+    for (let i = linjestart; i < sti.length; i++) {
+      const hvitITrekket = (i % 2 === 0) === hvitForst;
+      if (hvitITrekket === (bruker === 'white')) punkter.push(i);
+    }
+    return punkter;
+  }, [data, linjestart, sti, bruker]);
+  const kanGaTilbake = fase !== 'vurderer' && tilbakepunkter.length > 0;
 
   const byttbar = fase !== 'vurderer' && Boolean(melding?.kanBytte);
   const visForhand = byttbar && forhand !== null && melding !== null;
@@ -713,7 +1163,19 @@ function Okt({ profil }: { profil: string }) {
   // Pilene er tydeligere jo oftere trekket spilles, målt mot det vanligste, så et trekk som spilles
   // langt oftere enn de andre skiller seg ut. Uten andeler å gå etter (forslag fra Stockfish dypt i
   // teorien) blir alle pilene like.
+  // Hjelpen vises på brettet: hint markerer brikken som skal flyttes, svaret tegnes som pil.
+  const hjelpetrekk = useMemo(() => {
+    if (!pos || !hjelp || typeof hjelp !== 'object' || visForhand) return null;
+    const m = parseSan(pos, hjelp.trekk);
+    if (!m || !('from' in m)) return null;
+    const fra = makeSquare(m.from);
+    // Rokade er kongen til tårnets felt i chessops; pilen skal vise hvor kongen ender.
+    const rokade = hjelp.trekk === 'O-O' ? 'g' : hjelp.trekk === 'O-O-O' ? 'c' : null;
+    return { grad: hjelp.grad, fra, til: rokade ? `${rokade}${fra[1]}` : makeSquare(m.to) };
+  }, [pos, hjelp, visForhand]);
+  const markerte = useMemo(() => (hjelpetrekk ? [hjelpetrekk.fra] : undefined), [hjelpetrekk]);
   const piler = useMemo(() => {
+    if (hjelpetrekk?.grad === 'svar') return [{ fra: hjelpetrekk.fra, til: hjelpetrekk.til, styrke: 1 }];
     if (melding?.utfall !== 'feil' || !pos) return undefined;
     const storst = Math.max(0, ...melding.alternativer.map((a) => a.andel));
     return melding.alternativer.slice(0, 3).flatMap((a) => {
@@ -721,7 +1183,61 @@ function Okt({ profil }: { profil: string }) {
       if (!m || !('from' in m)) return [];
       return [{ fra: makeSquare(m.from), til: makeSquare(m.to), styrke: storst > 0 ? a.andel / storst : undefined }];
     });
-  }, [melding, pos]);
+  }, [melding, pos, hjelpetrekk]);
+
+  /**
+   * Hint og svar: det mest spilte teoritrekket, eller der det ikke finnes teori, det beste av de gode
+   * trekkene Stockfish finner (vanligst på nivået først, som i listen etter et svar).
+   */
+  const visHjelp = async (grad: Hjelp) => {
+    if (fase !== 'din' || !data || !pos) return;
+    const her = epd(pos);
+    const stilling = data.stilling(her);
+    let trekk: string | null =
+      hjelp && typeof hjelp === 'object' ? hjelp.trekk : (forslag(stilling, niva, null)[0]?.s ?? null);
+    if (!trekk) {
+      setHjelp('henter');
+      try {
+        const analyse = await analyser(makeFen(pos.toSetup()));
+        const beste = analyse[0]?.cp ?? 0;
+        const motor = analyse.flatMap((l) => {
+          const m = parseUci(l.uci);
+          return m ? [{ s: rensSan(makeSan(pos, m)), tap: beste - l.cp }] : [];
+        });
+        trekk = forslag(stilling, niva, motor)[0]?.s ?? null;
+      } catch {
+        trekk = null;
+      }
+      // Har brukeren gått videre mens Stockfish regnet, gjelder hintet ikke lenger.
+      if (gjeldende.current !== her) return;
+    }
+    setHjelp(trekk ? { grad, trekk } : 'ingen');
+  };
+
+  /** Et trekk brukeren har skrevet i stedet for å flytte på brettet. */
+  const spillSkrevet = () => {
+    if (fase !== 'din' || !pos || visForhand) return;
+    const san = tolkTrekk(pos, skrevet);
+    const m = san ? parseSan(pos, san) : undefined;
+    if (!san || !m || !('from' in m)) return setSkrivFeil(t.forstarIkke(skrevet.trim()));
+    setSkrivFeil(null);
+    setSkrevet('');
+    onTrekk(makeSquare(m.from), makeSquare(m.to), m.promotion);
+  };
+
+  // Når linjen er ferdig, er «Ny linje» neste steg: fokus flyttes dit, og Enter starter den.
+  useEffect(() => {
+    if (fase !== 'slutt') return;
+    nyLinjeKnapp.current?.focus();
+    const tast = (e: KeyboardEvent) => {
+      const mal = e.target instanceof Element ? e.target : null;
+      if (e.key === 'Enter' && !mal?.closest('button, a, input, select, textarea, summary')) nyLinje();
+    };
+    window.addEventListener('keydown', tast);
+    return () => window.removeEventListener('keydown', tast);
+  }, [fase, nyLinje]);
+
+  const [flateRef, flateTopp] = useToppavstand(Boolean(data && svar));
 
   if (apning === 'mangler') return <p className="smal">{t.manglerData}</p>;
   if (!data || !pos || !visning || !status || !svar) return <p className="smal">{t.laster}</p>;
@@ -730,6 +1246,33 @@ function Okt({ profil }: { profil: string }) {
   const gitte = data.start.length + utgang.length;
   // Dypt i teorien har ingen på nivåene vært, så forslagene fra Stockfish har ingen andel å vise.
   const utenTall = Boolean(melding?.utenTeori && melding.alternativer.every((a) => a.andel === 0));
+
+  // Dommen gjelder stillingen brukeren svarte i. Etter et feil trekk er det stillingen brukeren står
+  // i nå; ellers har brettet gått videre, og listen gjelder stillingen før trekket.
+  const domHer = melding !== null && sti.length === melding.stiFor.length;
+  const domTrekk = melding ? nummerert(data.start.length + melding.stiFor.length, melding.trekk) : '';
+  const domEtikett = melding && sti.length > melding.stiFor.length + 1 ? t.forrigeTrekk : t.trekketDitt;
+  const sisteTrekk = trekkliste.length ? nummerert(trekkliste.length - 1, trekkliste[trekkliste.length - 1]) : null;
+  const hjelpTekst =
+    hjelp === 'henter'
+      ? t.henterHint
+      : hjelp === 'ingen'
+        ? t.ingenHint
+        : hjelpetrekk?.grad === 'hint'
+          ? t.hintTekst(hjelpetrekk.fra)
+          : hjelpetrekk && hjelp && typeof hjelp === 'object'
+            ? t.svarTekst(nummerert(trekkliste.length, hjelp.trekk))
+            : null;
+  const kanFaHjelp = fase === 'din' && !nyttForsok && hjelpetrekk?.grad !== 'svar' && hjelp !== 'henter';
+  // Oppsummeringen av linjen: svarene som telte, og stillingene som kommer tilbake med en gang.
+  const telte = linjelogg.filter((s) => s.utfall);
+  const antallRiktige = telte.filter((s) => s.utfall !== 'feil' && !s.hjelp).length;
+  const antallMedHjelp = telte.filter((s) => s.utfall !== 'feil' && s.hjelp).length;
+  const antallFeil = telte.filter((s) => s.utfall === 'feil').length;
+  const dager = rekke(svar, Date.now());
+  const snart = [
+    ...new Set(linjelogg.filter((s) => rep.get(nokkel({ farge, epd: s.epd }))?.trinn === 0).map((s) => s.nr)),
+  ];
 
   return (
     <div className="okt">
@@ -757,7 +1300,11 @@ function Okt({ profil }: { profil: string }) {
         </Link>
       </div>
 
-      <div className="okt-flate">
+      <div
+        className="okt-flate"
+        ref={flateRef}
+        style={flateTopp === null ? undefined : ({ '--brett-topp': `${flateTopp}px` } as CSSProperties)}
+      >
         <div className="okt-brett">
           <Brett
             fen={visning.fen}
@@ -766,44 +1313,138 @@ function Okt({ profil }: { profil: string }) {
             lovlige={lovlige}
             sisteTrekk={visning.sisteTrekk}
             piler={piler}
+            markerte={markerte}
             onTrekk={onTrekk}
             versjon={versjon}
           />
         </div>
 
-        <aside className="okt-panel">
-          <section className="kort">
+        {/* Status og siste dom står rett ved brettet, så resultatet av trekket alltid er synlig. */}
+        <section className="kort okt-status">
+          {fase === 'slutt' ? (
+            <>
+              <h2 className="liten-tittel">{t.linjenFerdig}</h2>
+              <p className="dempet">{sluttGrunn === 'dybde' ? t.sluttDybde(dybde) : t.slutt}</p>
+            </>
+          ) : (
+            <p className="oppgave">
+              <span className="liten-tittel">{repeterer ? t.repeterer : t.oppgave}</span>{' '}
+              {fase === 'din'
+                ? nyttForsok
+                  ? t.provIgjen
+                  : besvart.has(epd(pos))
+                    ? t.provAnnet
+                    : t.dinTur(t[farge])
+                : fase === 'vurderer'
+                  ? t.vurderer
+                  : t.motstanderTenker}
+            </p>
+          )}
+          <div className="okt-dom" role="status">
             {fase === 'slutt' ? (
               <>
-                <p>{t.slutt}</p>
-                <button type="button" className="knapp" onClick={nyLinje}>
-                  {t.nyLinje}
-                </button>
+                <p className="linjetall">{telte.length ? t.linjeTall(antallRiktige, antallMedHjelp, antallFeil) : t.ingenTelte}</p>
+                <p>{snart.length ? t.tilbakeSnart(snart) : t.ingenTilbakeSnart}</p>
               </>
             ) : (
               <>
-                <p className="liten-tittel">{repeterer ? t.repeterer : t.oppgave}</p>
-                <p className="oppgave">
-                  {fase === 'din'
-                    ? nyttForsok
-                      ? t.provIgjen
-                      : t.dinTur(t[farge])
-                    : fase === 'vurderer'
-                      ? t.vurderer
-                      : t.motstanderTenker}
-                </p>
+                {melding && (
+                  <p>
+                    <span className="dempet">{domEtikett}:</span> <span className="notasjon">{domTrekk}</span>{' '}
+                    <span className={`utfall utfall-${melding.utfall}`}>{t.utfall[melding.utfall]}</span>
+                  </p>
+                )}
+                {fase === 'din' && sisteTrekk && !domHer && <p className="dempet">{t.motstanderSpilte(sisteTrekk)}</p>}
+                {hjelpTekst && <p className="hjelptekst">{hjelpTekst}</p>}
               </>
             )}
-          </section>
+          </div>
+          {(fase === 'slutt' || kanFaHjelp || tilbakepunkter.length > 0) && (
+            <div className="knapperad">
+              {fase === 'slutt' && (
+                <button type="button" className="knapp" onClick={nyLinje} ref={nyLinjeKnapp}>
+                  {t.nyLinje}
+                </button>
+              )}
+              {kanFaHjelp && (
+                <button
+                  type="button"
+                  className="knapp sekundar liten"
+                  onClick={() => visHjelp(hjelpetrekk ? 'svar' : 'hint')}
+                >
+                  {hjelpetrekk ? t.visSvaret : t.visHint}
+                </button>
+              )}
+              {tilbakepunkter.length > 0 && (
+                <button
+                  type="button"
+                  className="knapp sekundar liten"
+                  disabled={!kanGaTilbake}
+                  onClick={() => gaTilbake(tilbakepunkter[tilbakepunkter.length - 1])}
+                  title={t.gaTilbakeHjelp}
+                >
+                  {t.gaTilbake}
+                </button>
+              )}
+            </div>
+          )}
+          {fase === 'slutt' && <p className="dempet hint">{t.nyLinjeHjelp}</p>}
+        </section>
+
+        <aside className="okt-panel">
+          {/* Uten å dra brikker: trekket kan skrives, med norske eller engelske brikkebokstaver. */}
+          <form
+            className="kort skriv-trekk"
+            onSubmit={(e) => {
+              e.preventDefault();
+              spillSkrevet();
+            }}
+          >
+            <label className="felt">
+              {t.skrivTrekk}
+              <span className="skriv-rad">
+                <input
+                  value={skrevet}
+                  onChange={(e) => setSkrevet(e.target.value)}
+                  autoComplete="off"
+                  autoCapitalize="off"
+                  spellCheck={false}
+                  aria-describedby="skriv-trekk-hjelp"
+                  aria-invalid={skrivFeil ? true : undefined}
+                />
+                <button type="submit" className="knapp liten" disabled={fase !== 'din' || visForhand || !skrevet.trim()}>
+                  {t.spillTrekket}
+                </button>
+              </span>
+            </label>
+            <p className="dempet" id="skriv-trekk-hjelp">
+              {t.skrivTrekkHjelp}
+            </p>
+            {skrivFeil && (
+              <p className="skriv-feil" role="alert">
+                {skrivFeil}
+              </p>
+            )}
+          </form>
 
           {melding && (
-            <section className="kort" aria-live="polite">
-              <p className={`utfall utfall-${melding.utfall}`}>{t.utfall[melding.utfall]}</p>
+            <section className="kort">
+              <p className="liten-tittel">
+                {domEtikett}: <span className="notasjon">{domTrekk}</span>
+              </p>
               <p>{melding.tekst}</p>
               {melding.alternativer.length > 0 && (
                 <div>
                   <h2 className="liten-tittel">
-                    {!melding.utenTeori ? t.teoriHer : utenTall ? t.godeStockfish : t.godeHer}
+                    {domHer
+                      ? !melding.utenTeori
+                        ? t.teoriHer
+                        : utenTall
+                          ? t.godeStockfish
+                          : t.godeHer
+                      : !melding.utenTeori
+                        ? t.teoriFor
+                        : t.godeFor}
                   </h2>
                   <ul className="alternativer">
                     {melding.alternativer.map((a) => {
@@ -824,16 +1465,24 @@ function Okt({ profil }: { profil: string }) {
                       return (
                         <li key={a.s} className={a.s === melding.trekk ? 'valgt' : undefined}>
                           {byttbar && a.s !== melding.trekk ? (
+                            // Musen forhåndsviser ved å holde over, tastaturet ved fokus. På berøringsskjerm
+                            // forhåndsviser første trykk, og et nytt trykk på samme trekk spiller det.
                             <button
                               type="button"
                               className="alternativ"
-                              onMouseEnter={() => setForhand(a.s)}
-                              onMouseLeave={() => setForhand(null)}
-                              onFocus={() => setForhand(a.s)}
-                              onBlur={() => setForhand(null)}
-                              onClick={() => bytt(a.s)}
+                              onPointerEnter={(e) => e.pointerType === 'mouse' && setForhand(a.s)}
+                              onPointerLeave={(e) => e.pointerType === 'mouse' && setForhand((f) => (f === a.s ? null : f))}
+                              onFocus={() => peker.current === 'tastatur' && setForhand(a.s)}
+                              onBlur={() => setForhand((f) => (f === a.s ? null : f))}
+                              onClick={() => {
+                                if (peker.current === 'beroring' && forhand !== a.s) return setForhand(a.s);
+                                bytt(a.s);
+                              }}
                             >
                               {innhold}
+                              {forhand === a.s && utenHover && (
+                                <span className="alternativ-navn trykk-igjen">{t.trykkIgjen}</span>
+                              )}
                             </button>
                           ) : (
                             innhold
@@ -842,7 +1491,7 @@ function Okt({ profil }: { profil: string }) {
                       );
                     })}
                   </ul>
-                  {byttbar && <p className="dempet hint">{t.velgTeori}</p>}
+                  {byttbar && <p className="dempet hint">{utenHover ? t.velgTeoriBeroring : t.velgTeori}</p>}
                 </div>
               )}
             </section>
@@ -866,21 +1515,57 @@ function Okt({ profil }: { profil: string }) {
               {Array.from({ length: Math.ceil(trekkliste.length / 2) }, (_, i) => (
                 <li key={i}>
                   <span className="dempet">{i + 1}.</span>
-                  <span className={i * 2 < gitte ? 'gitt' : undefined}>{norskSan(trekkliste[i * 2])}</span>
-                  <span className={i * 2 + 1 < gitte ? 'gitt' : undefined}>
-                    {trekkliste[i * 2 + 1] ? norskSan(trekkliste[i * 2 + 1]) : ''}
-                  </span>
+                  {[i * 2, i * 2 + 1].map((j) => {
+                    const san = trekkliste[j];
+                    if (!san) return <span key={j} />;
+                    // Brukerens egne trekk på linjen kan trykkes på for å prøve et annet trekk der.
+                    const punkt = j - data.start.length;
+                    return tilbakepunkter.includes(punkt) ? (
+                      <button
+                        key={j}
+                        type="button"
+                        className="trekk-tilbake"
+                        disabled={!kanGaTilbake}
+                        onClick={() => gaTilbake(punkt)}
+                        title={t.provAnnetHer}
+                      >
+                        {norskSan(san)}
+                      </button>
+                    ) : (
+                      <span key={j} className={j < gitte ? 'gitt' : undefined}>
+                        {norskSan(san)}
+                      </span>
+                    );
+                  })}
                 </li>
               ))}
             </ol>
+            {tilbakepunkter.length > 0 && <p className="dempet hint">{t.trekkTilbakeHjelp}</p>}
           </section>
 
           <section className="kort">
+            <h2 className="liten-tittel">{t.fremdrift}</h2>
             <Maler navn={t.dekning} hjelp={t.dekningHjelp} verdi={status.dekning} />
             <Maler navn={t.mestring} hjelp={t.mestringHjelp} verdi={status.mestring} />
-            <p className="dempet" title={t.opplasingHjelp}>
-              {t.opplasing(trinn, OPPLASING.length)} · {t.rekke(rekke(svar, Date.now()))}
+            <p className="dempet">
+              {t.dybde(dybde)} · {t.opplasing(trinn, OPPLASING.length)} · {t.rekke(dager)}
             </p>
+            {/* Forklaringene står i en utvidbar del, så de kan leses med berøring og tastatur, ikke bare som verktøytips. */}
+            <details className="forklaringer">
+              <summary>{t.hvaBetyr}</summary>
+              <dl>
+                <dt>{t.dekning}</dt>
+                <dd>{t.dekningForklart}</dd>
+                <dt>{t.mestring}</dt>
+                <dd>{t.mestringForklart}</dd>
+                <dt>{t.dybde(dybde)}</dt>
+                <dd>{t.dybdeForklart(START_DYBDE, DYBDE_STEG)}</dd>
+                <dt>{t.opplasing(trinn, OPPLASING.length)}</dt>
+                <dd>{t.opplasingForklart(OPPLASING)}</dd>
+                <dt>{t.rekke(dager)}</dt>
+                <dd>{t.rekkeForklart}</dd>
+              </dl>
+            </details>
           </section>
         </aside>
       </div>
@@ -888,16 +1573,29 @@ function Okt({ profil }: { profil: string }) {
   );
 }
 
+/** En prosentmåler med en kort, synlig forklaring under. */
 function Maler({ navn, hjelp, verdi }: { navn: string; hjelp: string; verdi: number }) {
+  const id = useId();
   return (
-    <div className="maler" title={hjelp}>
+    <div className="maler">
       <div className="maler-topp">
         <span>{navn}</span>
         <span className="notasjon">{prosent(verdi)}</span>
       </div>
-      <div className="stolpe" role="meter" aria-label={navn} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(verdi * 100)}>
+      <div
+        className="stolpe"
+        role="meter"
+        aria-label={navn}
+        aria-describedby={id}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(verdi * 100)}
+      >
         <span style={{ width: `${verdi * 100}%` }} />
       </div>
+      <p className="dempet maler-hjelp" id={id}>
+        {hjelp}
+      </p>
     </div>
   );
 }

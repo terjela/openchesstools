@@ -46,6 +46,10 @@ export const alleSvar = async (profil: string) =>
 
 export const lagreSvar = (profil: string, svar: Svar) => transaksjon(profil, 'readwrite', (l) => void l.put(svar));
 
+/** Sletter svarene med disse id-ene, for eksempel all fremdrift i én åpning med én farge. */
+export const slettSvar = (profil: string, ider: string[]) =>
+  transaksjon(profil, 'readwrite', (l) => ider.forEach((id) => l.delete(id)));
+
 export const eksporter = alleSvar;
 
 /** Legger importerte svar til de som finnes. Svar med samme id overskrives, så import kan gjentas trygt. */

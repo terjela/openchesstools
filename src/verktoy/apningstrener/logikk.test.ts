@@ -15,8 +15,12 @@ import {
   navnI,
   nyttNavn,
   norskSan,
-  opplasingstrinn,
-  lagApning,
+  opplasing,
+  egneTrekk,
+  navneledd,
+  navnetre,
+  DYBDE_STEG,
+  START_DYBDE,
   lagApningsregister,
   plasser,
   rekke,
@@ -24,7 +28,11 @@ import {
   spill,
   velgMottrekk,
   vurderTrekk,
+  anbefalinger,
+  repetisjonsstatus,
+  INTERVALLER,
 } from './logikk';
+import { tolkTrekk } from './logikk';
 
 const DAG = 24 * 60 * 60 * 1000;
 const trekk = (s: string, antall: number, k?: number) => ({ s, n: [0, antall, 0, 0], r: [0, 0, 0], k });
@@ -176,16 +184,79 @@ describe('repetisjon', () => {
     expect(etterFeil.get('hvit p')!.forfall - DAG).toBeLessThan(DAG / 24);
   });
 
+  it('lar trinn og forfall stå når et godkjent svar kommer før stillingen har forfalt', () => {
+    // To riktige svar med ett minutts mellomrom: stillingen sitter ikke av den grunn.
+    const tidlig = repetisjoner([svar('p', 0, 'riktig'), svar('p', 60_000, 'riktig', 'd4')]);
+    expect(tidlig.get('hvit p')).toMatchObject({ trinn: 1, forfall: DAG, godkjent: 'd4' });
+    expect(tidlig.get('hvit p')!.siste.tid).toBe(60_000);
+
+    // En feil før forfall teller med en gang, og det gjør også et hint.
+    expect(repetisjoner([svar('p', 0, 'riktig'), svar('p', 60_000, 'feil')]).get('hvit p')?.trinn).toBe(0);
+    const hint = repetisjoner([svar('p', 0, 'riktig'), { ...svar('p', 60_000, 'riktig'), hjelp: 'hint' }]);
+    expect(hint.get('hvit p')).toMatchObject({ trinn: 0 });
+
+    // Når stillingen har forfalt, går den opp som før.
+    expect(repetisjoner([svar('p', 0, 'riktig'), svar('p', 60_000, 'riktig'), svar('p', DAG, 'riktig')]).get('hvit p')?.trinn).toBe(2);
+  });
+
   it('repeterer en stilling på nytt når brukeren bytter til et teoritrekk', () => {
     const rep = repetisjoner([svar('p', 0, 'utenfor', 'a3'), { ...svar('p', 1, 'riktig', 'Nf3'), byttet: true }]);
     expect(rep.get('hvit p')).toMatchObject({ trinn: 0, godkjent: 'Nf3' });
     expect(rep.get('hvit p')!.forfall - 1).toBeLessThan(DAG / 24);
   });
 
+  it('gir ikke full uttelling med hint, og begynner på nytt når svaret er vist', () => {
+    const medHint = repetisjoner([svar('p', 0, 'riktig'), svar('p', DAG, 'riktig'), { ...svar('p', 2 * DAG, 'riktig'), hjelp: 'hint' }]);
+    expect(medHint.get('hvit p')).toMatchObject({ trinn: 1, forfall: 2 * DAG + DAG });
+    expect(repetisjoner([{ ...svar('p', 0, 'riktig'), hjelp: 'hint' }]).get('hvit p')?.trinn).toBe(0);
+
+    const vist = repetisjoner([svar('p', 0, 'riktig'), svar('p', DAG, 'riktig'), { ...svar('p', 2 * DAG, 'utenfor', 'a3'), hjelp: 'svar' }]);
+    expect(vist.get('hvit p')).toMatchObject({ trinn: 0, godkjent: 'a3' });
+    expect(vist.get('hvit p')!.forfall - 2 * DAG).toBeLessThan(DAG / 24);
+  });
+
   it('finner forfalte stillinger, eldste først', () => {
     const rep = repetisjoner([svar('p', 0, 'riktig'), svar('q', 100, 'feil'), svar('r', 2 * DAG, 'riktig')]);
     expect(forfalte(rep, 'a', 'hvit', 2 * DAG).map((r) => r.siste.epd)).toEqual(['q', 'p']);
     expect(forfalte(rep, 'a', 'sort', 2 * DAG)).toEqual([]);
+  });
+
+  it('skiller stillingene som er klare nå fra når den neste forfaller', () => {
+    const rep = repetisjoner([svar('p', 0, 'riktig'), svar('q', DAG / 2, 'feil')]);
+    // Rett etter feilen: ingenting klart, feilen kommer om ti minutter.
+    expect(repetisjonsstatus(rep, 'a', 'hvit', DAG / 2)).toEqual({ klare: 0, neste: DAG / 2 + INTERVALLER[0] * DAG });
+    expect(repetisjonsstatus(rep, 'a', 'hvit', 2 * DAG)).toEqual({ klare: 2, neste: null });
+    expect(repetisjonsstatus(rep, 'a', 'sort', 2 * DAG)).toEqual({ klare: 0, neste: null });
+  });
+});
+
+describe('anbefalinger', () => {
+  const info = (navn: string, start: string, partier: number): Apningsinfo => ({
+    id: navn,
+    eco: 'A00',
+    navn,
+    start: start.split(' '),
+    startEpd: '',
+    partier,
+  });
+  const liste = [
+    info("King's Pawn Game", 'e4', 1000),
+    info("King's Pawn Game", 'e4 e5', 500),
+    info('Italian Game', 'e4 e5 Nf3 Nc6 Bc4', 300),
+    info('Italian Game: Two Knights Defense', 'e4 e5 Nf3 Nc6 Bc4 Nf6', 200),
+    info('Sicilian Defense', 'e4 c5', 400),
+    info('French Defense', 'e4 e6', 250),
+    info('Ruy Lopez', 'e4 e5 Nf3 Nc6 Bb5', 100),
+  ];
+
+  it('tar de mest spilte familiene, uten knutepunkter og ettrekksåpninger, med annenhver farge', () => {
+    expect(anbefalinger(liste, 4).map((a) => `${a.apning.navn} ${a.farge}`)).toEqual([
+      'Sicilian Defense sort',
+      'Italian Game hvit',
+      'French Defense sort',
+      'Ruy Lopez hvit',
+    ]);
+    expect(anbefalinger(liste, 1)).toHaveLength(1);
   });
 });
 
@@ -217,7 +288,7 @@ describe('fremdrift', () => {
   const s = (e: string, tid: number, t: string): Svar => ({ ...svar(e, tid, 'riktig', t), farge: 'sort' });
 
   it('er null uten svar', () => {
-    expect(fremdrift(apning, 'sort', 1, 0, new Map())).toEqual({ dekning: 0, mestring: 0, sett: 0 });
+    expect(fremdrift(apning, 'sort', 1, 0, new Map())).toEqual({ dekning: 0, mestring: 0, sett: 0, avkortet: false });
   });
 
   it('vekter dekning etter hvor ofte stillingen oppstår', () => {
@@ -228,7 +299,7 @@ describe('fremdrift', () => {
   });
 
   it('vekter mestring etter hvor ofte stillingen oppstår', () => {
-    const rep = repetisjoner([s(etterE4, 0, 'e5'), s(etterNf3, 1, 'Nc6'), s(etterNf3, DAG, 'Nc6')]);
+    const rep = repetisjoner([s(etterE4, 0, 'e5'), s(etterNf3, 1, 'Nc6'), s(etterNf3, DAG + 1, 'Nc6')]);
     // Bare 2...Nc6 (vekt 0,8) sitter, av sett vekt 1,8.
     expect(fremdrift(apning, 'sort', 1, 0, rep).mestring).toBeCloseTo(0.8 / 1.8);
   });
@@ -236,6 +307,16 @@ describe('fremdrift', () => {
   it('følger trekkene brukeren spiller, ikke det man aldri spiller', () => {
     const rep = repetisjoner([s(etterE4, 0, 'c5'), s(etterC5Nf3, 1, 'd6')]);
     expect(fremdrift(apning, 'sort', 1, 0, rep).dekning).toBe(1);
+  });
+
+  it('regnes langs det nye trekket når brukeren får et annet trekk godkjent, så dekningen kan falle', () => {
+    // Med 1...e5 er 1...e5 og 2...Nc6 sett (vekt 1,8 av 2). Spiller brukeren 1...c5, følger dekningen
+    // det: 1...c5 er sett, men ikke stillingen etter 2. Nf3, så dekningen faller til 1 av 2.
+    const forst = [s(etterE4, 0, 'e5'), s(etterNf3, 1, 'Nc6')];
+    expect(fremdrift(apning, 'sort', 1, 0, repetisjoner(forst)).dekning).toBeCloseTo(0.9);
+    expect(fremdrift(apning, 'sort', 1, 0, repetisjoner([...forst, s(etterE4, 2, 'c5')])).dekning).toBeCloseTo(0.5);
+    // Svarene etter 1...e5 er ikke borte: går brukeren tilbake til 1...e5, er dekningen der igjen.
+    expect(fremdrift(apning, 'sort', 1, 0, repetisjoner([...forst, s(etterE4, 2, 'c5'), s(etterE4, 3, 'e5')])).dekning).toBeCloseTo(0.9);
   });
 
   it('følger det siste godkjente trekket også etter et feil svar', () => {
@@ -249,8 +330,108 @@ describe('fremdrift', () => {
       s(e, i, stillinger[e].m[0].s),
       s(e, DAG + i, stillinger[e].m[0].s),
     ]);
-    expect(opplasingstrinn(apning, 'sort', 1, repetisjoner(tre.slice(0, 2)))).toBe(0);
-    expect(opplasingstrinn(apning, 'sort', 1, repetisjoner(tre))).toBe(3);
+    // Linjene er kortere enn startdybden, så de går alt så dypt dataene rekker.
+    expect(opplasing(apning, 'sort', 1, repetisjoner(tre.slice(0, 2)))).toEqual({ trinn: 0, dybde: Infinity });
+    expect(opplasing(apning, 'sort', 1, repetisjoner(tre))).toEqual({ trinn: 3, dybde: Infinity });
+  });
+
+  it('teller ikke stillinger dypere enn dybden', () => {
+    const rep = repetisjoner([s(etterE4, 0, 'e5')]);
+    expect(fremdrift(apning, 'sort', 1, 0, rep, 1)).toEqual({ dekning: 1, mestring: 0, sett: 1, avkortet: true });
+  });
+});
+
+describe('dybde', () => {
+  // Én lang linje der sort svarer med ett trekk hver gang: ni stillinger med sort i trekket.
+  const linje = ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5', 'c3', 'Nf6', 'd4', 'exd4', 'cxd4', 'Bb4', 'Bd2', 'Bxd2', 'Nbxd2', 'd5', 'exd5', 'Nxd5'];
+  const stillinger: Record<string, Stillingsdata> = {};
+  for (let i = 1; i < linje.length; i++)
+    stillinger[epd(spill(linje.slice(0, i)))] = { t: [0, 100, 0, 0], m: [trekk(linje[i], 100)] };
+  const apning: Apning = {
+    id: 'a',
+    eco: 'C54',
+    navn: 'Test',
+    start: ['e4'],
+    startEpd: epd(spill(['e4'])),
+    partier: 100,
+    stilling: (e) => stillinger[e],
+    tekst: () => undefined,
+  };
+  // Sort sine stillinger på linjen, med to godkjente svar hver, så de sitter.
+  const sitter = (antall: number) =>
+    repetisjoner(
+      Array.from({ length: antall }, (_, k) => {
+        const i = 2 * k + 1;
+        const e = epd(spill(linje.slice(0, i)));
+        return [0, DAG].map((tid) => ({ ...svar(e, tid + k, 'riktig', linje[i]), farge: 'sort' as const }));
+      }).flat(),
+    );
+
+  it('begynner med de første trekkene', () => {
+    expect(opplasing(apning, 'sort', 1, new Map())).toEqual({ trinn: 0, dybde: START_DYBDE });
+  });
+
+  it('går dypere når de første trekkene sitter', () => {
+    expect(opplasing(apning, 'sort', 1, sitter(START_DYBDE - 1)).dybde).toBe(START_DYBDE);
+    expect(opplasing(apning, 'sort', 1, sitter(START_DYBDE)).dybde).toBe(START_DYBDE + DYBDE_STEG);
+  });
+
+  it('går hele linjen når alt sitter, og låser så opp sjeldnere mottrekk', () => {
+    expect(opplasing(apning, 'sort', 1, sitter(9))).toEqual({ trinn: 3, dybde: Infinity });
+  });
+
+  it('teller brukerens egne trekk etter utgangsstillingen', () => {
+    expect(egneTrekk(['e4'], ['e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5'], 0, 'sort')).toBe(3);
+    expect(egneTrekk(['e4'], ['e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5'], 2, 'sort')).toBe(2);
+    expect(egneTrekk(['e4'], ['e5', 'Nf3', 'Nc6'], 0, 'hvit')).toBe(1);
+  });
+});
+
+describe('navnetre', () => {
+  const a = (id: string, navn: string, partier: number): Apningsinfo => ({
+    id,
+    eco: 'C50',
+    navn,
+    start: [],
+    startEpd: id,
+    partier,
+  });
+
+  it('samler variantene under familien, flest partier først', () => {
+    const tre = navnetre([
+      a('evans', 'Italian Game: Evans Gambit', 50),
+      a('italiensk', 'Italian Game', 300),
+      a('avslatt', 'Italian Game: Evans Gambit Declined', 40),
+      a('to', 'Italian Game: Two Knights Defense', 200),
+      a('angrep', 'Italian Game: Two Knights Defense, Knight Attack', 100),
+      a('fransk', 'French Defense', 400),
+    ]);
+    expect(tre.map((n) => [n.navn, n.partier])).toEqual([
+      ['Italian Game', 690],
+      ['French Defense', 400],
+    ]);
+    const italiensk = tre[0];
+    expect(italiensk.apninger.map((x) => x.id)).toEqual(['italiensk']);
+    expect(italiensk.barn.map((n) => n.navn)).toEqual(['Two Knights Defense', 'Evans Gambit', 'Evans Gambit Declined']);
+    expect(italiensk.barn[0].barn.map((n) => [n.navn, n.fullt])).toEqual([
+      ['Knight Attack', 'Italian Game: Two Knights Defense, Knight Attack'],
+    ]);
+  });
+
+  it('lager en overskrift for en familie uten egen åpning', () => {
+    const [familie] = navnetre([a('x', 'Sicilian Defense: Najdorf Variation', 10)]);
+    expect(familie.navn).toBe('Sicilian Defense');
+    expect(familie.apninger).toEqual([]);
+    expect(familie.barn[0].apninger.map((x) => x.id)).toEqual(['x']);
+  });
+
+  it('deler navnet i familie og varianter', () => {
+    expect(navneledd('Italian Game')).toEqual(['Italian Game']);
+    expect(navneledd('Sicilian Defense: Najdorf Variation, English Attack')).toEqual([
+      'Sicilian Defense',
+      'Najdorf Variation',
+      'English Attack',
+    ]);
   });
 });
 
@@ -262,21 +443,6 @@ describe('rekke', () => {
     expect(rekke(alle, dag(28))).toBe(3);
     expect(rekke(alle, dag(29))).toBe(0);
   });
-});
-
-it('pakker ut en stilling fra lageret, og bare når den trengs', () => {
-  const lager = { stillinger: { x: ['e5', 1, 2, 3, 4, 5, 3, 7, 'c5', 0, 1, 0, 0, 1, 0, 2] }, tekster: {} };
-  const a = lagApning({ id: 'a', eco: 'C20', navn: 'Test', start: ['e4'], startEpd: 'x', partier: 10 }, lager);
-  expect(a.stilling('x')).toEqual({
-    t: [1, 3, 3, 4],
-    k: 9,
-    m: [
-      { s: 'e5', n: [1, 2, 3, 4], r: [5, 3, 2], k: 7 },
-      { s: 'c5', n: [0, 1, 0, 0], r: [1, 0, 0], k: 2 },
-    ],
-  });
-  expect(a.stilling('x')).toBe(a.stilling('x'));
-  expect(a.stilling('y')).toBeUndefined();
 });
 
 it('skriver norsk notasjon', () => {
@@ -370,4 +536,23 @@ it('korter ned et nytt navn til det som er nytt', () => {
   expect(nyttNavn("Queen's Gambit", najdorf)).toBe("Queen's Gambit");
   expect(nyttNavn(najdorf, najdorf)).toBeNull();
   expect(nyttNavn(najdorf, null)).toBe(najdorf);
+});
+
+describe('tolkTrekk', () => {
+  const italiensk = spill(['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5']);
+
+  it('leser norske og engelske brikkebokstaver', () => {
+    expect(tolkTrekk(italiensk, 'De2')).toBe('Qe2');
+    expect(tolkTrekk(italiensk, 'Qe2')).toBe('Qe2');
+    expect(tolkTrekk(italiensk, 'Sc3')).toBe('Nc3');
+    expect(tolkTrekk(italiensk, 'Lxf7+')).toBe('Bxf7');
+    expect(tolkTrekk(italiensk, ' d3 ')).toBe('d3');
+    expect(tolkTrekk(italiensk, '0-0')).toBe('O-O');
+  });
+
+  it('gir null for ulovlige eller uleselige trekk', () => {
+    expect(tolkTrekk(italiensk, 'Dd8')).toBeNull();
+    expect(tolkTrekk(italiensk, 'hei')).toBeNull();
+    expect(tolkTrekk(italiensk, '')).toBeNull();
+  });
 });

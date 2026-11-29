@@ -38,6 +38,10 @@ _Avoid_: Repertoar, linje
 Navnet på en **Stilling** etter Lichess sin åpningsliste: navnet på den siste stillingen på veien dit som har et navn. Listen har langt flere navn enn det finnes **Åpninger**, fordi de fleste variantene har for få partier til å trenes i. Åpningsnavnet viser hvor man er; **Åpningen** sier hva som trenes.
 _Avoid_: Variantnavn, undernavn
 
+**Åpningsfamilie**:
+Første del av **Åpningsnavnet**, før kolon: «Italian Game» for både Italian Game og Italian Game: Evans Gambit Declined. **Åpningene** vises samlet under familien sin, både i listen og i det brukeren har trent.
+_Avoid_: Hovedåpning, hovedlinje, gruppe
+
 **Startstilling**:
 **Stillingen** der en **Åpning** er definert ferdig. Avvik før startstillingen hører til en annen åpning.
 
@@ -54,7 +58,7 @@ Ratingbåndet **Mottrekkene** hentes fra. Brukeren velger nivå, og **Vanlig** b
 _Avoid_: Vanskelighetsgrad, styrke
 
 **Mesterparti**:
-Et parti mellom sterke spillere på Lichess, den ene minst 2500 og den andre minst 2300 i rating, samlet over flere år. Mesterpartiene er fasiten for brukerens egne trekk, og kan ikke velges som **Nivå**.
+Et parti mellom sterke spillere på Lichess, den ene minst 2500 og den andre minst 2300 i rating (2400 og 2200 før desember 2021), samlet over flere år. Mesterpartiene er fasiten for brukerens egne trekk, og kan ikke velges som **Nivå**.
 _Avoid_: Eliteparti, toppnivå
 
 **Teori**:
@@ -66,17 +70,21 @@ Et trekk er vanlig når det spilles ofte nok i en **Stilling** på valgt **Nivå
 _Avoid_: Typisk, populært
 
 **Mottrekk**:
-Trekket systemet gjør for motstanderen. Det trekkes tilfeldig blant de **Vanlige** trekkene, vektet etter hvor ofte de spilles. Har stillingen ikke pålitelig statistikk på valgt **Nivå**, trekkes det på samme måte blant **Teorien**.
+Trekket systemet gjør for motstanderen. Det trekkes tilfeldig blant de **Vanlige** trekkene, vektet etter hvor ofte de spilles og hvor mye brukeren har igjen å øve på bak hvert av dem: nye og forfalte **Stillinger** teller fullt, de som ikke sitter ennå litt, de som sitter ikke. Er det ingenting igjen å øve på bak noen av dem, teller bare hvor ofte de spilles. Har stillingen ikke pålitelig statistikk på valgt **Nivå**, trekkes det på samme måte blant **Teorien**.
 _Avoid_: Svartrekk, datatrekk
 
 **Opplåsing**:
-At sjeldnere **Mottrekk** tas i bruk etter hvert som brukeren mestrer de vanligste.
+At sjeldnere **Mottrekk** tas i bruk etter hvert som brukeren mestrer de vanligste. Det skjer først når **Linjene** går så dypt dataene rekker, så de vanligste linjene sitter før de sjeldne kommer.
+
+**Dybde**:
+Hvor mange av brukerens egne trekk fra **Utgangsstillingen** en **Linje** går i en **Åpning** med én farge. Dybden begynner lavt og øker når **Dekning** og **Mestring** innenfor den er høy nok, så de første trekkene sitter før det går dypere.
+_Avoid_: Lengde, nivå
 
 **Økt**:
 Én sammenhengende treningsrunde i én **Åpning** med én farge, fra én **Utgangsstilling**.
 
 **Linje**:
-Trekkfølgen fra **Utgangsstillingen** til motstanderen verken har pålitelig statistikk på valgt **Nivå** eller **Teori** å følge. En linje slutter aldri når brukeren er i trekket. En linje er noe som spilles, ikke noe som lagres eller gjentas.
+Trekkfølgen fra **Utgangsstillingen** til motstanderen verken har pålitelig statistikk på valgt **Nivå** eller **Teori** å følge, eller brukeren har nådd **Dybden**. En linje slutter aldri når brukeren er i trekket. En linje er noe som spilles, ikke noe som lagres eller gjentas.
 _Avoid_: Variant
 
 ### Vurdering av brukerens trekk
@@ -93,7 +101,7 @@ Brukerens trekk er ikke **Teori**, men heller ikke dårlig ifølge Stockfish. De
 _Avoid_: Utenfor boka
 
 **Feil**:
-Brukerens trekk er verken **Teori** eller godt ifølge Stockfish. Trekket tas tilbake og brukeren prøver igjen i samme **Stilling**; bare det første forsøket teller. **Stillingen** lagres og kommer tilbake til **Repetisjon**.
+Brukerens trekk er verken **Teori** eller godt ifølge Stockfish. Trekket tas tilbake, og brukeren prøver igjen i samme **Stilling** eller **Bytter til teorien**; bare det første forsøket teller. **Stillingen** lagres og kommer tilbake til **Repetisjon**.
 _Avoid_: Bukk, tabbe
 
 **Ikke vurdert**:
@@ -102,8 +110,18 @@ Stockfish kunne ikke vurdere et trekk som ikke er **Teori**. Trekket står og sp
 **Godkjent**:
 Samlebetegnelse for **Riktig**, **Tvilsomt** og **Utenfor teorien**: alt som ikke er **Feil**. Finnes det flere godkjente trekk i en **Stilling**, er alle like gode svar.
 
+**Gå tilbake**:
+At brukeren går tilbake til en tidligere **Stilling** på **Linjen** der brukeren var i trekket, for å prøve et annet trekk. Trekkene etter den tas bort, og motstanderen svarer på nytt. Har brukeren allerede svart i en stilling på linjen, teller ikke et nytt svar der; stillinger brukeren havner i for første gang teller som vanlig. Man kan ikke gå tilbake forbi stillingen linjen begynte i.
+_Avoid_: Angre, ta tilbake
+
 **Bytte til teorien**:
-At brukeren etter et **Godkjent** trekk velger et annet **Teori**-trekk og går videre med det i stedet. Det tilbys når trekket er **Utenfor teorien**, **Tvilsomt**, eller **Riktig** mens et annet teoritrekk er klart bedre ifølge Stockfish. Hvor ofte et teoritrekk spilles avgjør ikke dette: flere teoritrekk er ofte like gode. **Stillingen** kommer da tilbake til **Repetisjon** som om den var ny, med det nye trekket.
+At brukeren etter et svar velger et annet trekk fra **Teorien**, eller fra de gode trekkene Stockfish fant der det ikke finnes teori, og går videre med det i stedet for sitt eget. Det kan gjøres etter alle svar, også **Feil**. **Stillingen** kommer da tilbake til **Repetisjon** som om den var ny, med det nye trekket.
+
+**Hint**:
+At brukeren før svaret får markert brikken som skal flyttes, for det mest spilte trekket i **Teorien**, eller der det ikke finnes teori, det første av de gode trekkene Stockfish finner. Et **Godkjent** svar med hint gir ikke full uttelling: **Stillingen** går ett trinn ned i **Repetisjonen** i stedet for opp.
+
+**Vist svar**:
+At brukeren etter et **Hint** får se selve trekket. Svaret teller som om brukeren ikke husket det: **Stillingen** begynner på nytt i **Repetisjonen**, som etter **Feil**.
 
 **Forklaring**:
 Teksten fra Wikibooks som hører til en **Stilling**. Den vises først etter at brukeren har svart.
@@ -112,11 +130,11 @@ _Avoid_: Hint, teori
 ### Fremdrift
 
 **Repetisjon**:
-At en **Stilling** kommer tilbake etter et tidsrom som vokser når brukeren svarer **Godkjent** og nullstilles ved **Feil**.
+At en **Stilling** kommer tilbake etter et tidsrom som vokser når brukeren svarer **Godkjent** og nullstilles ved **Feil** eller **Vist svar**. Med **Hint** krymper tidsrommet ett trinn. Et **Godkjent** svar før stillingen har kommet tilbake endrer ikke tidsrommet: bare et svar etter at tidsrommet er ute viser at stillingen sitter over tid.
 _Avoid_: Spaced repetition, drill
 
 **Dekning**:
-Andelen av det motstandere faktisk spiller fra **Utgangsstillingen** i en **Åpning** som brukeren har vært gjennom, vektet etter hyppighet. Bare stillinger man havner i med trekkene brukeren selv spiller teller med; varianter etter trekk brukeren aldri spiller er ikke en del av dekningen.
+Andelen av det motstandere faktisk spiller fra **Utgangsstillingen** i en **Åpning** som brukeren har vært gjennom, vektet etter hyppighet. Bare stillinger man havner i med trekkene brukeren selv spiller, og som ligger innenfor **Dybden**, teller med; varianter etter trekk brukeren aldri spiller er ikke en del av dekningen. Trekket brukeren spiller i en stilling er det som sist ble **Godkjent** der, så får brukeren et annet trekk godkjent, regnes dekningen videre langs det, og den kan falle selv om de gamle svarene står.
 
 **Mestring**:
 Andelen av de dekkede **Stillingene** brukeren svarer **Godkjent** på når de kommer til **Repetisjon**, vektet etter hyppighet som **Dekning**. Dekning sier hvor mye man har sett; mestring sier hvor godt det sitter.

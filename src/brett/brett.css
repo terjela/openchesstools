@@ -41,3 +41,71 @@
 .brett cg-board square.check {
   background: radial-gradient(#d64545 0%, transparent 75%);
 }
+
+/* Et felt verktøyet vil peke på, f.eks. brikken et hint gjelder. */
+.brett cg-board square.markert {
+  background: color-mix(in srgb, var(--aksent) 35%, transparent);
+  box-shadow: inset 0 0 0 4px var(--aksent);
+}
+
+/*
+ * Koordinatene står inne i feltene langs kanten, slik at ingenting havner utenfor brettet (som
+ * har overflow: hidden): radtallet øverst til venstre i venstre kolonne, linjebokstaven nederst
+ * til høyre i nederste rad. Fargen veksler mot feltet den står på. Nederste venstre felt er mørkt
+ * i begge orienteringer, så første koordinat i hver retning står på et mørkt felt når hvit er
+ * nederst. Med sort nederst kommer bokstavene og tallene i motsatt rekkefølge.
+ */
+.brett {
+  container-type: inline-size;
+  --koord-pa-lys: #2f4a3d;
+  --koord-pa-mork: #ffffff;
+}
+
+.brett .cg-wrap coords {
+  opacity: 1;
+  font-family: var(--skrift-notasjon);
+  font-size: clamp(10px, 2.4cqi, 14px);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.brett .cg-wrap coords.ranks {
+  left: 0;
+  top: 0;
+  width: 12.5%;
+  height: 100%;
+}
+
+.brett .cg-wrap coords.files {
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: auto;
+  text-transform: none;
+}
+
+.brett .cg-wrap coords coord {
+  flex: 1 1 0;
+  min-width: 0;
+  transform: none;
+}
+
+.brett .cg-wrap coords.ranks coord {
+  padding: 0.25em 0 0 0.3em;
+  transform: none;
+}
+
+.brett .cg-wrap coords.files coord {
+  padding: 0 0.3em 0.25em 0;
+  text-align: right;
+}
+
+.brett .orientation-white coords coord:nth-child(odd),
+.brett .orientation-black coords coord:nth-child(even) {
+  color: var(--koord-pa-mork);
+}
+
+.brett .orientation-white coords coord:nth-child(even),
+.brett .orientation-black coords coord:nth-child(odd) {
+  color: var(--koord-pa-lys);
+}

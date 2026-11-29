@@ -25,5 +25,6 @@ dist-ssr
 
 .cache
 public/stockfish
-# Bygges med «npm run data» (ADR 0006); for stor til å ligge i git.
-public/data/stillinger.json
+# Bygges med «npm run data» (ADR 0006, 0008); for store til å ligge i git.
+public/data/stillinger.bin
+public/data/tekster.json

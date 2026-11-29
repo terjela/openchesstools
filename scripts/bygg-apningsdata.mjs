@@ -9,7 +9,8 @@
 //   2. mestere   teller mesterpartiene fra Lichess Elite Database (zip-filer i --elite, standard .cache/elite)
 //   3. tre       plukker ut stillingene som hører til hver åpning
 //   4. tekster   forklaringer fra Wikibooks                    (--uten-tekster hopper over)
-//   5. skriv     apninger.json (listen) og stillinger.json (alle stillingene, felles for åpningene)
+//   5. skriv     apninger.json (listen), stillinger.bin (alle stillingene, felles for åpningene; ADR 0008)
+//                og tekster.json (forklaringene)
 //
 // Stockfish kjører i nettleseren, ikke her (ADR 0004).
 
@@ -20,10 +21,11 @@ import { cpus } from 'node:os';
 import { createInterface } from 'node:readline';
 import { Readable } from 'node:stream';
 import { Worker } from 'node:worker_threads';
-import { createZstdDecompress } from 'node:zlib';
+import { createZstdDecompress, gzipSync } from 'node:zlib';
 import { Chess } from 'chessops/chess';
 import { makeFen } from 'chessops/fen';
 import { parseSan } from 'chessops/san';
+import { kodLager } from '../src/verktoy/apningstrener/stillingslager.ts';
 
 const arg = (navn, standard) => {
   const i = process.argv.indexOf(`--${navn}`);
@@ -275,7 +277,7 @@ const TOM = new Map();
 // `noder`: tellingene for nivåene. `mestre`: epd -> Map(san -> antall mesterpartier).
 // Åpningene overlapper (Evans gambit ligger inni italiensk, og mye fører over i annet), så alle
 // stillingene samles i ett felles lager i stedet for én kopi per åpning (ADR 0006). Hver stilling
-// skrives kompakt som én flat liste, åtte verdier per trekk (se Stillingslager i logikk.ts):
+// skrives kompakt som én flat liste, åtte verdier per trekk (kodes som binærfil i stillingslager.ts, ADR 0008):
 // [san, partier på nivå 1..4, hvit vinner, remis, mesterpartier, …]. Sort vinner er resten.
 function byggTre(noder, mestre, apningsliste) {
   const apninger = [];
@@ -486,11 +488,16 @@ if (!flagg('uten-tekster')) {
 
 console.log('5. skriver filer');
 mkdirSync(UT, { recursive: true });
-rmSync(`${UT}/apninger`, { recursive: true, force: true }); // eldre format: én fil per åpning
+// Eldre formater: én fil per åpning, og alle stillingene som én JSON-fil.
+rmSync(`${UT}/apninger`, { recursive: true, force: true });
+rmSync(`${UT}/stillinger.json`, { force: true });
 const egne = {};
 for (const e of Object.keys(stillinger)) if (tekster[e]) egne[e] = tekster[e];
-const json = JSON.stringify({ stillinger, tekster: egne });
-writeFileSync(`${UT}/stillinger.json`, json);
+// Stillingene som komprimert binærfil (ADR 0008); gzip ligger i filen, så den er liten uansett server.
+const binar = kodLager(stillinger);
+const komprimert = gzipSync(binar, { level: 9 });
+writeFileSync(`${UT}/stillinger.bin`, komprimert);
+skrivJson(`${UT}/tekster.json`, egne);
 skrivJson(`${UT}/apninger.json`, {
   kilde: `Lichess ${MANED}, teori fra Lichess Elite Database ${eliteNavn}`,
   partier: PARTIER,
@@ -498,5 +505,6 @@ skrivJson(`${UT}/apninger.json`, {
   apninger: apninger.sort((a, b) => b.partier - a.partier),
 });
 console.log(
-  `  ${apninger.length} åpninger, ${Object.keys(stillinger).length.toLocaleString('nb')} stillinger, ${(json.length / 1e6).toFixed(1)} MB i ${UT}/stillinger.json`,
+  `  ${apninger.length} åpninger, ${Object.keys(stillinger).length.toLocaleString('nb')} stillinger, ` +
+    `${(binar.length / 1e6).toFixed(1)} MB (${(komprimert.length / 1e6).toFixed(1)} MB komprimert) i ${UT}/stillinger.bin`,
 );

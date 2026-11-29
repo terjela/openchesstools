@@ -1,8 +1,10 @@
-import { Suspense, useRef, useState } from 'react';
+import { Suspense, useEffect, useId, useRef, useState } from 'react';
 import { Link, NavLink, Route, Routes } from 'react-router-dom';
 import { tekst } from '../tekst';
 import { ProfilKontekst, rensNavn, useProfiler, useProfilene, type Profil } from './profiler';
+import { Logo } from './Logo';
 import { Forbokstav, ProfilVelger } from './ProfilVelger';
+import { useTittel } from './tittel';
 import { verktoy } from './verktoy';
 
 export function Ramme() {
@@ -14,10 +16,8 @@ export function Ramme() {
         <header className="topp">
           <div className="topp-inn">
             <Link to="/" className="merke">
-              <span className="merke-ikon" aria-hidden="true">
-                ♞&#xFE0E;
-              </span>
-              <span>{tekst.navn}</span>
+              <Logo />
+              <span className="merke-navn">{tekst.navn}</span>
             </Link>
             <nav aria-label={tekst.hjem.verktoy} className="topp-nav">
               {verktoy.map((v) => (
@@ -62,24 +62,45 @@ export function Ramme() {
 }
 
 function Hjem() {
+  const t = tekst.hjem;
+  useTittel();
   return (
     <div className="hjem">
       <section className="hjem-intro">
-        <p className="stikk">{tekst.hjem.stikktittel}</p>
-        <h1 className="stor-tittel">{tekst.hjem.tittel}</h1>
-        <p className="ingress">{tekst.hjem.ingress}</p>
+        <p className="stikk">{t.stikktittel}</p>
+        <h1 className="stor-tittel">{t.tittel}</h1>
+        <p className="ingress">{t.ingress}</p>
+        <div className="knapperad">
+          <Link to={`/${verktoy[0].id}`} className="knapp">
+            {t.start}
+          </Link>
+        </div>
       </section>
       <section>
-        <h2 className="seksjonstittel">{tekst.hjem.verktoy}</h2>
+        <h2 className="seksjonstittel">{t.tilgjengelig}</h2>
         <div className="kortnett">
           {verktoy.map((v) => (
             <Link key={v.id} to={`/${v.id}`} className="kort verktoykort">
               <h3>{v.navn}</h3>
               <p>{v.beskrivelse}</p>
-              <span className="kort-lenke">{tekst.hjem.apne} →</span>
+              <span className="kort-lenke">{t.apne} →</span>
             </Link>
           ))}
         </div>
+      </section>
+      {/* Planlagte verktøy er ren tekst, ikke kort: de skal ikke se klikkbare ut. */}
+      <section>
+        <h2 className="liten-tittel">{t.planlagt}</h2>
+        <ul className="planlagte">
+          {t.planlagte.map((p) => (
+            <li key={p.navn}>
+              <span className="merkelapp noytral">{t.kommer}</span>
+              <span>
+                <strong>{p.navn}.</strong> {p.beskrivelse} {t.ikkeLaget}
+              </span>
+            </li>
+          ))}
+        </ul>
       </section>
     </div>
   );
@@ -90,6 +111,7 @@ function Innstillinger() {
   const { aktiv } = useProfiler();
   const fil = useRef<HTMLInputElement>(null);
   const [melding, setMelding] = useState('');
+  useTittel(tekst.ramme.innstillinger);
 
   const eksporter = async () => {
     const data: Record<string, unknown> = {};
@@ -140,10 +162,13 @@ function Profiler() {
   const { profiler, aktiv, bytt, lag, slett } = useProfiler();
   const [nyttNavn, setNyttNavn] = useState('');
   const [melding, setMelding] = useState('');
+  const overskrift = useRef<HTMLHeadingElement>(null);
 
   return (
     <section className="kort">
-      <h2>{t.tittel}</h2>
+      <h2 ref={overskrift} tabIndex={-1}>
+        {t.tittel}
+      </h2>
       <p>{t.forklaring}</p>
       <ul className="profilrader">
         {profiler.map((p) => (
@@ -156,6 +181,8 @@ function Profiler() {
             slett={async () => {
               await slett(p.id);
               setMelding(t.slettet(p.navn));
+              // Raden med knappen er borte; fokus til overskriften så tastaturbrukere ikke havner øverst på siden.
+              overskrift.current?.focus();
             }}
           />
         ))}
@@ -202,16 +229,35 @@ function ProfilRad({
   const [navn, setNavn] = useState(profil.navn);
   const [sletter, setSletter] = useState(false);
   const endret = rensNavn(navn) !== '' && rensNavn(navn) !== profil.navn;
+  const sporsmalId = useId();
+  const slettKnapp = useRef<HTMLButtonElement>(null);
+  const avbrytKnapp = useRef<HTMLButtonElement>(null);
+  const harSpurt = useRef(false);
+
+  // Spørsmålet erstatter raden, så fokus må følge med: til Avbryt (det trygge valget) når det vises,
+  // og tilbake til Slett når brukeren angrer.
+  useEffect(() => {
+    if (sletter) avbrytKnapp.current?.focus();
+    else if (harSpurt.current) slettKnapp.current?.focus();
+    harSpurt.current = sletter;
+  }, [sletter]);
 
   if (sletter)
     return (
-      <li className="profilrad bekreft">
-        <p>{t.slettSporsmal(profil.navn)}</p>
+      <li
+        className="profilrad bekreft"
+        role="group"
+        aria-labelledby={sporsmalId}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') setSletter(false);
+        }}
+      >
+        <p id={sporsmalId}>{t.slettSporsmal(profil.navn)}</p>
         <div className="knapperad">
           <button type="button" className="knapp liten fare" onClick={slett}>
             {t.slettBekreft}
           </button>
-          <button type="button" className="knapp liten sekundar" onClick={() => setSletter(false)}>
+          <button ref={avbrytKnapp} type="button" className="knapp liten sekundar" onClick={() => setSletter(false)}>
             {t.avbryt}
           </button>
         </div>
@@ -249,7 +295,13 @@ function ProfilRad({
         </button>
       )}
       {kanSlettes && (
-        <button type="button" className="knapp liten sekundar" onClick={() => setSletter(true)}>
+        <button
+          ref={slettKnapp}
+          type="button"
+          className="knapp liten fare-dempet"
+          aria-label={t.slettNavngitt(profil.navn)}
+          onClick={() => setSletter(true)}
+        >
           {t.slett}
         </button>
       )}

@@ -3,7 +3,7 @@
 
 import { Chess } from 'chessops/chess';
 import { makeFen } from 'chessops/fen';
-import { parseSan } from 'chessops/san';
+import { makeSan, parseSan } from 'chessops/san';
 
 export type Trekkdata = {
   /** SAN uten sjakk- og matt-tegn */
@@ -32,46 +32,18 @@ export type Apning = Apningsinfo & {
   tekst: (epd: string) => Forklaringstekst | undefined;
 };
 /**
- * Alle stillingene, felles for åpningene (ADR 0006). Hver stilling er én flat liste med åtte verdier
- * per trekk: SAN, partier på nivå 1–4, hvit vinner, remis, mesterpartier. Sort vinner er resten.
+ * Alle stillingene, felles for åpningene (ADR 0006), lest fra binærfilen (ADR 0008, se
+ * stillingslager.ts). En stilling pakkes ut først når den slås opp.
  */
 export type Stillingslager = {
-  stillinger: Record<string, (string | number)[]>;
-  tekster: Record<string, Forklaringstekst>;
+  antall: number;
+  stilling: (epd: string) => Stillingsdata | undefined;
+  tekst: (epd: string) => Forklaringstekst | undefined;
 };
 
-/** Pakker ut én stilling fra lageret. */
-export function pakkUt(l: (string | number)[]): Stillingsdata {
-  const t = [0, 0, 0, 0];
-  let k = 0;
-  const m: Trekkdata[] = [];
-  for (let i = 0; i < l.length; i += 8) {
-    const n = l.slice(i + 1, i + 5) as number[];
-    const [hvit, remis, mester] = l.slice(i + 5, i + 8) as number[];
-    const sum = n[0] + n[1] + n[2] + n[3];
-    for (let j = 0; j < 4; j++) t[j] += n[j];
-    k += mester;
-    m.push({ s: l[i] as string, n, r: [hvit, remis, sum - hvit - remis], k: mester });
-  }
-  return { t, k, m };
-}
-
-/** En åpning med stillingene fra lageret. Stillingene pakkes ut først når de trengs. */
+/** En åpning med stillingene fra lageret. */
 export function lagApning(info: Apningsinfo, lager: Stillingslager): Apning {
-  const utpakket = new Map<string, Stillingsdata>();
-  return {
-    ...info,
-    stilling: (e) => {
-      let s = utpakket.get(e);
-      if (!s) {
-        const l = lager.stillinger[e];
-        if (!l) return undefined;
-        utpakket.set(e, (s = pakkUt(l)));
-      }
-      return s;
-    },
-    tekst: (e) => lager.tekster[e],
-  };
+  return { ...info, stilling: lager.stilling, tekst: lager.tekst };
 }
 
 export type Farge = 'hvit' | 'sort';
@@ -92,7 +64,14 @@ export type Svar = {
    * brukeren nå vil spille, og stillingen repeteres som om den var ny.
    */
   byttet?: boolean;
+  /**
+   * Brukeren fikk hjelp før svaret: «hint» viste hvilken brikke som skal flyttes, «svar» viste
+   * trekket. Med hint går stillingen ett trinn ned i repetisjonen i stedet for opp; med vist svar
+   * begynner den på nytt, som etter et feil svar.
+   */
+  hjelp?: Hjelp;
 };
+export type Hjelp = 'hint' | 'svar';
 
 /** Minste andel av mesterpartiene for at et trekk er teori. */
 export const TEORI_ANDEL = 0.05;
@@ -114,6 +93,21 @@ export const erGodkjent = (u: Utfall) => u !== 'feil';
 
 const NORSK: Record<string, string> = { N: 'S', B: 'L', R: 'T', Q: 'D' };
 export const norskSan = (san: string) => san.replace(/[NBRQ]/g, (b) => NORSK[b]);
+
+const ENGELSK: Record<string, string> = { S: 'N', L: 'B', T: 'R', D: 'Q' };
+/**
+ * Et trekk brukeren har skrevet, med norske brikkebokstaver (S, L, T, D, K) eller engelske. Sjakk-
+ * og vurderingstegn, mellomrom og 0-0 for rokade godtas. SAN uten tegn, eller null når trekket ikke
+ * kan leses eller ikke er lovlig i stillingen.
+ */
+export function tolkTrekk(pos: Chess, tekst: string): string | null {
+  const renset = rensSan(tekst.replace(/\s+/g, ''))
+    .replace(/0/g, 'O')
+    .replace(/[SLTD]/g, (b) => ENGELSK[b]);
+  if (!renset) return null;
+  const trekk = parseSan(pos, renset);
+  return trekk ? rensSan(makeSan(pos, trekk)) : null;
+}
 
 export function spill(trekk: string[], fra: Chess = Chess.default()): Chess {
   const pos = fra.clone();
@@ -239,16 +233,32 @@ export function velgMottrekk(kandidater: Andel[], tilfeldig: () => number = Math
 /** `godkjent`: det siste trekket brukeren fikk godkjent i stillingen, også om siste svar var feil. */
 export type Repetisjon = { trinn: number; forfall: number; siste: Svar; godkjent?: string };
 
-const nokkel = (s: Pick<Svar, 'farge' | 'epd'>) => `${s.farge} ${s.epd}`;
+/** Nøkkelen en stilling har i repetisjonene. */
+export const nokkel = (s: Pick<Svar, 'farge' | 'epd'>) => `${s.farge} ${s.epd}`;
+
+/**
+ * Trinnet etter et svar: godkjent uten hjelp går ett trinn opp, godkjent med hint ett trinn ned.
+ * Feil, vist svar og bytte til teorien begynner på nytt.
+ */
+function nyttTrinn(s: Svar, forrige: number): number {
+  if (!erGodkjent(s.utfall) || s.byttet || s.hjelp === 'svar') return 0;
+  if (s.hjelp === 'hint') return Math.max(forrige - 1, 0);
+  return Math.min(forrige + 1, INTERVALLER.length - 1);
+}
 
 /** Regner ut repetisjonstilstanden for hver stilling ved å spille av alle svar i rekkefølge. */
 export function repetisjoner(svar: Svar[]): Map<string, Repetisjon> {
   const kart = new Map<string, Repetisjon>();
   for (const s of [...svar].sort((a, b) => a.tid - b.tid)) {
     const forrige = kart.get(nokkel(s));
-    const trinn =
-      erGodkjent(s.utfall) && !s.byttet ? Math.min((forrige?.trinn ?? 0) + 1, INTERVALLER.length - 1) : 0;
     const godkjent = erGodkjent(s.utfall) ? s.trekk : forrige?.godkjent;
+    const trinn = nyttTrinn(s, forrige?.trinn ?? 0);
+    // Et godkjent svar før stillingen har forfalt sier ikke at den sitter over tid: trinn og forfall
+    // står. Ellers ville samme stilling to ganger på rad i én økt telle som mestret.
+    if (forrige && s.tid < forrige.forfall && trinn > forrige.trinn) {
+      kart.set(nokkel(s), { ...forrige, siste: s, godkjent });
+      continue;
+    }
     kart.set(nokkel(s), { trinn, forfall: s.tid + INTERVALLER[trinn] * DAG, siste: s, godkjent });
   }
   return kart;
@@ -261,13 +271,66 @@ export function forfalte(rep: Map<string, Repetisjon>, apning: string, farge: Fa
     .sort((a, b) => a.forfall - b.forfall);
 }
 
-export type Fremdrift = { dekning: number; mestring: number; sett: number };
+/**
+ * Repetisjonene i en åpning med én farge: hvor mange stillinger som er klare nå, og når den neste
+ * av de andre forfaller (null når det ikke er noen). Alle stillinger brukeren har svart på
+ * repeteres, ikke bare feilene; en feil kommer tilbake etter INTERVALLER[0].
+ */
+export function repetisjonsstatus(
+  rep: Map<string, Repetisjon>,
+  apning: string,
+  farge: Farge,
+  na: number,
+): { klare: number; neste: number | null } {
+  let klare = 0;
+  let neste: number | null = null;
+  for (const r of rep.values()) {
+    if (r.siste.apning !== apning || r.siste.farge !== farge) continue;
+    if (r.forfall <= na) klare++;
+    else if (neste === null || r.forfall < neste) neste = r.forfall;
+  }
+  return { klare, neste };
+}
+
+/**
+ * Åpninger å anbefale en som ikke har trent før: de mest spilte åpningsfamiliene, med familiens
+ * egen åpning. Åpninger som bare er et knutepunkt videre til andre familier (som King's Pawn Game
+ * etter 1. e4 e5), og åpninger på ett trekk, tas ikke med. Fargen er den som gjør det siste trekket
+ * i åpningen, altså den som velger den. Annenhver farge, så begge er med.
+ */
+export function anbefalinger(apninger: Apningsinfo[], antall: number): { apning: Apningsinfo; farge: Farge }[] {
+  const familie = (a: Apningsinfo) => navneledd(a.navn)[0];
+  const forlenger = (a: Apningsinfo, b: Apningsinfo) =>
+    b.start.length > a.start.length && a.start.every((s, i) => b.start[i] === s);
+  // Et knutepunkt: en åpning i en annen familie går videre herfra og har en god del av partiene.
+  const knutepunkt = (a: Apningsinfo) =>
+    apninger.some((b) => familie(b) !== familie(a) && forlenger(a, b) && b.partier > a.partier / 4);
+  const sett = new Set<string>();
+  const per: Record<Farge, Apningsinfo[]> = { hvit: [], sort: [] };
+  for (const a of [...apninger].sort((x, y) => y.partier - x.partier)) {
+    if (a.navn !== familie(a) || a.start.length < 2 || sett.has(familie(a)) || knutepunkt(a)) continue;
+    sett.add(familie(a));
+    per[a.start.length % 2 ? 'hvit' : 'sort'].push(a);
+  }
+  const ut: { apning: Apningsinfo; farge: Farge }[] = [];
+  for (let i = 0; ut.length < antall && i < Math.max(per.hvit.length, per.sort.length); i++) {
+    // Den mest spilte av de to først.
+    const par = (['hvit', 'sort'] as const)
+      .flatMap((f) => (per[f][i] ? [{ apning: per[f][i], farge: f }] : []))
+      .sort((x, y) => y.apning.partier - x.apning.partier);
+    ut.push(...par.slice(0, antall - ut.length));
+  }
+  return ut;
+}
+
+/** `avkortet`: det finnes stillinger der brukeren er i trekket, dypere enn dybden. */
+export type Fremdrift = { dekning: number; mestring: number; sett: number; avkortet: boolean };
 
 /**
  * Dekning: andelen av stillingene motstandere fører deg inn i som du har svart på, vektet etter
  * hvor ofte de oppstår. Mestring: andelen av de dekkede stillingene som sitter (trinn 2 eller mer),
  * vektet på samme måte. Bare trekkene brukeren selv spiller følges videre, så det man aldri spiller
- * teller ikke med.
+ * teller ikke med. Stillinger der brukeren alt har gjort `dybde` trekk, teller ikke.
  */
 export function fremdrift(
   apning: Apning,
@@ -275,18 +338,25 @@ export function fremdrift(
   niva: number,
   trinn: number,
   rep: Map<string, Repetisjon>,
+  dybde = Infinity,
 ): Fremdrift {
   let total = 0;
   let dekket = 0;
   let sett = 0;
   let mestret = 0;
+  let avkortet = false;
   const bruker = farge === 'hvit' ? 'white' : 'black';
   const besokt = new Set<string>();
 
-  const ga = (pos: Chess, vekt: number) => {
+  // `gjort`: hvor mange trekk brukeren har gjort fra utgangsstillingen.
+  const ga = (pos: Chess, vekt: number, gjort: number) => {
     const e = epd(pos);
     const stilling = apning.stilling(e);
     if (!stilling || !stilling.m.length || besokt.has(e)) return;
+    if (pos.turn === bruker && gjort >= dybde) {
+      avkortet = true;
+      return;
+    }
     besokt.add(e);
 
     if (pos.turn === bruker) {
@@ -303,7 +373,7 @@ export function fremdrift(
       if (!t) return;
       const neste = pos.clone();
       neste.play(t);
-      ga(neste, vekt);
+      ga(neste, vekt, gjort + 1);
     } else {
       const kandidater = mottrekk(stilling, niva, trinn);
       const sum = kandidater.reduce((s, k) => s + k.andel, 0);
@@ -312,26 +382,120 @@ export function fremdrift(
         if (!t) continue;
         const neste = pos.clone();
         neste.play(t);
-        ga(neste, (vekt * k.andel) / sum);
+        ga(neste, (vekt * k.andel) / sum, gjort);
       }
     }
   };
-  ga(spill(apning.start), 1);
+  ga(spill(apning.start), 1, 0);
 
-  return { dekning: total ? dekket / total : 0, mestring: dekket ? mestret / dekket : 0, sett };
+  return { dekning: total ? dekket / total : 0, mestring: dekket ? mestret / dekket : 0, sett, avkortet };
 }
 
 export const OPPLASINGSKRAV = 0.8;
+/** Dybden linjene begynner med, og hvor mye den øker hver gang, i brukerens egne trekk. */
+export const START_DYBDE = 4;
+export const DYBDE_STEG = 2;
 
-/** Et nytt trinn låses opp når både dekning og mestring på trinnet under er minst 80 %. */
-export function opplasingstrinn(apning: Apning, farge: Farge, niva: number, rep: Map<string, Repetisjon>): number {
+/** Hvor langt brukeren har kommet i en åpning: opplåsingstrinn, og dybde (Infinity: hele linjen). */
+export type Opplasing = { trinn: number; dybde: number };
+
+/**
+ * Opplåsingstrinn og dybde. Når både dekning og mestring er minst 80 %, går linjene dypere; når de
+ * alt går så dypt dataene rekker, låses neste trinn med sjeldnere mottrekk opp. Hovedlinjene læres
+ * altså dypt før de sjeldne sidelinjene kommer, og de første trekkene sitter før det går dypere.
+ */
+export function opplasing(apning: Apning, farge: Farge, niva: number, rep: Map<string, Repetisjon>): Opplasing {
   let trinn = 0;
-  while (trinn < OPPLASING.length - 1) {
-    const f = fremdrift(apning, farge, niva, trinn, rep);
+  let dybde = START_DYBDE;
+  let avkortet = true;
+  for (;;) {
+    const f = fremdrift(apning, farge, niva, trinn, rep, dybde);
+    avkortet = f.avkortet;
     if (f.dekning < OPPLASINGSKRAV || f.mestring < OPPLASINGSKRAV) break;
-    trinn++;
+    if (f.avkortet) dybde += DYBDE_STEG;
+    else if (trinn < OPPLASING.length - 1) trinn++;
+    else break;
   }
-  return trinn;
+  return { trinn, dybde: avkortet ? dybde : Infinity };
+}
+
+/** Hvor mange trekk brukeren har gjort på stien etter de første `fra` trekkene. */
+export function egneTrekk(start: string[], sti: string[], fra: number, farge: Farge): number {
+  const hvitForst = start.length % 2 === 0;
+  let n = 0;
+  for (let i = fra; i < sti.length; i++) if (((i % 2 === 0) === hvitForst) === (farge === 'hvit')) n++;
+  return n;
+}
+
+/** Hvor mye en stilling som er besvart, men ikke sitter ennå, teller mot en ny eller forfalt. */
+const BEHOV_IKKE_MESTRET = 0.25;
+
+/**
+ * Mottrekkene vektet etter hvor mye det er igjen å øve på bak hvert av dem. Uten dette trekkes
+ * mottrekket bare etter hvor vanlig det er, og den vanligste linjen kommer igjen og igjen mens de
+ * mindre vanlige lar vente på seg. Bak hvert mottrekk telles stillingene brukeren føres inn i, vektet
+ * som i `fremdrift`: nye og forfalte fullt, de som ikke sitter ennå litt, de som sitter ikke. Er det
+ * ingenting igjen å øve på bak noen av dem, trekkes det etter hvor vanlige de er, som før.
+ *
+ * `sti`: trekkene fra åpningens startstilling til stillingen motstanderen er i trekket i.
+ * `gjort`: brukerens egne trekk så langt på linjen.
+ */
+export function mottrekkEtterBehov(
+  apning: Apning,
+  farge: Farge,
+  niva: number,
+  trinn: number,
+  rep: Map<string, Repetisjon>,
+  sti: string[],
+  gjort: number,
+  dybde: number,
+  na: number,
+): Andel[] {
+  const bruker = farge === 'hvit' ? 'white' : 'black';
+  const herfra = spill(sti, spill(apning.start));
+  const stilling = apning.stilling(epd(herfra));
+  const kandidater = stilling ? mottrekk(stilling, niva, trinn) : [];
+  if (kandidater.length < 2) return kandidater;
+
+  const behovBak = (san: string): number => {
+    const besokt = new Set<string>();
+    const ga = (pos: Chess, vekt: number, egne: number): number => {
+      const e = epd(pos);
+      const s = apning.stilling(e);
+      if (!s || !s.m.length || besokt.has(e)) return 0;
+      if (pos.turn === bruker && egne >= dybde) return 0;
+      besokt.add(e);
+      if (pos.turn === bruker) {
+        const r = rep.get(nokkel({ farge, epd: e }));
+        const her = !r || r.forfall <= na ? 1 : r.trinn < MESTRET_TRINN ? BEHOV_IKKE_MESTRET : 0;
+        const valgt = r?.godkjent ?? (teori(s)?.[0] ?? andeler(s, niva)[0]).trekk.s;
+        const t = parseSan(pos, valgt);
+        if (!t) return vekt * her;
+        const neste = pos.clone();
+        neste.play(t);
+        return vekt * her + ga(neste, vekt, egne + 1);
+      }
+      const videre = mottrekk(s, niva, trinn);
+      const sum = videre.reduce((a, k) => a + k.andel, 0);
+      let behov = 0;
+      for (const k of videre) {
+        const t = parseSan(pos, k.trekk.s);
+        if (!t) continue;
+        const neste = pos.clone();
+        neste.play(t);
+        behov += ga(neste, (vekt * k.andel) / sum, egne);
+      }
+      return behov;
+    };
+    const t = parseSan(herfra, san);
+    if (!t) return 0;
+    const neste = herfra.clone();
+    neste.play(t);
+    return ga(neste, 1, gjort);
+  };
+
+  const vektet = kandidater.map((k) => ({ trekk: k.trekk, andel: k.andel * behovBak(k.trekk.s) }));
+  return vektet.some((k) => k.andel > 0) ? vektet.filter((k) => k.andel > 0) : kandidater;
 }
 
 const dato = (tid: number) => {
@@ -447,4 +611,53 @@ export function nyttNavn(navn: string, for_: string | null): string | null {
   if (navn.startsWith(`${for_}, `)) return navn.slice(for_.length + 2);
   const familie = for_.split(':')[0];
   return navn.startsWith(`${familie}: `) ? navn.slice(familie.length + 2) : navn;
+}
+
+/** En åpningsfamilie eller variant i treet over åpningene, etter navnet. */
+export type Navnenode = {
+  /** leddet i navnet: «Italian Game», eller «Evans Gambit Declined» under den */
+  navn: string;
+  /** hele navnet frem hit */
+  fullt: string;
+  /** åpningene som heter akkurat dette (flere når samme navn har ulike trekkfølger) */
+  apninger: Apningsinfo[];
+  barn: Navnenode[];
+  /** partier i åpningene her og under */
+  partier: number;
+};
+
+/** Leddene i et åpningsnavn: familien før kolon, og variantene etter, skilt med komma. */
+export function navneledd(navn: string): string[] {
+  const i = navn.indexOf(': ');
+  return i < 0 ? [navn] : [navn.slice(0, i), ...navn.slice(i + 2).split(', ')];
+}
+
+const settSammen = (ledd: string[]) => (ledd.length > 1 ? `${ledd[0]}: ${ledd.slice(1).join(', ')}` : ledd[0]);
+
+/**
+ * Åpningene som et tre etter navnet: familien øverst, variantene under. Flest partier først på
+ * hvert nivå. Et ledd uten egen åpning blir bare en overskrift for variantene under.
+ */
+export function navnetre(apninger: Apningsinfo[]): Navnenode[] {
+  const rot: Navnenode = { navn: '', fullt: '', apninger: [], barn: [], partier: 0 };
+  for (const a of apninger) {
+    const ledd = navneledd(a.navn);
+    let node = rot;
+    for (let i = 0; i < ledd.length; i++) {
+      let barn = node.barn.find((b) => b.navn === ledd[i]);
+      if (!barn) node.barn.push((barn = { navn: ledd[i], fullt: settSammen(ledd.slice(0, i + 1)), apninger: [], barn: [], partier: 0 }));
+      barn.partier += a.partier;
+      node = barn;
+    }
+    node.apninger.push(a);
+  }
+  const sorter = (noder: Navnenode[]) => {
+    noder.sort((a, b) => b.partier - a.partier);
+    for (const n of noder) {
+      n.apninger.sort((a, b) => b.partier - a.partier);
+      sorter(n.barn);
+    }
+  };
+  sorter(rot.barn);
+  return rot.barn;
 }
