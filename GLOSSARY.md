@@ -11,12 +11,16 @@ Hele samlingen av **Verktøy** sett under ett: det brukeren åpner, og som verkt
 _Avoid_: Portal, plattform, app
 
 **Verktøy**:
-En selvstendig del av **Verktøykassen** som hjelper med én avgrenset måte å bli bedre i sjakk på. Et verktøy virker uten at noen av de andre finnes, og eier sine egne lagrede data.
+En selvstendig del av **Verktøykassen** som hjelper med én avgrenset måte å bli bedre i sjakk på. Et verktøy virker uten at noen av de andre finnes, og eier sine egne lagrede data for hver **Profil**.
 _Avoid_: Modul, funksjon
 
 **Ramme**:
-Det som er felles rundt alle **Verktøy**: navigasjon, innstillinger, tema og språk. Rammen vet ingenting om hva det enkelte verktøyet gjør.
+Det som er felles rundt alle **Verktøy**: navigasjon, **Profiler**, innstillinger, tema og språk. Rammen vet ingenting om hva det enkelte verktøyet gjør.
 _Avoid_: Skall, layout
+
+**Profil**:
+Én person som bruker **Verktøykassen** i denne nettleseren. Hver profil har sin egen fremdrift og sine egne valg i hvert **Verktøy**, og profilene ser ikke hverandres data. En profil er ikke en konto: den har ikke passord, og alle som bruker nettleseren kan bytte til den.
+_Avoid_: Bruker, konto
 
 **Brett**:
 Sjakkbrettet slik brukeren ser og betjener det. Brettet er felles for alle **Verktøy**; verktøyet bestemmer hva som vises på det og hva et trekk betyr.

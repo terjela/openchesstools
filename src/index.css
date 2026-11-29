@@ -397,3 +397,178 @@ a {
   outline: 2px solid var(--aksent);
   outline-offset: 2px;
 }
+
+.knapp:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.knapp.fare {
+  background: var(--feil);
+  color: var(--flate);
+}
+
+/* Profiler */
+
+.forbokstav {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--aksent-svak);
+  color: var(--aksent-svak-tekst);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 700 14px var(--skrift-tittel);
+}
+
+.profilvelger {
+  position: relative;
+}
+
+.profilknapp {
+  min-height: 44px;
+  max-width: 220px;
+  padding: 0 12px 0 8px;
+  box-sizing: border-box;
+  border: 1px solid var(--linje);
+  border-radius: 999px;
+  background: var(--flate);
+  color: var(--tekst);
+  font: 600 15px var(--skrift);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.profilknapp[aria-expanded='true'] {
+  border-color: var(--aksent);
+}
+
+.profilknapp-navn {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.profilpanel {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 8px);
+  right: 0;
+  width: min(300px, calc(100vw - 32px));
+  box-sizing: border-box;
+  padding: 16px;
+  background: var(--flate);
+  border: 1px solid var(--linje);
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.16);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.profilliste,
+.profilrader {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.profilvalg {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--tekst);
+  font: 500 15px var(--skrift);
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.profilvalg span:not(.forbokstav) {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.profilvalg:hover {
+  background: var(--bakgrunn);
+}
+
+.profilvalg[aria-current='true'] {
+  background: var(--aksent-svak);
+  color: var(--aksent-svak-tekst);
+  font-weight: 600;
+}
+
+.nyprofil {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--linje);
+}
+
+.nyprofil .felt {
+  flex: 1 1 140px;
+}
+
+.profilpanel-lenke {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.profilrad {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--linje);
+}
+
+.profilrad.bekreft {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.profilrad-navn {
+  flex: 1 1 160px;
+  display: flex;
+  gap: 8px;
+}
+
+.profilrad-navn input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0 12px;
+  box-sizing: border-box;
+  border: 1px solid var(--linje-sterk);
+  border-radius: 8px;
+  background: var(--flate);
+  color: var(--tekst);
+  font: 16px var(--skrift);
+}
+
+.merkelapp {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--aksent-svak);
+  color: var(--aksent-svak-tekst);
+  font-size: 13px;
+  font-weight: 600;
+}

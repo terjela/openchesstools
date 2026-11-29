@@ -94,21 +94,22 @@ function Navn({ eco, navn }: { eco: string; navn: string }) {
   );
 }
 
-export default function Apningstrener() {
+/** Rammen gir treneren profilen, og bygger den på nytt når brukeren bytter profil. */
+export default function Apningstrener({ profil }: { profil: string }) {
   return (
     <Routes>
-      <Route index element={<Velg />} />
-      <Route path=":id/:farge" element={<Okt />} />
+      <Route index element={<Velg profil={profil} />} />
+      <Route path=":id/:farge" element={<Okt profil={profil} />} />
     </Routes>
   );
 }
 
 // ------------------------------------------------------------------ velg åpning
 
-function Velg() {
+function Velg({ profil }: { profil: string }) {
   const [oversikt, setOversikt] = useState<Oversikt | null | 'mangler'>(null);
   const [svar, setSvar] = useState<Svar[]>([]);
-  const [valg, setValg] = useState(hentValg);
+  const [valg, setValg] = useState(() => hentValg(profil));
   const [sok, setSok] = useState('');
   // Trekkene brukeren har satt opp på brettet ligger i adressen, så de er der igjen etter «tilbake».
   const [params, setParams] = useSearchParams();
@@ -124,8 +125,8 @@ function Velg() {
     hentOversikt()
       .then(setOversikt)
       .catch(() => setOversikt('mangler'));
-    alleSvar().then(setSvar);
-  }, []);
+    alleSvar(profil).then(setSvar);
+  }, [profil]);
 
   // Stillingene trengs bare for å se om en oppsatt stilling har nok partier, så de hentes først da.
   const harOppsatt = oppsatt.length > 0;
@@ -141,7 +142,7 @@ function Velg() {
   const velg = (endring: Partial<typeof valg>) => {
     const nytt = { ...valg, ...endring };
     setValg(nytt);
-    lagreValg(nytt);
+    lagreValg(profil, nytt);
   };
 
   const pagaende = useMemo(() => {
@@ -418,11 +419,11 @@ type Tilbakemelding = {
 };
 type Forklaring = { tekst: string; url: string };
 
-function Okt() {
+function Okt({ profil }: { profil: string }) {
   const { id = '', farge: fargeParam } = useParams();
   const farge: Farge = fargeParam === 'sort' ? 'sort' : 'hvit';
   const bruker = farge === 'hvit' ? 'white' : 'black';
-  const [niva] = useState(() => hentValg().niva);
+  const [niva] = useState(() => hentValg(profil).niva);
   // Trekkene fra åpningens startstilling til en utgangsstilling brukeren har satt opp selv.
   const [params] = useSearchParams();
   const fraParam = params.get('fra') ?? '';
@@ -452,8 +453,8 @@ function Okt() {
         setApning(info ? lagApning(info, lager) : 'mangler');
       })
       .catch(() => setApning('mangler'));
-    alleSvar().then(setSvar);
-  }, [id]);
+    alleSvar(profil).then(setSvar);
+  }, [id, profil]);
   useEffect(() => {
     hentNavn().then(setNavneliste);
   }, []);
@@ -579,7 +580,7 @@ function Okt() {
         trekk: san,
         utfall,
       };
-      await lagreSvar(nytt);
+      await lagreSvar(profil, nytt);
       setSvar([...svar, nytt]);
     }
 
@@ -656,7 +657,7 @@ function Okt() {
     if (nyForklaring) setForklaring(nyForklaring);
     setSti([...melding.stiFor, san]);
     setFase('motstander');
-    await lagreSvar(nytt);
+    await lagreSvar(profil, nytt);
     setSvar((s) => [...(s ?? []), nytt]);
   };
 

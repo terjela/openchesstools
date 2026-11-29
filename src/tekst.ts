@@ -8,7 +8,7 @@ export const tekst = {
   ramme: {
     alleVerktoy: 'Alle verktøy',
     innstillinger: 'Innstillinger',
-    bunntekst: 'Fri programvare under GPL-3.0. Dataene dine lagres bare i denne nettleseren.',
+    bunntekst: 'Fri programvare under GPL-3.0. Profilene og dataene deres lagres bare i denne nettleseren.',
   },
   hjem: {
     stikktittel: 'Åpen verktøykasse',
@@ -17,11 +17,34 @@ export const tekst = {
     verktoy: 'Verktøy',
     apne: 'Åpne verktøyet',
   },
+  profiler: {
+    standardnavn: 'Meg',
+    profil: 'Profil',
+    bytt: (navn: string) => `Profil: ${navn}. Bytt eller lag ny profil`,
+    nyProfil: 'Ny profil',
+    navn: 'Navn',
+    navnPlassholder: 'For eksempel Ola',
+    lag: 'Lag profil',
+    administrer: 'Administrer profiler',
+    tittel: 'Profiler',
+    forklaring:
+      'Hver profil har sin egen fremdrift og sine egne valg. Profilene har ikke passord og ligger bare i denne nettleseren, så alle som bruker den kan bytte mellom dem.',
+    aktiv: 'I bruk',
+    brukDenne: 'Bruk',
+    giNyttNavn: (navn: string) => `Nytt navn på ${navn}`,
+    lagreNavn: 'Lagre navn',
+    slett: 'Slett',
+    slettSporsmal: (navn: string) => `Slette ${navn} og all fremdriften til profilen? Det kan ikke angres.`,
+    slettBekreft: 'Ja, slett',
+    avbryt: 'Avbryt',
+    slettet: (navn: string) => `${navn} er slettet.`,
+    laget: (navn: string) => `${navn} er laget og tatt i bruk.`,
+  },
   innstillinger: {
     tittel: 'Innstillinger',
     sikkerhetskopi: 'Sikkerhetskopi',
-    forklaring:
-      'Fremdriften din ligger bare i denne nettleseren. Lagre en kopi til fil før du bytter maskin eller tømmer nettleserdata.',
+    forklaring: (profil: string) =>
+      `Fremdriften ligger bare i denne nettleseren. Lagre en kopi til fil før du bytter maskin eller tømmer nettleserdata. Kopien gjelder profilen ${profil}, og en kopi som hentes inn legges til den.`,
     eksporter: 'Lagre kopi til fil',
     importer: 'Hent inn fra fil',
     importert: 'Kopien er hentet inn.',
