@@ -1,0 +1,316 @@
+.velg,
+.okt {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.velg-skjema {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.valgrad {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px;
+}
+
+.apningsliste {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: var(--flate);
+  border: 1px solid var(--linje);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.apningsliste li + li {
+  border-top: 1px solid var(--linje);
+}
+
+.apningsliste a {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 2fr) auto;
+  gap: 4px 16px;
+  align-items: baseline;
+  min-height: 44px;
+  padding: 12px 16px;
+  box-sizing: border-box;
+  color: var(--tekst);
+  text-decoration: none;
+}
+
+.apningsliste a:hover {
+  background: var(--aksent-svak);
+}
+
+.apningsnavn {
+  font-weight: 600;
+}
+
+@media (max-width: 640px) {
+  .apningsliste a {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.okt-topp {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* Varianten brettet står i nå, under åpningen som trenes. */
+.navn-naa {
+  margin: 4px 0 0;
+  min-height: 1.5em;
+  color: var(--dempet);
+}
+
+/* ECO-koden foran et åpningsnavn. */
+.eco {
+  font-family: var(--skrift-notasjon);
+  font-size: 0.8em;
+  font-weight: 400;
+  color: var(--dempet);
+}
+
+.okt-flate {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 32px;
+}
+
+.okt-brett {
+  flex: 999 1 420px;
+  min-width: 0;
+  max-width: 600px;
+}
+
+.okt-panel {
+  flex: 1 1 320px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.oppgave {
+  font-size: 18px;
+}
+
+.utfall {
+  font-family: var(--skrift-tittel);
+  font-weight: 600;
+  font-size: 20px;
+}
+
+.utfall-riktig,
+.utfall-utenfor,
+.utfall-byttet {
+  color: var(--aksent);
+}
+
+.utfall-tvilsomt {
+  color: var(--advarsel);
+}
+
+.utfall-feil {
+  color: var(--feil);
+}
+
+.alternativer {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 8px 12px;
+  align-items: center;
+}
+
+.alternativer li {
+  display: contents;
+}
+
+/* Varianten et forslag fører til, på egen rad under trekket. */
+.alternativ-navn {
+  grid-column: 1 / -1;
+  margin-top: -6px;
+  font-size: 13px;
+  color: var(--dempet);
+}
+
+.alternativer li.valgt .notasjon {
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+/* Et teoritrekk brukeren kan holde over for å se på brettet, og trykke for å spille. */
+.alternativ {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: center;
+  margin: -4px -8px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+
+.alternativ:hover,
+.alternativ:focus-visible {
+  background: var(--aksent-svak);
+}
+
+.alternativ:focus-visible {
+  outline: 2px solid var(--aksent);
+}
+
+.hint {
+  margin: 12px 0 0;
+  font-size: 14px;
+}
+
+.stolpe {
+  display: block;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--linje);
+  overflow: hidden;
+}
+
+.stolpe > span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--aksent);
+}
+
+.trekkliste {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) minmax(0, 1fr);
+  gap: 6px 12px;
+}
+
+.trekkliste li {
+  display: contents;
+}
+
+.trekkliste .gitt {
+  color: var(--dempet);
+}
+
+.forklaring {
+  white-space: pre-line;
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.maler {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.maler-topp {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 500;
+}
+
+/* Brettet i åpningsvelgeren der brukeren setter opp stillingen selv. */
+.oppsett {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 24px;
+  padding: 20px;
+  background: var(--flate);
+  border: 1px solid var(--linje);
+  border-radius: 12px;
+}
+
+.oppsett-brett {
+  flex: 999 1 280px;
+  min-width: 0;
+  max-width: 400px;
+}
+
+.oppsett-panel {
+  flex: 1 1 260px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.oppsett-panel p {
+  margin: 0;
+}
+
+.oppsett-navn {
+  font-family: var(--skrift-tittel);
+  font-weight: 600;
+  font-size: 20px;
+}
+
+.oppsett-trekk {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 4px;
+}
+
+.oppsett-trekk li {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 2px;
+}
+
+.oppsett-trekk button {
+  min-height: 32px;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--tekst);
+  font: inherit;
+  cursor: pointer;
+}
+
+.oppsett-trekk button:hover,
+.oppsett-trekk button:focus-visible {
+  background: var(--aksent-svak);
+}
+
+.oppsett-trekk button.naa {
+  font-weight: 600;
+  background: var(--aksent-svak);
+}
+
+.advarsel {
+  color: var(--advarsel);
+}
+
+.knapp:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}

@@ -1,0 +1,399 @@
+:root {
+  --bakgrunn: #f3f5f2;
+  --flate: #ffffff;
+  --tekst: #14201b;
+  --tekst-fast: #14201b;
+  --dempet: #55635b;
+  --linje: #d5dbd4;
+  --linje-sterk: #a9b4ab;
+  --aksent: #1f6b4a;
+  --aksent-tekst: #ffffff;
+  --aksent-svak: #ddebe2;
+  --aksent-svak-tekst: #14492f;
+  --markering: #f2c14e;
+  --advarsel: #8a5a00;
+  --feil: #b3261e;
+  --felt-lys: #e6eae3;
+  --felt-mork: #6f9080;
+  --skrift: Inter, system-ui, sans-serif;
+  --skrift-tittel: 'Space Grotesk', Inter, system-ui, sans-serif;
+  --skrift-notasjon: 'JetBrains Mono', ui-monospace, monospace;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bakgrunn: #101613;
+    --flate: #18211c;
+    --tekst: #e8ede9;
+    --dempet: #a3b0a8;
+    --linje: #2b3831;
+    --linje-sterk: #4a5a51;
+    --aksent: #5fbf8f;
+    --aksent-tekst: #0c1410;
+    --aksent-svak: #1d3328;
+    --aksent-svak-tekst: #b9e3cd;
+    --advarsel: #f2c14e;
+    --feil: #ff8a80;
+    --felt-lys: #c9d1c8;
+    --felt-mork: #5c7a6b;
+  }
+}
+
+body {
+  margin: 0;
+  background: var(--bakgrunn);
+  color: var(--tekst);
+  font-family: var(--skrift);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+a {
+  color: var(--aksent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--aksent);
+  outline-offset: 2px;
+}
+
+.ramme {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.topp {
+  background: var(--flate);
+  border-bottom: 1px solid var(--linje);
+}
+
+.topp-inn,
+.bunn-inn,
+.innhold {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  box-sizing: border-box;
+  padding-inline: 24px;
+}
+
+.topp-inn {
+  padding-block: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 28px;
+}
+
+.merke {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  color: var(--tekst);
+  text-decoration: none;
+  font-family: var(--skrift-tittel);
+  font-weight: 700;
+  font-size: 20px;
+  letter-spacing: -0.01em;
+}
+
+.merke-ikon {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: var(--aksent);
+  color: var(--aksent-tekst);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Noto Sans Symbols 2', serif;
+  font-size: 24px;
+  line-height: 1;
+}
+
+.topp-nav {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.fane {
+  padding: 10px 14px;
+  border-radius: 8px;
+  color: var(--dempet);
+  font-size: 15px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.fane.active {
+  background: var(--aksent-svak);
+  color: var(--aksent-svak-tekst);
+  font-weight: 600;
+}
+
+.ikonknapp {
+  width: 44px;
+  height: 44px;
+  box-sizing: border-box;
+  border: 1px solid var(--linje);
+  border-radius: 8px;
+  background: var(--flate);
+  color: var(--tekst);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.innhold {
+  flex: 1;
+  padding-block: 32px 48px;
+}
+
+.bunn {
+  border-top: 1px solid var(--linje);
+}
+
+.bunn-inn {
+  padding-block: 20px;
+  font-size: 14px;
+  color: var(--dempet);
+}
+
+.hjem {
+  display: flex;
+  flex-direction: column;
+  gap: 56px;
+  padding-top: 32px;
+}
+
+.hjem-intro {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 720px;
+}
+
+.smal {
+  max-width: 640px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.stikk {
+  font-family: var(--skrift-notasjon);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--aksent);
+}
+
+.stor-tittel {
+  font-family: var(--skrift-tittel);
+  font-weight: 700;
+  font-size: clamp(36px, 5vw, 56px);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+
+.tittel {
+  font-family: var(--skrift-tittel);
+  font-weight: 700;
+  font-size: 32px;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+
+.seksjonstittel {
+  margin-bottom: 16px;
+  font-family: var(--skrift-tittel);
+  font-weight: 600;
+  font-size: 22px;
+}
+
+.liten-tittel {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--dempet);
+}
+
+.ingress {
+  font-size: 18px;
+  line-height: 1.55;
+  color: var(--dempet);
+}
+
+.dempet {
+  font-size: 14px;
+  color: var(--dempet);
+}
+
+.notasjon {
+  font-family: var(--skrift-notasjon);
+  font-size: 15px;
+}
+
+.kortnett {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 24px;
+}
+
+.kort {
+  background: var(--flate);
+  border: 1px solid var(--linje);
+  border-radius: 12px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.kort h2,
+.kort h3 {
+  font-family: var(--skrift-tittel);
+  font-weight: 600;
+  font-size: 20px;
+}
+
+.kort h2.liten-tittel {
+  font-family: var(--skrift);
+  font-size: 14px;
+}
+
+.verktoykort {
+  color: var(--tekst);
+  text-decoration: none;
+}
+
+.verktoykort p {
+  color: var(--dempet);
+}
+
+.kort-lenke {
+  font-weight: 600;
+  color: var(--aksent);
+}
+
+.knapperad {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.knapp {
+  min-height: 48px;
+  padding: 0 20px;
+  box-sizing: border-box;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: var(--aksent);
+  color: var(--aksent-tekst);
+  font: 600 16px var(--skrift);
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.knapp.sekundar {
+  background: var(--flate);
+  color: var(--tekst);
+  border-color: var(--linje-sterk);
+}
+
+.knapp.liten {
+  min-height: 44px;
+  font-size: 15px;
+}
+
+.felt {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--dempet);
+}
+
+.felt.bred {
+  flex: 1 1 240px;
+}
+
+.felt input,
+.felt select {
+  height: 44px;
+  padding: 0 12px;
+  box-sizing: border-box;
+  border: 1px solid var(--linje-sterk);
+  border-radius: 8px;
+  background: var(--flate);
+  color: var(--tekst);
+  font: 16px var(--skrift);
+}
+
+.veksler {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.veksler legend {
+  padding: 0;
+  margin-bottom: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--dempet);
+}
+
+.veksler label span {
+  display: flex;
+  align-items: center;
+  height: 44px;
+  padding: 0 18px;
+  box-sizing: border-box;
+  border: 1px solid var(--linje-sterk);
+  background: var(--flate);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.veksler label:first-of-type span {
+  border-radius: 8px 0 0 8px;
+}
+
+.veksler label:last-of-type span {
+  border-radius: 0 8px 8px 0;
+  border-left: 0;
+}
+
+.veksler input {
+  position: absolute;
+  opacity: 0;
+}
+
+.veksler input:checked + span {
+  background: var(--aksent-svak);
+  color: var(--aksent-svak-tekst);
+  font-weight: 600;
+}
+
+.veksler input:focus-visible + span {
+  outline: 2px solid var(--aksent);
+  outline-offset: 2px;
+}
