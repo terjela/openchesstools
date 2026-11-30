@@ -1,0 +1,15 @@
+name: Ønske
+description: En ny ting eller en forbedring
+labels: [ønske]
+body:
+  - type: textarea
+    id: hva
+    attributes:
+      label: Hva ønsker du?
+    validations:
+      required: true
+  - type: textarea
+    id: hvorfor
+    attributes:
+      label: Hvorfor?
+      description: Hva blir lettere eller bedre?

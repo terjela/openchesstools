@@ -1,0 +1,21 @@
+name: Feil
+description: Noe virker ikke som det skal
+labels: [feil]
+body:
+  - type: textarea
+    id: hva
+    attributes:
+      label: Hva skjedde?
+      description: Hva gjorde du, hva skjedde, og hva ventet du?
+    validations:
+      required: true
+  - type: input
+    id: hvor
+    attributes:
+      label: Hvor?
+      description: Lenke til siden, eller hvilket verktøy og hvilken åpning
+  - type: input
+    id: enhet
+    attributes:
+      label: Enhet og nettleser
+      placeholder: For eksempel iPhone, Safari
