@@ -12,4 +12,4 @@ Feil og ønsker ligger som issues på GitHub. Les dem med GitHub CLI:
 
 ## Publisering
 
-Cloudflare Pages bygger `main` til openchesstools.com ved hver push, og andre grener får en forhåndsvisning. Åpningsdataene hentes fra en GitHub-release (se `scripts/datarelease.mjs` og README).
+Cloudflare (Workers, se `wrangler.jsonc`) bygger `main` til openchesstools.com ved hver push, og andre grener får en forhåndsvisning. Åpningsdataene hentes fra en GitHub-release (se `scripts/datarelease.mjs` og README).

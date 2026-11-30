@@ -23,10 +23,10 @@ Dataene bygges fra Lichess sine partiarkiver med `npm run data`. Det tar timer. 
 
 ## Publisering
 
-Cloudflare Pages bygger og publiserer `main` til openchesstools.com ved hver push. Andre grener får en egen forhåndsvisning.
+Cloudflare (Workers med statiske filer, se `wrangler.jsonc`) bygger og publiserer `main` til openchesstools.com ved hver push. Andre grener får en egen forhåndsvisning.
 
 - Byggekommando: `npm run build`
-- Mappe: `dist`
+- Deploy-kommando: `npx wrangler deploy` (andre grener: `npx wrangler versions upload`)
 - Node-versjon: `.node-version`
 
 ## Feil og ønsker
