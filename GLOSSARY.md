@@ -77,14 +77,14 @@ _Avoid_: Svartrekk, datatrekk
 At sjeldnere **Mottrekk** tas i bruk etter hvert som brukeren mestrer de vanligste. Det skjer først når **Linjene** går så dypt dataene rekker, så de vanligste linjene sitter før de sjeldne kommer.
 
 **Dybde**:
-Hvor mange av brukerens egne trekk fra **Utgangsstillingen** en **Linje** går i en **Åpning** med én farge. Dybden begynner lavt og øker når **Dekning** og **Mestring** innenfor den er høy nok, så de første trekkene sitter før det går dypere.
+Hvor mange av brukerens egne trekk fra **Utgangsstillingen** en **Linje** går i en **Åpning** med én farge. Dybden begynner lavt og øker for alle linjene når **Dekning** og **Mestring** innenfor den er høy nok, så de første trekkene sitter før det går dypere. En linje brukeren kan, går likevel dypere med en gang: har brukeren svart riktig uten hjelp tre ganger på rad i hver av sine stillinger på linjen, går akkurat den to trekk til. Det krever ikke at stillingene sitter i **Repetisjonen**, bare at brukeren har klart dem i det siste.
 _Avoid_: Lengde, nivå
 
 **Økt**:
 Én sammenhengende treningsrunde i én **Åpning** med én farge, fra én **Utgangsstilling**.
 
 **Linje**:
-Trekkfølgen fra **Utgangsstillingen** til motstanderen verken har pålitelig statistikk på valgt **Nivå** eller **Teori** å følge, eller brukeren har nådd **Dybden**. En linje slutter aldri når brukeren er i trekket. En linje er noe som spilles, ikke noe som lagres eller gjentas.
+Trekkfølgen fra **Utgangsstillingen** til motstanderen verken har pålitelig statistikk på valgt **Nivå** eller **Teori** å følge, eller brukeren har nådd **Dybden**. En linje slutter aldri når brukeren er i trekket. En linje er noe som spilles, ikke noe som lagres eller gjentas. Motstanderen styrer mot det brukeren har igjen å øve på: nye stillinger og stillinger som har forfalt til **Repetisjon**. Er det ingenting igjen, går det dit brukeren har vært for lengst siden, så linjene går på omgang.
 _Avoid_: Variant
 
 ### Vurdering av brukerens trekk

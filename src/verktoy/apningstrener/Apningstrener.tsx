@@ -54,7 +54,7 @@ import {
 } from './logikk';
 import { useTittel } from '../../ramme/tittel';
 import { useId, useSyncExternalStore } from 'react';
-import { type Hjelp, DYBDE_STEG, nokkel, tolkTrekk } from './logikk';
+import { type Hjelp, DYBDE_STEG, LINJE_KLART, linjedybde, nokkel, tolkTrekk } from './logikk';
 import { mottrekkEtterBehov } from './logikk';
 import type { Role } from 'chessops/types';
 import { analyser, vurderStilling } from './motor';
@@ -952,6 +952,9 @@ function Okt({ profil }: { profil: string }) {
   );
   /** Hvorfor linjen sluttet: dataene tok slutt, eller brukeren har nådd dybden. */
   const [sluttGrunn, setSluttGrunn] = useState<'data' | 'dybde'>('data');
+  /** Hvor dypt denne linjen går (se `linjedybde`), og om den nettopp gikk dypere enn før. */
+  const [linjensDybde, setLinjensDybde] = useState(0);
+  const [dypere, setDypere] = useState(false);
   const pos = useMemo(() => (data ? spill([...data.start, ...sti]) : null), [data, sti]);
   useEffect(() => {
     gjeldende.current = pos ? epd(pos) : '';
@@ -982,6 +985,7 @@ function Okt({ profil }: { profil: string }) {
     setHjelp(null);
     setLinjelogg([]);
     setSkrivFeil(null);
+    setDypere(false);
     setFase('motstander');
     setVersjon((v) => v + 1);
   }, [data, rep, farge, utgang]);
@@ -1049,11 +1053,16 @@ function Okt({ profil }: { profil: string }) {
     if (fase !== 'motstander' || !data || !pos || !startet.current) return;
     // På brukerens tur slutter linjen aldri: teorien eller Stockfish kan alltid vurdere trekket.
     if (pos.turn === bruker) return setFase('din');
-    // Har brukeren gjort så mange trekk som dybden er, slutter linjen her for nå.
-    if (egneTrekk(data.start, sti, utgang.length, farge) >= dybde) {
+    // Har brukeren gjort så mange trekk som linjen går, slutter den her for nå. En linje brukeren kan,
+    // går dypere enn dybden for åpningen.
+    const egne = egneTrekk(data.start, sti, utgang.length, farge);
+    const linjen = linjedybde(data.start, sti, utgang.length, farge, rep, dybde);
+    setLinjensDybde(linjen.dybde);
+    if (egne >= linjen.dybde) {
       setSluttGrunn('dybde');
       return setFase('slutt');
     }
+    if (egne >= dybde && egne === linjen.dybde - DYBDE_STEG) setDypere(true);
     // Motstanderen følger nivået, eller teorien når nivået ikke har statistikk. Uten noen av delene er linjen slutt.
     // Blant mottrekkene går det oftest dit brukeren har mest igjen å øve på, så samme linje ikke kommer igjen og igjen.
     const kandidater = mottrekkEtterBehov(
@@ -1063,9 +1072,10 @@ function Okt({ profil }: { profil: string }) {
       trinn,
       rep,
       sti,
-      egneTrekk(data.start, sti, utgang.length, farge),
-      dybde,
+      egne,
+      linjen.dybde,
       Date.now(),
+      linjen.klart,
     );
     if (!kandidater.length) {
       setSluttGrunn('data');
@@ -1100,6 +1110,7 @@ function Okt({ profil }: { profil: string }) {
 
     setFase('vurderer');
     setForhand(null);
+    setDypere(false);
     setForsok(san);
     // Tapet mot det beste trekket. Er trekket ikke blant de beste Stockfish fant, trengs ett søk til.
     let tap: number | null = null;
@@ -1516,7 +1527,7 @@ function Okt({ profil }: { profil: string }) {
                 {t.linjenFerdig}
                 {belonninger && plettfri && <span className="feilfri"> {b.feilfri}</span>}
               </h2>
-              <p className="dempet">{sluttGrunn === 'dybde' ? t.sluttDybde(dybde) : t.slutt}</p>
+              <p className="dempet">{sluttGrunn === 'dybde' ? t.sluttDybde(linjensDybde, LINJE_KLART, DYBDE_STEG) : t.slutt}</p>
             </>
           ) : (
             <p className="oppgave">
@@ -1550,6 +1561,7 @@ function Okt({ profil }: { profil: string }) {
                   </p>
                 )}
                 {fase === 'din' && sisteTrekk && !domHer && <p className="dempet">{t.motstanderSpilte(sisteTrekk)}</p>}
+                {dypere && fase === 'din' && <p className="hjelptekst">{t.dypere(linjensDybde)}</p>}
                 {hjelpTekst && <p className="hjelptekst">{hjelpTekst}</p>}
               </>
             )}
@@ -1677,7 +1689,7 @@ function Okt({ profil }: { profil: string }) {
                           <span className="alternativ-trekk">
                             <span className="notasjon">{norskSan(a.s)}</span>
                             {merke && (
-                              <span className={`merke${a.s === melding.trekk ? ' merke-ditt' : ''}`}>{merke}</span>
+                              <span className={`trekkmerke${a.s === melding.trekk ? ' trekkmerke-ditt' : ''}`}>{merke}</span>
                             )}
                           </span>
                           {!utenTall && (
@@ -1788,7 +1800,7 @@ function Okt({ profil }: { profil: string }) {
                 <dt>{t.mestring}</dt>
                 <dd>{t.mestringForklart}</dd>
                 <dt>{t.dybde(dybde)}</dt>
-                <dd>{t.dybdeForklart(START_DYBDE, DYBDE_STEG)}</dd>
+                <dd>{t.dybdeForklart(START_DYBDE, DYBDE_STEG, LINJE_KLART)}</dd>
                 <dt>{t.opplasing(trinn, OPPLASING.length)}</dt>
                 <dd>{t.opplasingForklart(OPPLASING)}</dd>
                 <dt>{t.rekke(dager)}</dt>

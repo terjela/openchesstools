@@ -146,8 +146,9 @@ export const tekst = {
     motstanderTenker: 'Motstanderen trekker …',
     vurderer: 'Stockfish vurderer trekket …',
     slutt: 'Slutt på linjen. Herfra er stillingen for sjelden til å si hva motstandere på ditt nivå spiller, og mestere har sjelden vært her.',
-    sluttDybde: (n: number) =>
-      `Slutt på linjen for nå. Du øver på de første ${n} trekkene dine, og linjene går dypere når de sitter.`,
+    sluttDybde: (n: number, krav: number, steg: number) =>
+      `Slutt på linjen for nå. Du øver på de første ${n} trekkene dine her. Når du har klart hver av stillingene dine på linjen ${krav} ganger på rad uten hjelp, går den ${steg} trekk dypere.`,
+    dypere: (n: number) => `Du kan linjen hit, så den går nå videre, til ${n} trekk.`,
     nyLinje: 'Ny linje',
     provIgjen: 'Prøv igjen, eller velg et trekk fra listen. Pilene viser gode trekk her.',
     provAnnet: 'Prøv et annet trekk. Du har svart her før på linjen, så dette forsøket teller ikke.',
@@ -242,8 +243,8 @@ export const tekst = {
       'Andelen av stillingene motstandere på nivået ditt fører deg inn i, vektet etter hvor ofte de oppstår, som du har svart på. Bare mottrekk som er låst opp, teller. Den regnes fra utgangsstillingen langs trekket du sist fikk godkjent i hver stilling, og bare innenfor dybden. Spiller du et annet trekk enn sist, regnes den langs det nye trekket, så tallet kan falle. Svarene du har gitt før, er ikke borte, og teller igjen når du spiller det gamle trekket.',
     mestringForklart:
       'Andelen av stillingene du har vært gjennom som sitter, vektet på samme måte. En stilling sitter når den har gått minst to trinn opp i repetisjonen: et godkjent svar uten hjelp går ett trinn opp når stillingen har kommet til repetisjon, et svar med hint går ett trinn ned, og feil eller vist svar begynner på nytt. Svarer du riktig på nytt før stillingen har kommet til repetisjon, står trinnet, så en ny stilling kan tidligst sitte dagen etter.',
-    dybdeForklart: (start: number, steg: number) =>
-      `Hvor mange av dine egne trekk en linje går fra utgangsstillingen. Den begynner på ${start} og øker med ${steg} når både dekning og mestring er minst 80 %.`,
+    dybdeForklart: (start: number, steg: number, krav: number) =>
+      `Hvor mange av dine egne trekk en linje går fra utgangsstillingen. Den begynner på ${start} og øker med ${steg} for alle linjene når både dekning og mestring er minst 80 %. En linje du kan, går dypere med en gang: når du har klart hver av stillingene dine på den ${krav} ganger på rad uten hjelp, går akkurat den linjen ${steg} trekk til.`,
     opplasingForklart: (grenser: number[]) =>
       `Hvor sjeldne trekk motstanderen kan spille. På trinn 1 bare trekk som spilles i minst ${prosent(grenser[0])} av partiene på nivået ditt, deretter ned til ${grenser.slice(1).map(prosent).join(', ')}. Det vanligste trekket er alltid med. Neste trinn låses opp når linjene går så dypt dataene rekker, og dekning og mestring er minst 80 %.`,
     rekkeForklart: (krav: number) =>

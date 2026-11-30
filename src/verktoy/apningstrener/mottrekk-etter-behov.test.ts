@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { type Apning, type Stillingsdata, type Svar, epd, mottrekkEtterBehov, repetisjoner, spill } from './logikk';
+import {
+  type Apning,
+  type Stillingsdata,
+  type Svar,
+  DYBDE_STEG,
+  LINJE_KLART,
+  epd,
+  linjedybde,
+  mottrekkEtterBehov,
+  repetisjoner,
+  spill,
+} from './logikk';
 
 const DAG = 24 * 60 * 60 * 1000;
 const trekk = (s: string, antall: number) => ({ s, n: [0, antall, 0, 0], r: [0, 0, 0] });
@@ -88,5 +99,59 @@ describe('mottrekkEtterBehov', () => {
     // Med dybde 2 er stillingene etter 2. Nf3 utenfor, så bare stillingen rett etter mottrekket teller.
     const v = valg([], ['e4'], 1, 2);
     expect(v.e5 / v.c5).toBeCloseTo(0.7 / 0.3);
+  });
+
+  it('sender ikke brukeren inn i en linje som nettopp er spilt', () => {
+    // Linjen med 2...Nc6 er spilt for litt siden, og ingen av stillingene har forfalt ennå.
+    const nettopp = [svar(['e4', 'e5'], 'Nf3', 0), svar(['e4', 'e5', 'Nf3', 'Nc6'], 'Bc4', 0)];
+    expect(Object.keys(valg(nettopp, ['e4', 'e5', 'Nf3'], 2, 4, 60_000))).toEqual(['Nf6']);
+  });
+
+  it('lar linjene gå på omgang når ingenting er igjen å øve på', () => {
+    // Alt er besvart i dag og har ikke forfalt. Linjen brukeren har vært i for lengst siden kommer først.
+    const omgang = (forstNc6: boolean) => [
+      svar(['e4', 'e5', 'Nf3', 'Nc6'], 'Bc4', forstNc6 ? 1000 : 2000),
+      svar(['e4', 'e5', 'Nf3', 'Nf6'], 'Nxe5', forstNc6 ? 2000 : 1000),
+    ];
+    expect(Object.keys(valg(omgang(true), ['e4', 'e5', 'Nf3'], 2, 4, 60_000))).toEqual(['Nc6']);
+    expect(Object.keys(valg(omgang(false), ['e4', 'e5', 'Nf3'], 2, 4, 60_000))).toEqual(['Nf6']);
+  });
+
+  it('regner med stillingene bak dybden når linjen går dypere', () => {
+    // Med dybde 1 ligger stillingene etter 2. Nf3 bak dybden. Stillingen etter 2...Nf6 er nettopp
+    // besvart, den etter 2...Nc6 er ny.
+    const svarene = repetisjoner([svar(['e4', 'e5', 'Nf3', 'Nf6'], 'Nxe5', 0)]);
+    const medDybde = (klartHit: boolean) =>
+      mottrekkEtterBehov(apning, 'hvit', 1, 0, svarene, ['e4', 'e5', 'Nf3'], 1, 1, 60_000, klartHit).map((k) => k.trekk.s);
+    // Har brukeren klart linjen hit, går den dypere, og bare den nye stillingen er noe å øve på.
+    expect(medDybde(true)).toEqual(['Nc6']);
+    // Ellers slutter linjen før begge, og ingen av dem teller.
+    expect(medDybde(false)).toEqual(['Nc6', 'Nf6']);
+  });
+});
+
+describe('linjedybde', () => {
+  const linje = ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4'];
+  const klart = (ganger: number, sti: string[], t: string) => Array.from({ length: ganger }, (_, i) => svar(sti, t, i));
+
+  it('går like dypt som dybden så lenge linjen ikke er klart nok ganger', () => {
+    const rep = repetisjoner(klart(LINJE_KLART - 1, ['e4', 'e5'], 'Nf3'));
+    expect(linjedybde([], linje, 0, 'hvit', rep, 2)).toEqual({ dybde: 2, klart: false });
+  });
+
+  it('går dypere når alle stillingene på linjen er klart nok ganger på rad', () => {
+    const rep = repetisjoner([
+      ...klart(LINJE_KLART, [], 'e4'),
+      ...klart(LINJE_KLART, ['e4', 'e5'], 'Nf3'),
+    ]);
+    expect(linjedybde([], linje, 0, 'hvit', rep, 2)).toEqual({ dybde: 2 + DYBDE_STEG, klart: false });
+  });
+
+  it('begynner å telle på nytt etter et feil svar eller hjelp', () => {
+    const svarene = [...klart(LINJE_KLART, [], 'e4'), ...klart(LINJE_KLART, ['e4', 'e5'], 'Nf3')];
+    const medHint = repetisjoner([...svarene, { ...svar(['e4', 'e5'], 'Nf3', 10), hjelp: 'hint' }]);
+    expect(linjedybde([], linje, 0, 'hvit', medHint, 2).dybde).toBe(2);
+    const medFeil = repetisjoner([...svarene, { ...svar([], 'a3', 10), utfall: 'feil' }]);
+    expect(linjedybde([], linje, 0, 'hvit', medFeil, 2).dybde).toBe(2);
   });
 });

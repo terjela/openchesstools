@@ -592,19 +592,20 @@
   gap: 6px;
 }
 
-/* «bedre» ved teoritrekk Stockfish foretrekker, «ditt trekk» ved trekket utenfor teorien. */
-.merke {
-  padding: 0 7px;
+/* En liten lapp etter trekket i teorilisten: «bedre» ved teoritrekk Stockfish foretrekker, «ditt trekk» ved brukerens. */
+.trekkmerke {
+  padding: 1px 8px;
+  border: 1px solid transparent;
   border-radius: 999px;
   background: var(--obs-svak);
   color: var(--obs);
-  font: 600 12px/1.6 var(--skrift);
+  font: 600 12px/16px var(--skrift);
   white-space: nowrap;
 }
 
-.merke-ditt {
+.trekkmerke-ditt {
   background: none;
-  border: 1px solid var(--linje-sterk);
+  border-color: var(--linje-sterk);
   color: var(--dempet);
 }
 

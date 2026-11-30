@@ -261,8 +261,13 @@ export function velgMottrekk(kandidater: Andel[], tilfeldig: () => number = Math
   return kandidater[kandidater.length - 1].trekk;
 }
 
-/** `godkjent`: det siste trekket brukeren fikk godkjent i stillingen, også om siste svar var feil. */
-export type Repetisjon = { trinn: number; forfall: number; siste: Svar; godkjent?: string };
+/**
+ * `godkjent`: det siste trekket brukeren fikk godkjent i stillingen, også om siste svar var feil.
+ * `paRad`: hvor mange av de siste svarene i stillingen som var godkjent uten hjelp, på rad. Her
+ * teller også svar før stillingen har forfalt, så det sier om brukeren har klart den i det siste,
+ * ikke om den sitter over tid.
+ */
+export type Repetisjon = { trinn: number; forfall: number; siste: Svar; godkjent?: string; paRad: number };
 
 /** Nøkkelen en stilling har i repetisjonene. */
 export const nokkel = (s: Pick<Svar, 'farge' | 'epd'>) => `${s.farge} ${s.epd}`;
@@ -284,13 +289,14 @@ export function repetisjoner(svar: Svar[]): Map<string, Repetisjon> {
     const forrige = kart.get(nokkel(s));
     const godkjent = erGodkjent(s.utfall) ? s.trekk : forrige?.godkjent;
     const trinn = nyttTrinn(s, forrige?.trinn ?? 0);
+    const paRad = erGodkjent(s.utfall) && !s.hjelp && !s.byttet ? (forrige?.paRad ?? 0) + 1 : 0;
     // Et godkjent svar før stillingen har forfalt sier ikke at den sitter over tid: trinn og forfall
     // står. Ellers ville samme stilling to ganger på rad i én økt telle som mestret.
     if (forrige && s.tid < forrige.forfall && trinn > forrige.trinn) {
-      kart.set(nokkel(s), { ...forrige, siste: s, godkjent });
+      kart.set(nokkel(s), { ...forrige, siste: s, godkjent, paRad });
       continue;
     }
-    kart.set(nokkel(s), { trinn, forfall: s.tid + INTERVALLER[trinn] * DAG, siste: s, godkjent });
+    kart.set(nokkel(s), { trinn, forfall: s.tid + INTERVALLER[trinn] * DAG, siste: s, godkjent, paRad });
   }
   return kart;
 }
@@ -475,18 +481,57 @@ export function egneTrekk(start: string[], sti: string[], fra: number, farge: Fa
   return n;
 }
 
-/** Hvor mye en stilling som er besvart, men ikke sitter ennå, teller mot en ny eller forfalt. */
-const BEHOV_IKKE_MESTRET = 0.25;
+/** Så mange ganger på rad uten hjelp må hver stilling på en linje være klart før linjen går dypere. */
+export const LINJE_KLART = 3;
+
+const klart = (r: Repetisjon | undefined) => (r?.paRad ?? 0) >= LINJE_KLART;
+
+/**
+ * Hvor mange av sine egne trekk brukeren spiller på denne linjen, og om brukeren har klart alle
+ * stillingene sine på den så langt LINJE_KLART ganger på rad (`klart`). Linjen går minst `dybde`
+ * trekk. Har brukeren klart alle stillingene dit, går den DYBDE_STEG trekk til, og slik videre. En
+ * linje brukeren kan, går altså dypere med en gang, uten å vente på at hele åpningen sitter.
+ *
+ * `start`: åpningens trekk. `sti`: trekkene etter dem. `fra`: trekkene i `sti` før utgangsstillingen.
+ */
+export function linjedybde(
+  start: string[],
+  sti: string[],
+  fra: number,
+  farge: Farge,
+  rep: Map<string, Repetisjon>,
+  dybde: number,
+): { dybde: number; klart: boolean } {
+  const bruker = farge === 'hvit' ? 'white' : 'black';
+  const pos = spill(start);
+  let egne = 0;
+  let grense = dybde;
+  let alle = true;
+  for (let i = 0; i < sti.length; i++) {
+    if (i >= fra && pos.turn === bruker) {
+      alle &&= klart(rep.get(nokkel({ farge, epd: epd(pos) })));
+      egne++;
+      if (egne === grense && alle) grense += DYBDE_STEG;
+    }
+    const t = parseSan(pos, sti[i]);
+    if (!t) break;
+    pos.play(t);
+  }
+  return { dybde: grense, klart: alle };
+}
 
 /**
  * Mottrekkene vektet etter hvor mye det er igjen å øve på bak hvert av dem. Uten dette trekkes
  * mottrekket bare etter hvor vanlig det er, og den vanligste linjen kommer igjen og igjen mens de
- * mindre vanlige lar vente på seg. Bak hvert mottrekk telles stillingene brukeren føres inn i, vektet
- * som i `fremdrift`: nye og forfalte fullt, de som ikke sitter ennå litt, de som sitter ikke. Er det
- * ingenting igjen å øve på bak noen av dem, trekkes det etter hvor vanlige de er, som før.
+ * mindre vanlige lar vente på seg. Bak hvert mottrekk telles de nye og forfalte stillingene brukeren
+ * føres inn i, vektet etter hvor ofte de oppstår. En stilling som ikke har forfalt, teller ikke: et
+ * svar der flytter den ikke i repetisjonen. Er det ingenting igjen å øve på bak noen av dem, går det
+ * dit brukeren har vært for lengst siden, så linjene går på omgang i stedet for at den vanligste
+ * kommer igjen.
  *
  * `sti`: trekkene fra åpningens startstilling til stillingen motstanderen er i trekket i.
- * `gjort`: brukerens egne trekk så langt på linjen.
+ * `gjort`: brukerens egne trekk så langt på linjen. `dybde` og `klartHit`: fra `linjedybde`, så
+ * stillingene bak dybden teller der linjen vil gå dypere.
  */
 export function mottrekkEtterBehov(
   apning: Apning,
@@ -498,6 +543,7 @@ export function mottrekkEtterBehov(
   gjort: number,
   dybde: number,
   na: number,
+  klartHit = false,
 ): Andel[] {
   const bruker = farge === 'hvit' ? 'white' : 'black';
   const herfra = spill(sti, spill(apning.start));
@@ -505,45 +551,57 @@ export function mottrekkEtterBehov(
   const kandidater = stilling ? mottrekk(stilling, niva, trinn) : [];
   if (kandidater.length < 2) return kandidater;
 
-  const behovBak = (san: string): number => {
+  /** `behov`: det som er igjen å øve på. `sist`: sist brukeren svarte i en av stillingene. */
+  type Bak = { behov: number; sist: number };
+  const INGEN: Bak = { behov: 0, sist: -Infinity };
+  const bak = (san: string): Bak => {
     const besokt = new Set<string>();
-    const ga = (pos: Chess, vekt: number, egne: number): number => {
+    const ga = (pos: Chess, vekt: number, egne: number, grense: number, alle: boolean): Bak => {
       const e = epd(pos);
       const s = apning.stilling(e);
-      if (!s || !s.m.length || besokt.has(e)) return 0;
-      if (pos.turn === bruker && egne >= dybde) return 0;
+      if (!s || !s.m.length || besokt.has(e)) return INGEN;
+      if (pos.turn === bruker && egne >= grense) {
+        if (!alle) return INGEN;
+        grense += DYBDE_STEG;
+      }
       besokt.add(e);
       if (pos.turn === bruker) {
         const r = rep.get(nokkel({ farge, epd: e }));
-        const her = !r || r.forfall <= na ? 1 : r.trinn < MESTRET_TRINN ? BEHOV_IKKE_MESTRET : 0;
+        const her = { behov: !r || r.forfall <= na ? vekt : 0, sist: r?.siste.tid ?? -Infinity };
         const valgt = r?.godkjent ?? (teori(s)?.[0] ?? andeler(s, niva)[0]).trekk.s;
         const t = parseSan(pos, valgt);
-        if (!t) return vekt * her;
+        if (!t) return her;
         const neste = pos.clone();
         neste.play(t);
-        return vekt * her + ga(neste, vekt, egne + 1);
+        const videre = ga(neste, vekt, egne + 1, grense, alle && klart(r));
+        return { behov: her.behov + videre.behov, sist: Math.max(her.sist, videre.sist) };
       }
       const videre = mottrekk(s, niva, trinn);
       const sum = videre.reduce((a, k) => a + k.andel, 0);
-      let behov = 0;
+      const ut = { ...INGEN };
       for (const k of videre) {
         const t = parseSan(pos, k.trekk.s);
         if (!t) continue;
         const neste = pos.clone();
         neste.play(t);
-        behov += ga(neste, (vekt * k.andel) / sum, egne);
+        const b = ga(neste, (vekt * k.andel) / sum, egne, grense, alle);
+        ut.behov += b.behov;
+        ut.sist = Math.max(ut.sist, b.sist);
       }
-      return behov;
+      return ut;
     };
     const t = parseSan(herfra, san);
-    if (!t) return 0;
+    if (!t) return INGEN;
     const neste = herfra.clone();
     neste.play(t);
-    return ga(neste, 1, gjort);
+    return ga(neste, 1, gjort, dybde, klartHit);
   };
 
-  const vektet = kandidater.map((k) => ({ trekk: k.trekk, andel: k.andel * behovBak(k.trekk.s) }));
-  return vektet.some((k) => k.andel > 0) ? vektet.filter((k) => k.andel > 0) : kandidater;
+  const bakHver = kandidater.map((k) => bak(k.trekk.s));
+  const vektet = kandidater.map((k, i) => ({ trekk: k.trekk, andel: k.andel * bakHver[i].behov }));
+  if (vektet.some((k) => k.andel > 0)) return vektet.filter((k) => k.andel > 0);
+  const eldst = Math.min(...bakHver.map((b) => b.sist));
+  return kandidater.filter((_, i) => bakHver[i].sist === eldst);
 }
 
 /** Så mange svar må en dag ha for å telle i rekken. */
