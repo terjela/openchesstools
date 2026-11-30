@@ -99,7 +99,6 @@ export const nb = {
     begynnHer: 'Et godt sted å begynne',
     begynnHerHjelp: 'De mest spilte åpningene på Lichess, med fargen som velger dem.',
     trenSomFarge: (farge: string) => `Tren som ${farge.toLowerCase()}`,
-    ellerSom: (farge: string) => `eller som ${farge.toLowerCase()}`,
     nivaHjelp:
       'Motstanderen svarer som Lichess-spillere med denne ratingen gjør (snittet av de to i partiet). Dine egne trekk vurderes mot mesterpartier uansett nivå.',
     settOppKort: 'Har du en bestemt stilling? Spill trekkene på et brett og tren derfra.',
@@ -237,6 +236,13 @@ export const nb = {
     utenforUtenTeori: (trekk: string) =>
       `${trekk} er et godt trekk. Mestere har sjelden vært i denne stillingen, så Stockfish avgjør alene.`,
     feil: (trekk: string) => `${trekk} er verken teori eller godt her. Trekket tas tilbake, og stillingen kommer tilbake til repetisjon.`,
+    tabbe: (trekk: string, tap: number) =>
+      tap >= 1000
+        ? `Motstanderens ${trekk} var en tabbe: Stockfish mener det tapte partiet.`
+        : `Motstanderens ${trekk} var en tabbe: Stockfish mener det tapte ${bonder(tap).replace('+', '')} bønder mot det beste trekket.`,
+    finnStraffen: 'Finn trekket som straffer den.',
+    straffet: (trekk: string) => `Motstanderens ${trekk} er en vanlig tabbe, og du straffet den!`,
+    straffetMerke: 'Tabben straffet',
     ikkeVurdert: (trekk: string) => `Stockfish kunne ikke vurdere ${trekk}, så trekket står uten vurdering og lagres ikke.`,
     teoriHer: 'Teori her (mesterpartier)',
     teoriFor: 'Teori i stillingen før trekket ditt (mesterpartier)',
@@ -261,7 +267,7 @@ export const nb = {
     dybdeForklart: (start: number, steg: number, krav: number) =>
       `Hvor mange av dine egne trekk en linje går fra utgangsstillingen. Den begynner på ${start} og øker med ${steg} for alle linjene når både dekning og mestring er minst 80 %. En linje du kan, går dypere med en gang: når du har klart hver av stillingene dine på den ${krav} ganger på rad uten hjelp, går akkurat den linjen ${steg} trekk til.`,
     opplasingForklart: (grenser: number[]) =>
-      `Hvor sjeldne trekk motstanderen kan spille. På trinn 1 bare trekk som spilles i minst ${prosent(grenser[0])} av partiene på nivået ditt, deretter ned til ${grenser.slice(1).map(prosent).join(', ')}. Det vanligste trekket er alltid med. Neste trinn låses opp når linjene går så dypt dataene rekker, og dekning og mestring er minst 80 %.`,
+      `Hvor sjeldne trekk motstanderen kan spille. På trinn 1 bare trekk som spilles i minst ${prosent(grenser[0])} av partiene på nivået ditt, deretter ned til ${grenser.slice(1).map(prosent).join(', ')}. Det vanligste trekket er alltid med. Vanlige tabber kommer fra første trinn, og oftere enn på nivået, til du kan straffe dem. Neste trinn låses opp når linjene går så dypt dataene rekker, og dekning og mestring er minst 80 %.`,
     rekkeForklart: (krav: number) =>
       `Hvor mange dager på rad du har trent. En dag teller når du har svart på minst ${krav} stillinger. Holder du rekken gående, tjener du opp fridager som dekker en dag du ikke rekker å trene.`,
     belonninger: {
@@ -296,10 +302,10 @@ export const nb = {
       nyttTrofe: 'Nytt trofé!',
       nyttFunn: 'Nytt funn!',
       nyttBilde: 'Nytt åpningsbilde!',
-      bildeKrav: (n: number) => `Få ${n} svar godkjent i åpningen`,
+      bildeKrav: (n: number) => `Få ${n} stillinger i åpningen til å sitte`,
       hylleBilder: 'Åpningsbilder',
       hylleBilderHjelp: (n: number) =>
-        `Hver av de mest spilte åpningene har sin egen figur. Du vinner den når du har fått ${n} svar godkjent i åpningen, med hvit eller sort.`,
+        `Hver av de mest spilte åpningene har sin egen figur. Du vinner den når ${n} stillinger i åpningen sitter, med hvit eller sort. En stilling sitter når du klarer den igjen når den kommer tilbake til repetisjon dagen etter.`,
       funnet: 'Du fant den!',
       funnKrav: 'Spill deg inn i den og svar riktig',
       hylleFunn: 'Funn',
@@ -339,6 +345,10 @@ export const nb = {
         if (id === 'linje:feilfri') return { navn: 'Plettfri', krav: 'Fullfør en linje på minst tre trekk uten feil og uten hint' };
         if (slag === 'rekke') return { navn: `${n} dager på rad`, krav: `Hold rekken gående i ${n} dager` };
         if (slag === 'kombo') return { navn: `Kombo ×${n}`, krav: `${n} godkjente svar på rad uten hint` };
+        if (slag === 'straff')
+          return n === 1
+            ? { navn: 'Straffet!', krav: 'Finn trekket som straffer en tabbe fra motstanderen' }
+            : { navn: `${n} tabber straffet`, krav: `Straff ${n} ulike tabber fra motstanderen` };
         if (slag === 'svar') return { navn: `${n.toLocaleString('nb')} svar`, krav: `Få ${n.toLocaleString('nb')} svar godkjent` };
         if (slag === 'apninger') return { navn: `${n} åpninger`, krav: `Tren i ${n} ulike åpninger` };
         return { navn: 'Begge sider', krav: 'Tren samme åpning med både hvit og sort' };

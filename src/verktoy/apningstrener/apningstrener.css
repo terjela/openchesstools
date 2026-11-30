@@ -14,7 +14,8 @@
 .valgrad {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  /* Toppen, så feltene står på linje og hjelpeteksten under Nivå ikke skyver søkefeltet ned. */
+  align-items: flex-start;
   gap: 16px;
 }
 
@@ -157,7 +158,7 @@
   margin-right: 8px;
 }
 
-/* En liten brikkefarge foran «Tren som hvit» og «eller som sort». */
+/* En liten brikkefarge foran «Tren som hvit». */
 .fargeprikk {
   flex: none;
   width: 12px;
@@ -190,29 +191,52 @@
   }
 }
 
-/* Kortene i «Fortsett der du slapp»: én åpningsfamilie per kort, variantene under. */
+/* Kortene i «Fortsett der du slapp»: én åpningsfamilie per kort, med én rad per åpning og farge. */
 .pagaende {
   gap: 8px;
 }
 
 .pagaende-rader {
-  margin: 0;
+  margin: 0 -12px;
   padding: 0;
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 8px;
 }
 
-.pagaende-rader li {
-  padding-left: calc(min(var(--ledd, 0), 3) * 16px);
+.pagaende-rader li + li {
+  border-top: 1px solid var(--linje);
 }
 
-/* Navn og status til venstre, «Fortsett» og menyen til høyre. */
+/* Lenken fyller raden, med menyen ved siden av. */
 .pagaende-rad {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 4px;
+}
+
+.pagaende-lenke {
+  flex: 1;
+  min-width: 0;
+  min-height: 56px;
+  padding: 8px 4px 8px 12px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--tekst);
+  text-decoration: none;
+}
+
+.pagaende-lenke:hover,
+.pagaende-lenke:focus-visible {
+  background: var(--aksent-svak);
+}
+
+.pagaende-lenke .fargeprikk {
+  align-self: flex-start;
+  margin-top: 5px;
+  margin-right: 10px;
 }
 
 .pagaende-tekst {
@@ -220,6 +244,11 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
+  gap: 2px;
+}
+
+.pagaende-tekst .dempet {
+  font-size: 14px;
 }
 
 .pagaende-navn {
@@ -227,9 +256,11 @@
   overflow-wrap: anywhere;
 }
 
-.pagaende-rad .knapp {
+.pagaende-pil {
   flex: none;
-  padding: 0 16px;
+  font-size: 24px;
+  line-height: 1;
+  color: var(--aksent);
 }
 
 /* Menyen med slett-valgene: diskret, og ikke ved siden av «Fortsett» som en lik knapp. */
@@ -258,7 +289,7 @@
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 8px;
-  padding-top: 8px;
+  padding: 0 12px 12px;
 }
 
 .bekreft {
@@ -317,14 +348,6 @@
   gap: 8px 16px;
 }
 
-.anbefalt-annen {
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
-  font-size: 15px;
-  color: var(--aksent);
-}
-
 /* Nivå med forklaringen under. */
 .niva-felt {
   flex: 1 1 240px;
@@ -335,7 +358,6 @@
 
 .niva-felt p {
   margin: 0;
-  max-width: 44ch;
 }
 
 /* «Sett opp stillingen selv» er lukket til brukeren åpner den, så listen ikke skyves ned. */
@@ -508,6 +530,17 @@
 
 .utfall-tvilsomt {
   color: var(--advarsel);
+}
+
+/* At brukeren straffet motstanderens tabbe: et merke ved siden av dommen. */
+.utfall-straffet {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--aksent);
+  color: var(--aksent-tekst);
+  font-size: 15px;
+  vertical-align: 0.1em;
 }
 
 .utfall .avvik-ikon {

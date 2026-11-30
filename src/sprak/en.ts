@@ -99,7 +99,6 @@ export const en: Tekst = {
     begynnHer: 'A good place to start',
     begynnHerHjelp: 'The most played openings on Lichess, with the colour that chooses them.',
     trenSomFarge: (farge: string) => `Train as ${farge.toLowerCase()}`,
-    ellerSom: (farge: string) => `or as ${farge.toLowerCase()}`,
     nivaHjelp:
       'The opponent answers the way Lichess players with this rating do (the average of the two in the game). Your own moves are judged against master games whatever the level.',
     settOppKort: 'Have a particular position in mind? Play the moves on a board and train from there.',
@@ -235,6 +234,13 @@ export const en: Tekst = {
       `${trekk} is a good move. Masters have rarely been in this position, so Stockfish decides alone.`,
     feil: (trekk: string) =>
       `${trekk} is neither theory nor good here. The move is taken back, and the position comes back for review.`,
+    tabbe: (trekk: string, tap: number) =>
+      tap >= 1000
+        ? `Your opponent’s ${trekk} was a blunder: Stockfish thinks it lost the game.`
+        : `Your opponent’s ${trekk} was a blunder: Stockfish thinks it lost ${bonder(tap).replace('+', '')} pawns compared to the best move.`,
+    finnStraffen: 'Find the move that punishes it.',
+    straffet: (trekk: string) => `Your opponent’s ${trekk} is a common blunder, and you punished it!`,
+    straffetMerke: 'Blunder punished',
     ikkeVurdert: (trekk: string) => `Stockfish could not assess ${trekk}, so the move stands without assessment and is not saved.`,
     teoriHer: 'Theory here (master games)',
     teoriFor: 'Theory in the position before your move (master games)',
@@ -259,7 +265,7 @@ export const en: Tekst = {
     dybdeForklart: (start: number, steg: number, krav: number) =>
       `How many of your own moves a line goes from the starting position. It starts at ${start} and grows by ${steg} for all lines once both coverage and mastery are at least 80%. A line you know goes deeper straight away: once you have solved each of your positions on it ${krav} times in a row without help, just that line goes ${steg} moves further.`,
     opplasingForklart: (grenser: number[]) =>
-      `How rare the opponent’s moves can be. At stage 1 only moves played in at least ${prosent(grenser[0])} of games at your level, then down to ${grenser.slice(1).map(prosent).join(', ')}. The most common move is always included. The next stage unlocks when the lines go as deep as the data allows, and coverage and mastery are at least 80%.`,
+      `How rare the opponent’s moves can be. At stage 1 only moves played in at least ${prosent(grenser[0])} of games at your level, then down to ${grenser.slice(1).map(prosent).join(', ')}. The most common move is always included. Common blunders appear from stage 1, and more often than at your level, until you can punish them. The next stage unlocks when the lines go as deep as the data allows, and coverage and mastery are at least 80%.`,
     rekkeForklart: (krav: number) =>
       `How many days in a row you have trained. A day counts once you have answered at least ${krav} positions. Keep your streak going and you earn rest days that cover a day you do not get to train.`,
     belonninger: {
@@ -293,10 +299,10 @@ export const en: Tekst = {
       nyttTrofe: 'New trophy!',
       nyttFunn: 'New find!',
       nyttBilde: 'New opening picture!',
-      bildeKrav: (n: number) => `Get ${n} answers accepted in the opening`,
+      bildeKrav: (n: number) => `Get ${n} positions in the opening to stick`,
       hylleBilder: 'Opening pictures',
       hylleBilderHjelp: (n: number) =>
-        `Each of the most played openings has its own figure. You win it once you have had ${n} answers accepted in the opening, with white or black.`,
+        `Each of the most played openings has its own figure. You win it once ${n} positions in the opening stick, with white or black. A position sticks when you get it right again when it comes back for review the next day.`,
       funnet: 'You found it!',
       funnKrav: 'Play your way into it and answer correctly',
       hylleFunn: 'Finds',
@@ -337,6 +343,10 @@ export const en: Tekst = {
           return { navn: 'Spotless', krav: 'Finish a line of at least three moves without mistakes and without hints' };
         if (slag === 'rekke') return { navn: `${n} days in a row`, krav: `Keep your streak going for ${n} days` };
         if (slag === 'kombo') return { navn: `Combo ×${n}`, krav: `${n} accepted answers in a row without a hint` };
+        if (slag === 'straff')
+          return n === 1
+            ? { navn: 'Punished!', krav: "Find the move that punishes your opponent's blunder" }
+            : { navn: `${n} blunders punished`, krav: `Punish ${n} different blunders by your opponent` };
         if (slag === 'svar')
           return { navn: flertall(n, 'answer'), krav: `Get ${n.toLocaleString('en')} answers accepted` };
         if (slag === 'apninger') return { navn: `${n} openings`, krav: `Train in ${n} different openings` };

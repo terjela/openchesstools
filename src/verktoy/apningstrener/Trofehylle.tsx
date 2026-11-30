@@ -17,7 +17,7 @@ import {
   rekkestatus,
   repetisjoner,
 } from './logikk';
-import { ALLE_FUNN, BILDEKRAV, bildeFor, bildesvar, bildetittel, bildetrofe, fraBilder, type Stige, type Trofe, FELLES, FIGURER, apningstrofe, fraMilepaeler, fraSvar, gradFor, nye, stiger } from './trofeer';
+import { ALLE_FUNN, BILDEKRAV, bildeFor, bildestillinger, bildetittel, bildetrofe, fraBilder, type Stige, type Trofe, FELLES, FIGURER, apningstrofe, fraMilepaeler, fraSvar, gradFor, nye, stiger } from './trofeer';
 import { Brikkefigur, Rekkestripe, Trofemerke, hentBilder, trofetekst } from './Belonninger';
 import { hentStillingslager } from './stillingslager';
 import './trofehylle.css';
@@ -173,10 +173,10 @@ export default function Trofehylle({ profil }: { profil: string }) {
       b.partier += a.partier;
       per.set(bilde, b);
     }
-    const antall = bildesvar(svar ?? [], (id) => navn.get(id));
+    const antall = bildestillinger(svar ?? [], (id) => navn.get(id));
     return [...per.values()]
       .sort((a, b) => b.partier - a.partier)
-      .map((b) => ({ ...b, svar: antall.get(b.bilde) ?? 0, tid: vunne.get(bildetrofe(b.bilde)) }));
+      .map((b) => ({ ...b, sitter: antall.get(b.bilde) ?? 0, tid: vunne.get(bildetrofe(b.bilde)) }));
   }, [apninger, bildene, svar, navn, vunne]);
 
   return (
@@ -237,7 +237,7 @@ export default function Trofehylle({ profil }: { profil: string }) {
                     {b.tid === undefined ? (
                       <span className="dempet">
                         <span className="kun-skjermleser">{t.ikkeVunnet}. </span>
-                        {t.telt(Math.min(b.svar, BILDEKRAV), BILDEKRAV)}
+                        {t.telt(Math.min(b.sitter, BILDEKRAV), BILDEKRAV)}
                       </span>
                     ) : (
                       <span className="dempet">{t.vunnet(b.tid)}</span>

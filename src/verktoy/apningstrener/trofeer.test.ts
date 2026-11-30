@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { type Farge, type Svar, type Utfall, DAGSKRAV } from './logikk';
-import { BILDEKRAV, bildeFor, bildesvar, bildetittel, fraBilder, funnI } from './trofeer';
+import { BILDEKRAV, bildeFor, bildestillinger, bildetittel, fraBilder, funnI } from './trofeer';
 import { apningstrofe, bildenavn, figur, fraMilepaeler, fraSvar, gradFor, nesteFigur, nye, stiger } from './trofeer';
 
 const dag = (n: number) => new Date(2026, 9, n, 12).getTime();
@@ -97,19 +97,36 @@ it('lar London-systemet og dronninggambiten dele bilde på tvers av familier', (
 describe('åpningsbilder', () => {
   const navn = (id: string) =>
     ({ a: 'Italian Game', b: 'Italian Game: Evans Gambit', l: "Queen's Pawn Game: London System", p: 'Pirc Defense' })[id];
-  const mange = (apning: string, antall: number, farge: Farge = 'hvit', utfall: Utfall = 'riktig') =>
-    Array.from({ length: antall }, () => svar(apning, farge, dag(1), utfall));
+  // Stillinger som sitter: klart dag 1 og igjen dagen etter, da repetisjonen har forfalt.
+  const sitter = (apning: string, antall: number, farge: Farge = 'hvit') =>
+    Array.from({ length: antall }, () => {
+      const forste = svar(apning, farge, dag(1));
+      return [forste, { ...svar(apning, farge, dag(2)), epd: forste.epd }];
+    }).flat();
+  const bareIdag = (apning: string, antall: number) =>
+    Array.from({ length: antall }, () => {
+      const forste = svar(apning, 'hvit', dag(1));
+      return [forste, { ...svar(apning, 'hvit', dag(1) + 60000), epd: forste.epd }];
+    }).flat();
 
-  it('teller godkjente svar på tvers av farge og av åpningene som deler bildet', () => {
-    const alle = [...mange('a', 6), ...mange('b', 5, 'sort'), ...mange('a', 3, 'hvit', 'feil'), ...mange('ukjent', 9)];
-    expect([...bildesvar(alle, navn)]).toEqual([['italian-game', 11]]);
+  it('teller stillinger som sitter, på tvers av farge og av åpningene som deler bildet', () => {
+    const feilIGar = (apning: string) => {
+      const forste = svar(apning, 'hvit', dag(1), 'feil');
+      return [forste, { ...svar(apning, 'hvit', dag(2)), epd: forste.epd }];
+    };
+    const alle = [...sitter('a', 4), ...sitter('b', 3, 'sort'), ...bareIdag('a', 5), ...feilIGar('a'), ...sitter('ukjent', 9)];
+    expect([...bildestillinger(alle, navn)]).toEqual([['italian-game', 7]]);
+  });
+
+  it('teller ikke svar på samme stilling i samme økt', () => {
+    expect(bildestillinger(bareIdag('a', BILDEKRAV * 3), navn).size).toBe(0);
   });
 
   it('gir bildet når kravet er nådd, og bare for bilder som finnes', () => {
     const finnes = new Set(['italian-game', 'london-system']);
-    const alle = [...mange('a', BILDEKRAV - 1), ...mange('l', BILDEKRAV), ...mange('p', BILDEKRAV)];
+    const alle = [...sitter('a', BILDEKRAV - 1), ...sitter('l', BILDEKRAV), ...sitter('p', BILDEKRAV)];
     expect(fraBilder(alle, navn, finnes)).toEqual(['bilde:london-system']);
-    expect(fraBilder([...alle, ...mange('b', 1)], navn, finnes).sort()).toEqual(['bilde:italian-game', 'bilde:london-system']);
+    expect(fraBilder([...alle, ...sitter('b', 1)], navn, finnes).sort()).toEqual(['bilde:italian-game', 'bilde:london-system']);
   });
 
   it('gir bildet navn etter det åpningene har felles', () => {
@@ -122,4 +139,13 @@ describe('åpningsbilder', () => {
 it('lager bildenavn av åpningsfamilien', () => {
   expect(bildenavn("King's Indian Defense: Sämisch Variation")).toBe('king-s-indian-defense');
   expect(bildenavn('Grünfeld Defense')).toBe('grunfeld-defense');
+});
+
+it('teller ulike tabber som er straffet, ikke samme tabbe flere ganger', () => {
+  const straff = (e: string): Svar => ({ ...svar('a', 'hvit', dag(1)), epd: e, straff: true });
+  const samme = Array.from({ length: 12 }, () => straff('samme'));
+  expect(fraSvar(samme, dag(1))).toContain('straff:1');
+  expect(fraSvar(samme, dag(1))).not.toContain('straff:10');
+  const ulike = Array.from({ length: 10 }, (_, i) => straff(`tabbe${i}`));
+  expect(fraSvar(ulike, dag(1))).toContain('straff:10');
 });

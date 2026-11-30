@@ -40,7 +40,7 @@ Løper er upålitelig: modellen lager en konge med kors. Bruk en av de andre.
 | `vienna-game` | orange tårn | playing a big brown violin with a bow, colorful musical notes floating around |
 | `petrov-s-defense` | red springer | wearing a big furry winter hat with ear flaps and holding a colorful painted wooden nesting doll (heter også russisk forsvar) |
 | `philidor-defense` | teal bonde | wearing a big white curly powdered wig and conducting with a conductor's baton, colorful musical notes floating around (Philidor var komponist) |
-| `four-knights-game` | yellow springer, frø 7 | juggling four big U-shaped lucky iron horseshoes high in the air |
+| `four-knights-game` | fire springere, egen prompt (se under), frø 2 | (ingen) |
 | `center-game` | red bonde | hugging one big flat round dartboard with white and blue rings and a yellow bullseye, one dart stuck in the bullseye |
 
 ## Funn
@@ -70,4 +70,18 @@ Løper er upålitelig: modellen lager en konge med kors. Bruk en av de andre.
   betyr noe.
 - «Standing next to» en stor rekvisitt gir gjerne to figurer. La brikken holde eller klemme den.
 - Musikknoter går bra; de blir ikke lest som tekst.
+- Modellen kan ikke telle. «Four knights» ga tre eller fem i ti av elleve forsøk. Skal bildet ha et
+  bestemt antall figurer, beskriv dem på rad fra venstre til høyre med hver sin farge, lag bildet
+  med flere frø (1, 2, 3 …) og velg det som har riktig antall. Å lage figurene hver for seg og
+  lime dem sammen er prøvd og ser ikke bra ut.
 - Kremfarget brikke forsvinner mot bakgrunnen. Gi brikken alltid en tydelig farge.
+
+## Egne prompter
+
+`four-knights-game` følger ikke malen, fordi bildet har fire figurer:
+
+> Cute toy mascots made of clay, plasticine 3D render, soft studio lighting, chunky rounded shapes,
+> plain cream background, no text, no people. A single row of four glossy chess knight pieces (horse
+> heads) on round bases, seen from the front, evenly spaced with gaps between them. From left to
+> right: first a red knight, second a blue knight, third a green knight, fourth a yellow knight. Each
+> has two big googly cartoon eyes and a happy smile. Nothing else in the picture.

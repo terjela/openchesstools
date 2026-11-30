@@ -7,5 +7,8 @@
     "directory": "./dist",
     // Adresser som /apningstrener/... finnes ikke som filer; appen tar dem (BrowserRouter).
     "not_found_handling": "single-page-application"
-  }
+  },
+  // Andre grener enn main får en forhåndsvisning med `wrangler preview`, som krever denne blokken.
+  // Den kan være tom: assets og innstillingene over gjelder også for forhåndsvisningene.
+  "previews": {}
 }
