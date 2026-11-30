@@ -184,6 +184,37 @@ export function bedreTeori(
     .sort((a, b) => a.tap - b.tap)
     .map((a) => a.s);
 }
+
+/**
+ * Et godkjent trekk som ikke er den beste teorien: «utenfor» er et godt trekk utenfor teorien,
+ * «bedre» er teori der Stockfish mener andre teoritrekk er klart bedre, og «tvilsomt» er teori
+ * Stockfish mener taper mye. `trekk` er teorien brukeren kan vurdere i stedet: de mest spilte
+ * teoritrekkene for «utenfor», ellers de Stockfish mener er bedre. Det er lov å spille trekket,
+ * men brukeren skal se at det finnes noe annet.
+ */
+export type Avvik = { slag: 'utenfor' | 'bedre' | 'tvilsomt'; trekk: string[] };
+
+export function avvik(
+  stilling: Stillingsdata | undefined,
+  san: string,
+  utfall: Utfall | null,
+  tap: number | null,
+  motor: Motortrekk[] | null,
+): Avvik | null {
+  if (utfall === 'utenfor') {
+    const vanligst = (teori(stilling) ?? [])
+      .filter((a) => a.andel >= TEORI_ANDEL)
+      .slice(0, 2)
+      .map((a) => a.trekk.s);
+    return vanligst.length ? { slag: 'utenfor', trekk: vanligst } : null;
+  }
+  if (utfall === 'tvilsomt') return { slag: 'tvilsomt', trekk: bedreTeori(stilling, san, tap, motor) };
+  if (utfall === 'riktig') {
+    const bedre = bedreTeori(stilling, san, tap, motor);
+    return bedre.length ? { slag: 'bedre', trekk: bedre } : null;
+  }
+  return null;
+}
 /** Et trekk brukeren blir vist: SAN og andel (av mesterpartiene, eller av partiene på nivået). */
 export type Forslag = { s: string; andel: number };
 

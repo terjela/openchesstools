@@ -108,6 +108,73 @@
   padding: 0 14px;
 }
 
+/*
+ * Knappene som velger farge, ser ut som fargen de velger: hvit og sort, i begge fargetemaer. Kanten
+ * holder den hvite synlig på lys flate og den sorte på mørk.
+ */
+.knapp.farge-hvit,
+.fargeveksler .farge-hvit span {
+  background: #ffffff;
+  color: #14201b;
+  border-color: var(--linje-sterk);
+}
+
+.knapp.farge-sort,
+.fargeveksler .farge-sort span {
+  background: #161a18;
+  color: #ffffff;
+  border-color: var(--linje-sterk);
+}
+
+.knapp.farge-hvit:hover,
+.fargeveksler .farge-hvit:hover span {
+  background: #e8ece8;
+}
+
+.knapp.farge-sort:hover,
+.fargeveksler .farge-sort:hover span {
+  background: #2c3430;
+}
+
+/* Den valgte fargen får hake og en grønn ramme, siden bakgrunnen nå viser fargen og ikke valget. */
+.fargeveksler input:checked + span {
+  font-weight: 600;
+  box-shadow: inset 0 0 0 3px var(--aksent);
+}
+
+.fargeveksler .farge-hvit input:checked + span {
+  background: #ffffff;
+  color: #14201b;
+}
+
+.fargeveksler .farge-sort input:checked + span {
+  background: #161a18;
+  color: #ffffff;
+}
+
+.fargeveksler input:checked + span::before {
+  content: '✓';
+  margin-right: 8px;
+}
+
+/* En liten brikkefarge foran «Tren som hvit» og «eller som sort». */
+.fargeprikk {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  margin-right: 8px;
+  border-radius: 50%;
+  border: 1px solid var(--linje-sterk);
+}
+
+.fargeprikk.hvit {
+  background: #ffffff;
+}
+
+.fargeprikk.sort {
+  background: #161a18;
+}
+
 .apningsnavn {
   font-weight: 600;
 }
@@ -430,13 +497,115 @@
 }
 
 .utfall-riktig,
-.utfall-utenfor,
 .utfall-byttet {
   color: var(--aksent);
 }
 
+.utfall-utenfor,
+.utfall-bedre {
+  color: var(--obs);
+}
+
 .utfall-tvilsomt {
   color: var(--advarsel);
+}
+
+.utfall .avvik-ikon {
+  width: 1.1em;
+  height: 1.1em;
+  margin-right: 6px;
+  vertical-align: -0.17em;
+}
+
+/*
+ * Et godkjent trekk som ikke er den beste teorien. Synlig nok til at man ikke overser det, men i en
+ * rolig farge: det er lov å spille en sidelinje. Har brukeren valgt det samme før, blir den én linje.
+ */
+.avvik {
+  --avvik-farge: var(--obs);
+  --avvik-flate: var(--obs-svak);
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border-radius: 8px;
+  border-left: 4px solid var(--avvik-farge);
+  background: var(--avvik-flate);
+}
+
+.avvik-tvilsomt {
+  --avvik-farge: var(--advarsel);
+  --avvik-flate: var(--advarsel-svak);
+}
+
+.avvik > .avvik-ikon {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  color: var(--avvik-farge);
+}
+
+.avvik-innhold {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.avvik-tittel {
+  font-family: var(--skrift-tittel);
+  font-weight: 600;
+  font-size: 18px;
+  color: var(--avvik-farge);
+}
+
+.avvik-innhold .dempet {
+  font-size: 14px;
+}
+
+.avvik.vant {
+  align-items: center;
+  padding: 8px 12px;
+  border-left-width: 3px;
+  background: none;
+  border: 1px solid var(--linje);
+  border-left: 3px solid var(--avvik-farge);
+}
+
+.avvik.vant > .avvik-ikon {
+  width: 22px;
+  height: 22px;
+}
+
+.avvik.vant .avvik-tittel {
+  font-size: 15px;
+}
+
+.avvik.vant .avvik-innhold p:not(.avvik-tittel) {
+  font-size: 14px;
+  color: var(--dempet);
+}
+
+.alternativ-trekk {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* «bedre» ved teoritrekk Stockfish foretrekker, «ditt trekk» ved trekket utenfor teorien. */
+.merke {
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--obs-svak);
+  color: var(--obs);
+  font: 600 12px/1.6 var(--skrift);
+  white-space: nowrap;
+}
+
+.merke-ditt {
+  background: none;
+  border: 1px solid var(--linje-sterk);
+  color: var(--dempet);
 }
 
 .utfall-feil {

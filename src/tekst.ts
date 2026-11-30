@@ -1,6 +1,10 @@
 // All tekst i grensesnittet samlet på ett sted, slik at flere språk kan legges til uten omskriving.
 
 const prosent = (andel: number) => `${Math.round(andel * 100)} %`;
+const opplisting = (ord: string) => (liste: string[]) =>
+  liste.length <= 1 ? (liste[0] ?? '') : `${liste.slice(0, -1).join(', ')} ${ord} ${liste[liste.length - 1]}`;
+const og = opplisting('og');
+const eller = opplisting('eller');
 const bonder = (cp: number) => (cp / 100).toLocaleString('nb', { maximumFractionDigits: 1, signDisplay: 'always' });
 
 export const tekst = {
@@ -159,12 +163,21 @@ export const tekst = {
       feil: 'Feil',
       ukjent: 'Ikke vurdert',
       byttet: 'Videre med teorien',
+      bedre: 'Riktig, men det finnes bedre',
     },
     byttet: (trekk: string) =>
       `Du går videre med ${trekk}. Stillingen kommer tilbake til repetisjon om litt, så du får øvd på trekket.`,
-    bedreTeori: (bedre: string[]) => {
-      const liste = bedre.length === 1 ? bedre[0] : `${bedre.slice(0, -1).join(', ')} og ${bedre[bedre.length - 1]}`;
-      return `Stockfish mener ${liste} er klart bedre. Vurder om du heller vil spille ${bedre.length === 1 ? 'det' : 'et av dem'}.`;
+    /** Når et godkjent trekk ikke er den beste teorien. Se `avvik` i logikk.ts. */
+    avvik: {
+      utenfor: 'Utenfor teorien',
+      bedre: 'Det finnes bedre teori',
+      tvilsomt: 'Tvilsomt teoritrekk',
+      heller: (trekk: string[]) => `Mestere spiller heller ${eller(trekk)}.`,
+      bedreEnn: (trekk: string[]) => `Stockfish mener ${og(trekk)} er klart bedre.`,
+      frivillig: 'Spiller du linjen med vilje, er det helt greit. Vil du heller følge teorien, velg et trekk under.',
+      vant: 'Samme valg som sist, så det er greit om det er linjen din.',
+      dittTrekk: 'ditt trekk',
+      bedreMerke: 'bedre',
     },
     velgTeori: 'Hold over et trekk for å se det på brettet, og klikk for å spille det i stedet for ditt. Med tastaturet: Tab til et trekk for å se det, Enter for å spille det.',
     velgTeoriBeroring: 'Trykk på et trekk for å se det på brettet, og trykk en gang til for å spille det i stedet for ditt.',

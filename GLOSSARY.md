@@ -110,6 +110,9 @@ Stockfish kunne ikke vurdere et trekk som ikke er **Teori**. Trekket står og sp
 **Godkjent**:
 Samlebetegnelse for **Riktig**, **Tvilsomt** og **Utenfor teorien**: alt som ikke er **Feil**. Finnes det flere godkjente trekk i en **Stilling**, er alle like gode svar.
 
+**Avvik**:
+Et **Godkjent** trekk som ikke er den beste **Teorien**: **Utenfor teorien** i en stilling med teori, **Tvilsomt**, eller **Riktig** der Stockfish mener et annet teoritrekk er klart bedre. Brukeren ser det tydelig, med teorien å vurdere i stedet, men trekket er lov og teller like mye. Spilte brukeren det samme trekket sist i stillingen, er det et bevisst valg, og avviket nevnes bare kort.
+
 **Gå tilbake**:
 At brukeren går tilbake til en tidligere **Stilling** på **Linjen** der brukeren var i trekket, for å prøve et annet trekk. Trekkene etter den tas bort, og motstanderen svarer på nytt. Har brukeren allerede svart i en stilling på linjen, teller ikke et nytt svar der; stillinger brukeren havner i for første gang teller som vanlig. Man kan ikke gå tilbake forbi stillingen linjen begynte i.
 _Avoid_: Angre, ta tilbake

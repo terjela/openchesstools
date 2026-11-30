@@ -11,6 +11,7 @@ import {
   type Apning,
   type Apningsinfo,
   type Apningsregister,
+  type Avvik,
   type Farge,
   type Forklaringstekst,
   type Forslag,
@@ -23,7 +24,7 @@ import {
   OPPLASING,
   apningsnavn,
   epd,
-  bedreTeori,
+  avvik,
   erGodkjent,
   forfalte,
   forslag,
@@ -301,6 +302,7 @@ function Velg({ profil }: { profil: string }) {
                       className="knapp liten"
                       aria-label={`${t.trenSom(a.navn)} ${t[farge].toLowerCase()}`}
                     >
+                      <span className={`fargeprikk ${farge}`} aria-hidden="true" />
                       {t.trenSomFarge(t[farge])}
                     </Link>
                     <Link
@@ -308,6 +310,7 @@ function Velg({ profil }: { profil: string }) {
                       className="anbefalt-annen"
                       aria-label={`${t.trenSom(a.navn)} ${t[annen].toLowerCase()}`}
                     >
+                      <span className={`fargeprikk ${annen}`} aria-hidden="true" />
                       {t.ellerSom(t[annen])}
                     </Link>
                   </div>
@@ -538,10 +541,10 @@ function Gren({
               <span className="notasjon">{a.start.map(norskSan).join(' ')}</span>
               <span className="dempet">{t.partier(a.partier)}</span>
               <span className="fargevalg" role="group" aria-label={t.trenSom(a.navn)}>
-                <Link to={`${a.id}/hvit`} className="knapp sekundar liten">
+                <Link to={`${a.id}/hvit`} className="knapp liten farge-hvit">
                   {t.hvit}
                 </Link>
-                <Link to={`${a.id}/sort`} className="knapp sekundar liten">
+                <Link to={`${a.id}/sort`} className="knapp liten farge-sort">
                   {t.sort}
                 </Link>
               </span>
@@ -682,10 +685,10 @@ function Oppsett({
             )}
           </>
         )}
-        <fieldset className="veksler">
+        <fieldset className="veksler fargeveksler">
           <legend>{t.farge}</legend>
           {(['hvit', 'sort'] as const).map((f) => (
-            <label key={f}>
+            <label key={f} className={`farge-${f}`}>
               <input type="radio" name="farge" checked={farge === f} onChange={() => velgFarge(f)} />
               <span>{t[f]}</span>
             </label>
@@ -736,6 +739,12 @@ type Tilbakemelding = {
   utenTeori: boolean;
   /** Brukeren kan velge et annet teoritrekk i stedet for sitt eget og gå videre med det. */
   kanBytte: boolean;
+  /**
+   * Trekket ble godkjent, men er ikke den beste teorien. `andel`: hvor ofte mestere spiller det.
+   * `vant`: brukeren spilte det samme sist i stillingen, så det er et bevisst valg, og det holder
+   * å nevne det kort.
+   */
+  avvik?: Avvik & { andel: number; vant: boolean };
 };
 type Forklaring = { tekst: string; url: string };
 /**
@@ -754,6 +763,44 @@ type Hjelpvisning = { grad: Hjelp; trekk: string } | 'henter' | 'ingen';
 
 /** Trekket med nummer, slik det står i trekklisten: «4. De2» eller «4… Lc5». `i`: plassen i alle trekkene fra begynnelsen. */
 const nummerert = (i: number, san: string) => `${Math.floor(i / 2) + 1}${i % 2 === 0 ? '.' : '…'} ${norskSan(san)}`;
+
+/** Ikonet for et avvik fra den beste teorien: en sidelinje, en pil opp mot bedre teori, en advarsel. */
+function Avviksikon({ slag }: { slag: Avvik['slag'] }) {
+  return (
+    <svg
+      className="avvik-ikon"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {slag === 'utenfor' ? (
+        <>
+          <circle cx="6" cy="19" r="2.5" />
+          <circle cx="6" cy="5" r="2.5" />
+          <circle cx="18" cy="8" r="2.5" />
+          <path d="M6 7.5v9" />
+          <path d="M18 10.5c0 4-4 5-10 6.5" />
+        </>
+      ) : slag === 'bedre' ? (
+        <>
+          <circle cx="12" cy="12" r="9.5" />
+          <path d="M12 17V7.5" />
+          <path d="m7.5 11.5 4.5-4.5 4.5 4.5" />
+        </>
+      ) : (
+        <>
+          <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
+          <path d="M12 9v4.5" />
+          <path d="M12 17.5h.01" />
+        </>
+      )}
+    </svg>
+  );
+}
 
 /**
  * Hvor langt ned på siden elementet begynner, i piksler. Brettet bruker det til å få plass i høyden
@@ -1116,7 +1163,7 @@ function Okt({ profil }: { profil: string }) {
     const funnet = teorien?.find((a) => a.trekk.s === san);
     const iData = stilling?.m.find((m) => m.s === san);
     const vist = norskSan(san);
-    const bedre = utfall === 'riktig' ? bedreTeori(stilling, san, tap, motor) : [];
+    const avviket = avvik(stilling, san, utfall, tap, motor);
     // Hvordan trekket scorer på nivåene. Dypt i teorien er det for få partier til å si noe.
     const partier = iData ? iData.r.reduce((a, b) => a + b, 0) : 0;
     const iPraksis =
@@ -1130,11 +1177,10 @@ function Okt({ profil }: { profil: string }) {
       // Brukeren kan alltid velge et annet trekk fra listen i stedet for sitt eget, også etter et feil trekk.
       kanBytte: alternativer.some((a) => a.s !== san),
       alternativer,
+      ...(avviket && { avvik: { ...avviket, andel: funnet?.andel ?? 0, vant: forrigeValg === san } }),
       tekst: [
         {
-          riktig: bedre.length
-            ? `${t.riktig(vist, funnet?.andel ?? 0)} ${t.bedreTeori(bedre.map(norskSan))}`
-            : t.riktig(vist, funnet?.andel ?? 0),
+          riktig: t.riktig(vist, funnet?.andel ?? 0),
           tvilsomt: t.tvilsomt(vist, funnet?.andel ?? 0, tap ?? 0, iPraksis),
           utenfor: teorien ? t.utenfor(vist) : t.utenforUtenTeori(vist),
           feil: t.feil(vist),
@@ -1188,7 +1234,7 @@ function Okt({ profil }: { profil: string }) {
     const e = epd(for_);
     const nr = Math.floor((data.start.length + melding.stiFor.length) / 2) + 1;
     setLinjelogg((l) => (l.some((s) => s.epd === e) ? l : [...l, { epd: e, nr }]));
-    setMelding({ ...melding, utfall: 'byttet', trekk: san, tekst: t.byttet(norskSan(san)), kanBytte: false });
+    setMelding({ ...melding, utfall: 'byttet', trekk: san, tekst: t.byttet(norskSan(san)), kanBytte: false, avvik: undefined });
     const nyForklaring = data.tekst(epd(spill([san], for_))) ?? data.tekst(epd(for_));
     if (nyForklaring) setForklaring(nyForklaring);
     setSti([...melding.stiFor, san]);
@@ -1379,6 +1425,13 @@ function Okt({ profil }: { profil: string }) {
   const domHer = melding !== null && sti.length === melding.stiFor.length;
   const domTrekk = melding ? nummerert(data.start.length + melding.stiFor.length, melding.trekk) : '';
   const domEtikett = melding && sti.length > melding.stiFor.length + 1 ? t.forrigeTrekk : t.trekketDitt;
+  // Teori der Stockfish mener andre teoritrekk er klart bedre, får eget merke i stedet for «Riktig».
+  const domEtikettUtfall = melding?.avvik?.slag === 'bedre' ? 'bedre' : (melding?.utfall ?? 'ukjent');
+  // Utenfor teorien står trekket ditt nederst i teorilisten, så du ser hvor sjelden det er.
+  const visteAlternativer =
+    melding?.avvik?.slag === 'utenfor' && !melding.alternativer.some((a) => a.s === melding.trekk)
+      ? [...melding.alternativer, { s: melding.trekk, andel: melding.avvik.andel }]
+      : (melding?.alternativer ?? []);
   const sisteTrekk = trekkliste.length ? nummerert(trekkliste.length - 1, trekkliste[trekkliste.length - 1]) : null;
   const hjelpTekst =
     hjelp === 'henter'
@@ -1490,7 +1543,10 @@ function Okt({ profil }: { profil: string }) {
                 {melding && (
                   <p>
                     <span className="dempet">{domEtikett}:</span> <span className="notasjon">{domTrekk}</span>{' '}
-                    <span className={`utfall utfall-${melding.utfall}`}>{t.utfall[melding.utfall]}</span>
+                    <span className={`utfall utfall-${domEtikettUtfall}`}>
+                      {melding.avvik && <Avviksikon slag={melding.avvik.slag} />}
+                      {t.utfall[domEtikettUtfall]}
+                    </span>
                   </p>
                 )}
                 {fase === 'din' && sisteTrekk && !domHer && <p className="dempet">{t.motstanderSpilte(sisteTrekk)}</p>}
@@ -1571,8 +1627,31 @@ function Okt({ profil }: { profil: string }) {
               <p className="liten-tittel">
                 {domEtikett}: <span className="notasjon">{domTrekk}</span>
               </p>
+              {melding.avvik && (
+                // Tydelig, men ikke masete: har brukeren valgt det samme før, holder én linje.
+                <div className={`avvik avvik-${melding.avvik.slag}${melding.avvik.vant ? ' vant' : ''}`}>
+                  <Avviksikon slag={melding.avvik.slag} />
+                  <div className="avvik-innhold">
+                    <p className="avvik-tittel">{t.avvik[melding.avvik.slag]}</p>
+                    {melding.avvik.vant ? (
+                      <p>{t.avvik.vant}</p>
+                    ) : (
+                      <>
+                        {melding.avvik.trekk.length > 0 && (
+                          <p>
+                            {(melding.avvik.slag === 'utenfor' ? t.avvik.heller : t.avvik.bedreEnn)(
+                              melding.avvik.trekk.map(norskSan),
+                            )}
+                          </p>
+                        )}
+                        {melding.kanBytte && <p className="dempet">{t.avvik.frivillig}</p>}
+                      </>
+                    )}
+                  </div>
+                </div>
+              )}
               <p>{melding.tekst}</p>
-              {melding.alternativer.length > 0 && (
+              {visteAlternativer.length > 0 && (
                 <div>
                   <h2 className="liten-tittel">
                     {domHer
@@ -1586,10 +1665,21 @@ function Okt({ profil }: { profil: string }) {
                         : t.godeFor}
                   </h2>
                   <ul className="alternativer">
-                    {melding.alternativer.map((a) => {
+                    {visteAlternativer.map((a) => {
+                      const merke =
+                        melding.avvik && a.s === melding.trekk
+                          ? t.avvik.dittTrekk
+                          : melding.avvik && melding.avvik.slag !== 'utenfor' && melding.avvik.trekk.includes(a.s)
+                            ? t.avvik.bedreMerke
+                            : null;
                       const innhold = (
                         <>
-                          <span className="notasjon">{norskSan(a.s)}</span>
+                          <span className="alternativ-trekk">
+                            <span className="notasjon">{norskSan(a.s)}</span>
+                            {merke && (
+                              <span className={`merke${a.s === melding.trekk ? ' merke-ditt' : ''}`}>{merke}</span>
+                            )}
+                          </span>
                           {!utenTall && (
                             <>
                               <span className="stolpe" aria-hidden="true">

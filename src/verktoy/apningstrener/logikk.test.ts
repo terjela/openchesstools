@@ -6,6 +6,7 @@ import {
   type Stillingsdata,
   type Svar,
   apningsnavn,
+  avvik,
   bedreTeori,
   epd,
   forfalte,
@@ -112,6 +113,38 @@ describe('bedreTeori', () => {
 
   it('har ingenting å foreslå uten teori', () => {
     expect(bedreTeori({ ...medTeori, k: 10 }, 'Qh5', 100, [{ s: 'Nf3', tap: 0 }])).toEqual([]);
+  });
+});
+
+describe('avvik', () => {
+  const motor = [
+    { s: 'd4', tap: 0 },
+    { s: 'Nf3', tap: 25 },
+    { s: 'Qh5', tap: 60 },
+  ];
+
+  it('viser de mest spilte teoritrekkene når trekket er utenfor teorien', () => {
+    expect(avvik(medTeori, 'a3', 'utenfor', 30, motor)).toEqual({ slag: 'utenfor', trekk: ['Nf3', 'd4'] });
+  });
+
+  it('sier ingenting om teori når stillingen ikke har teori', () => {
+    expect(avvik({ ...medTeori, k: 10 }, 'Nf3', 'utenfor', 0, motor)).toBeNull();
+  });
+
+  it('peker på bedre teori bare når Stockfish mener den er klart bedre', () => {
+    expect(avvik(medTeori, 'Qh5', 'riktig', 60, motor)).toEqual({ slag: 'bedre', trekk: ['d4'] });
+    expect(avvik(medTeori, 'Nf3', 'riktig', 25, motor)).toBeNull();
+    expect(avvik(medTeori, 'd4', 'riktig', 0, motor)).toBeNull();
+  });
+
+  it('markerer alltid tvilsom teori, med bedre teori når den finnes', () => {
+    expect(avvik(medTeori, 'Qh5', 'tvilsomt', 120, motor)).toEqual({ slag: 'tvilsomt', trekk: ['d4', 'Nf3'] });
+    expect(avvik(medTeori, 'Qh5', 'tvilsomt', 120, null)).toEqual({ slag: 'tvilsomt', trekk: [] });
+  });
+
+  it('har ingenting å si om feil og uvurderte trekk', () => {
+    expect(avvik(medTeori, 'Ke2', 'feil', 200, motor)).toBeNull();
+    expect(avvik(medTeori, 'a3', null, null, null)).toBeNull();
   });
 });
 

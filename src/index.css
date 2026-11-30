@@ -12,6 +12,10 @@
   --aksent-svak-tekst: #14492f;
   --markering: #f2c14e;
   --advarsel: #8a5a00;
+  --advarsel-svak: #f7eedb;
+  /* Et godkjent trekk som ikke er den beste teorien: verken grønt for riktig eller gult for tvilsomt. */
+  --obs: #1f5f8b;
+  --obs-svak: #e3eef7;
   --feil: #b3261e;
   --felt-lys: #e6eae3;
   --felt-mork: #6f9080;
@@ -34,9 +38,27 @@
     --aksent-svak: #1d3328;
     --aksent-svak-tekst: #b9e3cd;
     --advarsel: #f2c14e;
+    --advarsel-svak: #362c13;
+    --obs: #7fc3ee;
+    --obs-svak: #17303f;
     --feil: #ff8a80;
     --felt-lys: #c9d1c8;
     --felt-mork: #5c7a6b;
+  }
+}
+
+/*
+ * Plassen til rullefeltet er alltid satt av. Ellers kommer og går det når siden blir høyere eller
+ * lavere enn vinduet, for eksempel når tilbakemeldingen etter et trekk dukker opp, og da hopper hele
+ * siden sidelengs og brettet endrer størrelse.
+ */
+html {
+  scrollbar-gutter: stable;
+}
+
+@supports not (scrollbar-gutter: stable) {
+  html {
+    overflow-y: scroll;
   }
 }
 
