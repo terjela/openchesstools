@@ -54,7 +54,7 @@ import {
 import { useTittel } from '../../ramme/tittel';
 import { useId, useSyncExternalStore } from 'react';
 import { type Hjelp, DYBDE_STEG, LINJE_KLART, linjedybde, nokkel, tolkTrekk } from './logikk';
-import { mottrekkEtterBehov } from './logikk';
+import { erStraff, mottrekkEtterBehov, tabberEtterBehov, tabbestorrelse, velgTabbe } from './logikk';
 import type { Role } from 'chessops/types';
 import { analyser, vurderStilling } from './motor';
 import { hentStillingslager } from './stillingslager';
@@ -288,34 +288,23 @@ function Velg({ profil }: { profil: string }) {
             <p className="dempet">{t.begynnHerHjelp}</p>
           </div>
           <ul className="anbefalte">
-            {anbefalt.map(({ apning: a, farge }) => {
-              const annen = farge === 'hvit' ? 'sort' : 'hvit';
-              return (
-                <li key={a.id} className="kort anbefalt">
-                  <h3>{t.apningsnavn(a.navn)}</h3>
-                  <p className="notasjon">{a.start.map(t.san).join(' ')}</p>
-                  <p className="dempet">{t.partier(a.partier)}</p>
-                  <div className="anbefalt-handling">
-                    <Link
-                      to={`${a.id}/${farge}`}
-                      className="knapp liten"
-                      aria-label={`${t.trenSom(t.apningsnavn(a.navn))} ${t[farge].toLowerCase()}`}
-                    >
-                      <span className={`fargeprikk ${farge}`} aria-hidden="true" />
-                      {t.trenSomFarge(t[farge])}
-                    </Link>
-                    <Link
-                      to={`${a.id}/${annen}`}
-                      className="anbefalt-annen"
-                      aria-label={`${t.trenSom(t.apningsnavn(a.navn))} ${t[annen].toLowerCase()}`}
-                    >
-                      <span className={`fargeprikk ${annen}`} aria-hidden="true" />
-                      {t.ellerSom(t[annen])}
-                    </Link>
-                  </div>
-                </li>
-              );
-            })}
+            {anbefalt.map(({ apning: a, farge }) => (
+              <li key={a.id} className="kort anbefalt">
+                <h3>{t.apningsnavn(a.navn)}</h3>
+                <p className="notasjon">{a.start.map(t.san).join(' ')}</p>
+                <p className="dempet">{t.partier(a.partier)}</p>
+                <div className="anbefalt-handling">
+                  <Link
+                    to={`${a.id}/${farge}`}
+                    className="knapp liten"
+                    aria-label={`${t.trenSom(t.apningsnavn(a.navn))} ${t[farge].toLowerCase()}`}
+                  >
+                    <span className={`fargeprikk ${farge}`} aria-hidden="true" />
+                    {t.trenSomFarge(t[farge])}
+                  </Link>
+                </div>
+              </li>
+            ))}
           </ul>
         </section>
       )}
@@ -335,18 +324,21 @@ function Velg({ profil }: { profil: string }) {
                     const nokkel = `${r.apning}/${r.farge}`;
                     const menyApen = meny === nokkel;
                     return (
-                      <li key={nokkel} style={{ '--ledd': navneledd(r.navn).length - 1 } as CSSProperties}>
+                      <li key={nokkel}>
+                        {/* Hele raden er lenken. Fargen står som prikk og ord; varianten, om noen, står først. */}
                         <div className="pagaende-rad">
-                          <div className="pagaende-tekst">
-                            <span className="pagaende-navn">{variant ? `${t.apningsnavn(variant)} · ${t[r.farge]}` : t[r.farge]}</span>
-                            <span className="dempet">{repetisjonstekst(r.status)}</span>
-                          </div>
-                          <Link
-                            to={nokkel}
-                            className="knapp liten"
-                            aria-label={t.fortsettHjelp(navnet, t[r.farge])}
-                          >
-                            {t.fortsett}
+                          <Link to={nokkel} className="pagaende-lenke" aria-label={t.fortsettHjelp(navnet, t[r.farge])}>
+                            <span className={`fargeprikk ${r.farge}`} aria-hidden="true" />
+                            <span className="pagaende-tekst">
+                              <span className="pagaende-navn">{variant ? t.apningsnavn(variant) : t[r.farge]}</span>
+                              <span className="dempet">
+                                {variant && `${t[r.farge]} · `}
+                                {repetisjonstekst(r.status)}
+                              </span>
+                            </span>
+                            <span className="pagaende-pil" aria-hidden="true">
+                              ›
+                            </span>
                           </Link>
                           <button
                             type="button"
@@ -744,6 +736,8 @@ type Tilbakemelding = {
    * å nevne det kort.
    */
   avvik?: Avvik & { andel: number; vant: boolean };
+  /** Svaret straffet en tabbe motstanderen nettopp hadde gjort. */
+  straffet?: boolean;
 };
 type Forklaring = { tekst: string; url: string };
 /**
@@ -889,6 +883,8 @@ function Okt({ profil }: { profil: string }) {
   const lukkFeiring = useCallback(() => setFeiringer((f) => f.slice(1)), []);
   /** Øker for hvert godkjent svar, så blinket på brettet spilles på nytt. */
   const [blink, setBlink] = useState(0);
+  /** Øker for hver tabbe brukeren straffer, så konfettien faller på nytt. */
+  const [straffet, setStraffet] = useState(0);
   /** Stillingen brukeren er i trekket i, så et hint som kommer for sent ikke vises i en annen stilling. */
   const gjeldende = useRef('');
   /** Hvordan brukeren sist betjente siden. På berøringsskjerm forhåndsviser første trykk et teoritrekk. */
@@ -962,6 +958,16 @@ function Okt({ profil }: { profil: string }) {
   const [linjensDybde, setLinjensDybde] = useState(0);
   const [dypere, setDypere] = useState(false);
   const pos = useMemo(() => (data ? spill([...data.start, ...sti]) : null), [data, sti]);
+  // Stillingen før motstanderens siste trekk, som FEN, når det er brukerens tur og systemet gjorde det
+  // trekket. Trekkene i åpningen og frem til en egen utgangsstilling er gitt og kan ikke være tabber.
+  // En repetisjon begynner rett etter mottrekket, så det teller også der.
+  const forMottrekket = useMemo(
+    () =>
+      data && pos && pos.turn === bruker && sti.length > utgang.length
+        ? makeFen(spill([...data.start, ...sti.slice(0, -1)]).toSetup())
+        : null,
+    [data, pos, bruker, sti, utgang],
+  );
   useEffect(() => {
     gjeldende.current = pos ? epd(pos) : '';
   }, [pos]);
@@ -1093,19 +1099,46 @@ function Okt({ profil }: { profil: string }) {
       setSluttGrunn('data');
       return setFase('slutt');
     }
+    // Vanlige tabber brukeren har igjen å øve på, spilles oftere enn på nivået og uansett opplåsing.
+    // Stockfish må bekrefte at trekket virkelig er en tabbe før det spilles; ellers blir det et vanlig mottrekk.
+    const tabbe = velgTabbe(tabberEtterBehov(data, farge, niva, rep, sti, Date.now()));
+    let avbrutt = false;
+    const velg = async () => {
+      if (!tabbe) return velgMottrekk(kandidater).s;
+      try {
+        const etter = spill([tabbe.s], pos);
+        const [for_, [beste]] = await Promise.all([
+          vurderStilling(makeFen(pos.toSetup())),
+          analyser(makeFen(etter.toSetup())),
+        ]);
+        if (beste && tabbestorrelse(for_, beste.cp) !== null) return tabbe.s;
+      } catch {
+        // Uten Stockfish spilles et vanlig mottrekk.
+      }
+      return velgMottrekk(kandidater).s;
+    };
     // Rett etter brukerens trekk venter motstanderen litt lenger, så dommen kan leses før stillingen endrer seg.
     const etterDitt = melding !== null && sti.length === melding.stiFor.length + 1;
-    const venter = setTimeout(() => setSti((s) => [...s, velgMottrekk(kandidater).s]), etterDitt ? 1000 : 500);
-    return () => clearTimeout(venter);
+    const venter = setTimeout(async () => {
+      const valgt = await velg();
+      if (!avbrutt) setSti((s) => [...s, valgt]);
+    }, etterDitt ? 1000 : 500);
+    return () => {
+      avbrutt = true;
+      clearTimeout(venter);
+    };
     // trinn og dybde er med vilje ikke avhengigheter: opplåsing skal ikke avbryte et trekk som er underveis.
     // pos følger sti, så sti trengs heller ikke.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fase, data, pos, bruker, niva]);
 
   // Stockfish begynner på stillingen så snart det er brukerens tur, så vurderingen er klar når trekket kommer.
+  // Etterpå stillingen før motstanderens siste trekk, så det er klart om trekket var en tabbe.
   useEffect(() => {
-    if (fase === 'din' && pos) analyser(makeFen(pos.toSetup())).catch(() => undefined);
-  }, [fase, pos]);
+    if (fase !== 'din' || !pos) return;
+    analyser(makeFen(pos.toSetup())).catch(() => undefined);
+    if (forMottrekket) vurderStilling(forMottrekket).catch(() => undefined);
+  }, [fase, pos, forMottrekket]);
 
   /** `valgt`: brikken en bonde blir til, når brukeren har skrevet trekket. På brettet blir den dronning. */
   const onTrekk = async (fra: string, til: string, valgt?: Role) => {
@@ -1127,9 +1160,18 @@ function Okt({ profil }: { profil: string }) {
     // Tapet mot det beste trekket. Er trekket ikke blant de beste Stockfish fant, trengs ett søk til.
     let tap: number | null = null;
     let motor: Motortrekk[] | null = null;
+    // Om motstanderens siste trekk var en tabbe, og hvor mye den tapte. Det sies først etter svaret.
+    let tabbe: number | null = null;
     try {
       const analyse = await analyser(makeFen(pos.toSetup()));
       const beste = analyse[0]?.cp ?? 0;
+      if (forMottrekket && analyse[0]) {
+        try {
+          tabbe = tabbestorrelse(await vurderStilling(forMottrekket), beste);
+        } catch {
+          tabbe = null;
+        }
+      }
       motor = analyse.flatMap((l) => {
         const m = parseUci(l.uci);
         return m ? [{ s: rensSan(makeSan(pos, m)), tap: beste - l.cp }] : [];
@@ -1146,7 +1188,10 @@ function Okt({ profil }: { profil: string }) {
     const her = epd(pos);
     if (utfall) setBesvart((b) => new Set(b).add(her));
     const telte = Boolean(utfall && !besvart.has(her));
-    if (utfall && lyd) spillLyd(erGodkjent(utfall) ? 'godkjent' : 'feil');
+    // En straff teller bare på første forsøk, som alle svar.
+    const straff = telte && erStraff(tabbe, utfall, tap, brukt);
+    if (utfall && lyd) spillLyd(straff ? 'kombo' : erGodkjent(utfall) ? 'godkjent' : 'feil');
+    if (straff && belonninger) setStraffet((n) => n + 1);
     if (utfall && telte) {
       // Kombo: godkjent uten hint teller, alt annet begynner på nytt.
       const godt = erGodkjent(utfall) && !brukt;
@@ -1168,6 +1213,7 @@ function Okt({ profil }: { profil: string }) {
         trekk: san,
         utfall,
         ...(brukt && { hjelp: brukt }),
+        ...(straff && { straff: true }),
       };
       setLinjelogg((l) => [...l, { epd: her, nr: Math.floor((data.start.length + sti.length) / 2) + 1, utfall, hjelp: brukt }]);
       await lagreSvar(profil, nytt);
@@ -1175,7 +1221,14 @@ function Okt({ profil }: { profil: string }) {
     }
     // Det som må sies i tillegg til dommen: hjelpen brukeren fikk, og at fremdriften nå regnes langs
     // et annet trekk enn før (se «Dekning» i GLOSSARY.md).
+    // Motstanderens siste trekk, nummerert, for teksten om tabben.
+    const mottrekket = tabbe !== null ? nummerert(data.start.length + sti.length - 1, sti[sti.length - 1]) : '';
     const tillegg = [
+      ...(tabbe === null
+        ? []
+        : straff
+          ? [t.straffet(mottrekket)]
+          : [t.tabbe(mottrekket, tabbe), ...(utfall === 'feil' ? [t.finnStraffen] : [])]),
       ...(telte && brukt ? [brukt === 'hint' ? t.medHint : t.medSvar] : []),
       ...(telte && utfall && erGodkjent(utfall) && forrigeValg && forrigeValg !== san
         ? [t.nyttValg(t.san(forrigeValg), t.san(san))]
@@ -1200,6 +1253,7 @@ function Okt({ profil }: { profil: string }) {
       // Brukeren kan alltid velge et annet trekk fra listen i stedet for sitt eget, også etter et feil trekk.
       kanBytte: alternativer.some((a) => a.s !== san),
       alternativer,
+      ...(straff && { straffet: true }),
       ...(avviket && { avvik: { ...avviket, andel: funnet?.andel ?? 0, vant: forrigeValg === san } }),
       tekst: [
         {
@@ -1257,7 +1311,7 @@ function Okt({ profil }: { profil: string }) {
     const e = epd(for_);
     const nr = Math.floor((data.start.length + melding.stiFor.length) / 2) + 1;
     setLinjelogg((l) => (l.some((s) => s.epd === e) ? l : [...l, { epd: e, nr }]));
-    setMelding({ ...melding, utfall: 'byttet', trekk: san, tekst: t.byttet(t.san(san)), kanBytte: false, avvik: undefined });
+    setMelding({ ...melding, utfall: 'byttet', trekk: san, tekst: t.byttet(t.san(san)), kanBytte: false, avvik: undefined, straffet: undefined });
     const nyForklaring = data.tekst(epd(spill([san], for_))) ?? data.tekst(epd(for_));
     if (nyForklaring) setForklaring(nyForklaring);
     setSti([...melding.stiFor, san]);
@@ -1533,6 +1587,7 @@ function Okt({ profil }: { profil: string }) {
             </div>
           )}
           {belonninger && plettfri && <Konfetti antall={24} />}
+          {belonninger && straffet > 0 && melding?.straffet && <Konfetti key={straffet} antall={24} />}
           {fase === 'slutt' ? (
             <>
               <h2 className="liten-tittel">
@@ -1570,6 +1625,12 @@ function Okt({ profil }: { profil: string }) {
                       {melding.avvik && <Avviksikon slag={melding.avvik.slag} />}
                       {t.utfall[domEtikettUtfall]}
                     </span>
+                    {melding.straffet && (
+                      <>
+                        {' '}
+                        <span className="utfall utfall-straffet">{t.straffetMerke}</span>
+                      </>
+                    )}
                   </p>
                 )}
                 {fase === 'din' && sisteTrekk && !domHer && <p className="dempet">{t.motstanderSpilte(sisteTrekk)}</p>}

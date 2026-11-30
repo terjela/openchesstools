@@ -95,6 +95,9 @@ Bruk `create_models_predictions` med `Prefer: wait` og `jq_filter: {status, outp
 navn, e-post eller annet om brukeren i prompten. Last ned med curl, bare fra `replicate.delivery`,
 til `prover/trofebilder/<dato>/funn-<id>.webp`.
 
+Trenger motivet et bestemt antall figurer (fire springere), lag bildet med flere frø og velg det
+som har riktig antall, for modellen kan ikke telle. Se «Egne prompter» i motiver.md.
+
 ### 5. Se på bildet og vurder omforsøk
 
 Åpne bildet med Read og gå gjennom:

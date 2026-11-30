@@ -12,6 +12,7 @@ import {
   REKKEMAL,
   APNINGSMAL,
   SVARMAL,
+  STRAFFEMAL,
   GRADER,
   apningstrofe,
   BILDEKRAV,
@@ -248,6 +249,14 @@ const IKON: Record<string, ReactNode> = {
   rekke: <path d="M12 1 C15 6 20 8 19.5 14.5 C19 19.5 15.5 23 12 23 C8.5 23 5 19.5 4.5 14.5 C4.2 10.5 7 9 7.6 5.6 C9.4 8 10.4 7.6 12 1 Z" />,
   kombo: <path d="M13.5 1 L4 13.5 h6.2 l-1.4 9.5 L19.5 9.5 h-6.6 Z" />,
   svar: <path className="ikon-strek" d="M4.5 12.5 l5 5 L19.5 6.5" />,
+  // En blink: tabben er truffet.
+  straff: (
+    <>
+      <circle className="ikon-strek" cx="12" cy="12" r="9" />
+      <circle className="ikon-strek" cx="12" cy="12" r="4.5" />
+      <circle cx="12" cy="12" r="1.8" />
+    </>
+  ),
   apninger: <path d="M2.5 5 q5.5 -2 9.5 1 q4 -3 9.5 -1 v13.5 q-5.5 -2 -9.5 1 q-4 -3 -9.5 -1 Z" />,
   farger: (
     <>
@@ -265,7 +274,13 @@ const IKON: Record<string, ReactNode> = {
   'linje:feilfri': <path d="M12 1.5 l3.1 6.6 7.2 .9 -5.3 5 1.4 7.2 -6.4 -3.6 -6.4 3.6 1.4 -7.2 -5.3 -5 7.2 -.9 Z" />,
 };
 
-const MAL: Record<string, number[]> = { rekke: REKKEMAL, kombo: KOMBOMAL, svar: SVARMAL, apninger: APNINGSMAL };
+const MAL: Record<string, number[]> = {
+  rekke: REKKEMAL,
+  kombo: KOMBOMAL,
+  straff: STRAFFEMAL,
+  svar: SVARMAL,
+  apninger: APNINGSMAL,
+};
 
 /** Graden til et felles trofé: jo lenger ut i rekken av mål, jo gjevere. */
 function fellesGrad(id: string): Grad {

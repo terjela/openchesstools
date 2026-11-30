@@ -73,8 +73,12 @@ _Avoid_: Typisk, populært
 Trekket systemet gjør for motstanderen. Det trekkes tilfeldig blant de **Vanlige** trekkene, vektet etter hvor ofte de spilles og hvor mye brukeren har igjen å øve på bak hvert av dem: nye og forfalte **Stillinger** teller fullt, de som ikke sitter ennå litt, de som sitter ikke. Er det ingenting igjen å øve på bak noen av dem, teller bare hvor ofte de spilles. Har stillingen ikke pålitelig statistikk på valgt **Nivå**, trekkes det på samme måte blant **Teorien**.
 _Avoid_: Svartrekk, datatrekk
 
+**Tabbe**:
+Et **Mottrekk** som taper mye ifølge Stockfish, minst rundt to bønder mot det beste. Vanlige tabber som brukeren har igjen å øve på, spilles oftere enn på **Nivået** og uten å vente på **Opplåsing**, så brukeren lærer å straffe dem. Brukeren får vite at trekket var en tabbe først etter å ha svart.
+_Avoid_: Bukk, blunder, felle
+
 **Opplåsing**:
-At sjeldnere **Mottrekk** tas i bruk etter hvert som brukeren mestrer de vanligste. Det skjer først når **Linjene** går så dypt dataene rekker, så de vanligste linjene sitter før de sjeldne kommer.
+At sjeldnere **Mottrekk** tas i bruk etter hvert som brukeren mestrer de vanligste. Det skjer først når **Linjene** går så dypt dataene rekker, så de vanligste linjene sitter før de sjeldne kommer. **Tabber** venter ikke på opplåsing.
 
 **Dybde**:
 Hvor mange av brukerens egne trekk fra **Utgangsstillingen** en **Linje** går i en **Åpning** med én farge. Dybden begynner lavt og øker for alle linjene når **Dekning** og **Mestring** innenfor den er høy nok, så de første trekkene sitter før det går dypere. En linje brukeren kan, går likevel dypere med en gang: har brukeren svart riktig uten hjelp tre ganger på rad i hver av sine stillinger på linjen, går akkurat den to trekk til. Det krever ikke at stillingene sitter i **Repetisjonen**, bare at brukeren har klart dem i det siste.
@@ -109,6 +113,10 @@ Stockfish kunne ikke vurdere et trekk som ikke er **Teori**. Trekket står og sp
 
 **Godkjent**:
 Samlebetegnelse for **Riktig**, **Tvilsomt** og **Utenfor teorien**: alt som ikke er **Feil**. Finnes det flere godkjente trekk i en **Stilling**, er alle like gode svar.
+
+**Straff**:
+Et **Riktig** svar eller et svar **Utenfor teorien**, uten **Hint**, rett etter en **Tabbe**, som beholder minst halvparten av det tabben tapte. Bare det første forsøket i **Stillingen** kan være en straff.
+_Avoid_: Motstøt, refutasjon
 
 **Avvik**:
 Et **Godkjent** trekk som ikke er den beste **Teorien**: **Utenfor teorien** i en stilling med teori, **Tvilsomt**, eller **Riktig** der Stockfish mener et annet teoritrekk er klart bedre. Brukeren ser det tydelig, med teorien å vurdere i stedet, men trekket er lov og teller like mye. Spilte brukeren det samme trekket sist i stillingen, er det et bevisst valg, og avviket nevnes bare kort.
@@ -164,7 +172,7 @@ En varig utmerkelse brukeren vinner ved å klare noe bestemt. Et trofé som er v
 _Avoid_: Merke, badge, premie
 
 **Åpningsbilde**:
-Et **Trofé** som viser en figur for en **Åpningsfamilie**. Det vinnes når brukeren har fått nok svar **Godkjent** i familien, uansett farge og hvilken **Åpning** i den, så det kommer tidlig. Bare de mest spilte familiene har et åpningsbilde. Stigen i hver åpning bruker det samme bildet.
+Et **Trofé** som viser en figur for en **Åpningsfamilie**. Det vinnes når nok **Stillinger** i familien sitter i **Repetisjonen** (har nådd samme trinn som **Mestring** regner som sittende), uansett farge og hvilken **Åpning** i den. Det tar altså minst to dager, så det kan ikke vinnes i én økt. Bare de mest spilte familiene har et åpningsbilde. Stigen i hver åpning bruker det samme bildet.
 _Avoid_: Maskot, figur
 
 **Funn**:

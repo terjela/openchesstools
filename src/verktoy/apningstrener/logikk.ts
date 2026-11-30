@@ -70,6 +70,8 @@ export type Svar = {
    * begynner den på nytt, som etter et feil svar.
    */
   hjelp?: Hjelp;
+  /** Svaret straffet en tabbe motstanderen nettopp hadde gjort (se «Straff» i GLOSSARY.md). */
+  straff?: boolean;
 };
 export type Hjelp = 'hint' | 'svar';
 
@@ -602,6 +604,91 @@ export function mottrekkEtterBehov(
   if (vektet.some((k) => k.andel > 0)) return vektet.filter((k) => k.andel > 0);
   const eldst = Math.min(...bakHver.map((b) => b.sist));
   return kandidater.filter((_, i) => bakHver[i].sist === eldst);
+}
+
+/** Et mottrekk er en tabbe når det taper minst så mange centibønder mot det beste trekket. */
+export const TABBE_TAP = 200;
+/** Vurderinger regnes aldri som større enn dette, så matt mot vunnet ikke ser ut som en tabbe. */
+const VURDERINGSTAK = 1000;
+/** En mulig tabbe spilles i minst så stor andel av partiene på nivået, og i minst så mange partier. */
+export const TABBE_ANDEL = 0.02;
+export const TABBE_PARTIER = 200;
+/** En mulig tabbe scorer minst så mye dårligere i praksis enn snittet i stillingen, for den som spiller den. */
+export const TABBE_FALL = 0.1;
+/** Mulige tabber spilles så mange ganger oftere enn på nivået, men aldri i mer enn TABBE_MAKS av gangene. */
+export const TABBE_FAKTOR = 3;
+export const TABBE_MAKS = 0.5;
+
+const klem = (cp: number) => Math.max(-VURDERINGSTAK, Math.min(VURDERINGSTAK, cp));
+
+/**
+ * Hvor mye motstanderens trekk tapte, når det er en **Tabbe**, ellers null. `for_`: vurderingen før
+ * trekket, sett fra motstanderen. `etter`: vurderingen etter, sett fra brukeren.
+ */
+export function tabbestorrelse(for_: number, etter: number): number | null {
+  const tap = klem(for_) + klem(etter);
+  return tap >= TABBE_TAP ? tap : null;
+}
+
+/**
+ * Mottrekkene i stillingen som kan være tabber: vanlige nok på nivået, med nok partier, og som scorer
+ * klart dårligere i praksis enn snittet for de andre trekkene. Om de virkelig er tabber, avgjør
+ * Stockfish. `hvit`: hvit er i trekket.
+ */
+export function muligeTabber(stilling: Stillingsdata, niva: number, hvit: boolean): Andel[] {
+  const score = (r: number[]) => {
+    const n = r[0] + r[1] + r[2];
+    return n ? ((hvit ? r[0] : r[2]) + r[1] / 2) / n : null;
+  };
+  const sum = stilling.m.reduce((a, t) => [a[0] + t.r[0], a[1] + t.r[1], a[2] + t.r[2]], [0, 0, 0]);
+  const snitt = score(sum);
+  if (snitt === null) return [];
+  return andeler(stilling, niva).filter((a) => {
+    const s = score(a.trekk.r);
+    const partier = a.trekk.r[0] + a.trekk.r[1] + a.trekk.r[2];
+    return a.andel >= TABBE_ANDEL && partier >= TABBE_PARTIER && s !== null && snitt - s >= TABBE_FALL;
+  });
+}
+
+/**
+ * De mulige tabbene motstanderen kan spille her, blant dem brukeren har igjen å øve på: stillingen
+ * etter tabben er ny for brukeren eller har forfalt til repetisjon. `sti`: trekkene fra åpningens
+ * startstilling.
+ */
+export function tabberEtterBehov(
+  apning: Apning,
+  farge: Farge,
+  niva: number,
+  rep: Map<string, Repetisjon>,
+  sti: string[],
+  na: number,
+): Andel[] {
+  const herfra = spill(sti, spill(apning.start));
+  const stilling = apning.stilling(epd(herfra));
+  if (!stilling) return [];
+  return muligeTabber(stilling, niva, herfra.turn === 'white').filter((a) => {
+    const r = rep.get(nokkel({ farge, epd: epd(spill([a.trekk.s], herfra)) }));
+    return !r || r.forfall <= na;
+  });
+}
+
+/**
+ * Om motstanderen skal spille en av de mulige tabbene, og i så fall hvilken. De spilles TABBE_FAKTOR
+ * ganger så ofte som på nivået, men aldri i mer enn TABBE_MAKS av gangene. Null: et vanlig mottrekk.
+ */
+export function velgTabbe(mulige: Andel[], tilfeldig: () => number = Math.random): Trekkdata | null {
+  const sjanse = Math.min(TABBE_MAKS, TABBE_FAKTOR * mulige.reduce((s, a) => s + a.andel, 0));
+  if (!mulige.length || tilfeldig() >= sjanse) return null;
+  return velgMottrekk(mulige, tilfeldig);
+}
+
+/**
+ * Om brukerens svar er en **Straff**: godkjent uten hjelp rett etter en **Tabbe**, ikke tvilsomt, og
+ * det beholder minst halvparten av det tabben tapte. `tabbe`: fra `tabbestorrelse`.
+ */
+export function erStraff(tabbe: number | null, utfall: Utfall | null, tap: number | null, hjelp?: Hjelp): boolean {
+  if (tabbe === null || tap === null || hjelp) return false;
+  return (utfall === 'riktig' || utfall === 'utenfor') && tap <= tabbe / 2;
 }
 
 /** Så mange svar må en dag ha for å telle i rekken. */

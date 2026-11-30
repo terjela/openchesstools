@@ -1,7 +1,7 @@
 // Reglene for trofeer. Ren logikk uten skjermbilde eller lagring.
 // Begrepene er definert i GLOSSARY.md.
 
-import { type Farge, type Milepaeler, type Svar, erGodkjent, navneledd, rekkestatus } from './logikk';
+import { type Farge, type Milepaeler, type Svar, MESTRET_TRINN, erGodkjent, navneledd, nokkel, rekkestatus, repetisjoner } from './logikk';
 
 /**
  * Et vunnet trofé. `id` sier hvilket (se under), `tid` når det ble vunnet. Et trofé lagres når det
@@ -13,6 +13,8 @@ export const REKKEMAL = [3, 7, 14, 30, 50, 100];
 export const KOMBOMAL = [10, 25, 50];
 export const APNINGSMAL = [5, 10, 25];
 export const SVARMAL = [100, 500, 2000];
+/** Så mange ulike tabber brukeren har straffet (se «Straff» i GLOSSARY.md). */
+export const STRAFFEMAL = [1, 10, 50, 100];
 
 /** Rekken bytter figur når den har vart så mange dager. */
 export const FIGURER = [
@@ -43,6 +45,7 @@ export const FEILFRI_LINJE = 'linje:feilfri';
 export const MIN_FEILFRI = 3;
 export const BEGGE_FARGER = 'farger';
 export const kombotrofe = (n: number) => `kombo:${n}`;
+export const straffetrofe = (n: number) => `straff:${n}`;
 
 /** Alle de felles trofeene som finnes, i den rekkefølgen de står på hylla. */
 export const FELLES: string[] = [
@@ -50,6 +53,7 @@ export const FELLES: string[] = [
   FEILFRI_LINJE,
   ...REKKEMAL.map((n) => `rekke:${n}`),
   ...KOMBOMAL.map(kombotrofe),
+  ...STRAFFEMAL.map(straffetrofe),
   ...SVARMAL.map((n) => `svar:${n}`),
   ...APNINGSMAL.map((n) => `apninger:${n}`),
   BEGGE_FARGER,
@@ -81,13 +85,16 @@ export const funnI = (apningsnavn: string) => FUNN.filter((f) => f.treff.test(ap
 /** Funnet en trofé-id gjelder, eller undefined for andre trofeer. */
 export const funnFor = (id: string) => FUNN.find((f) => id === `funn:${f.id}`);
 
-/** De felles trofeene som kan leses ut av svarene alene: rekke, antall svar, åpninger og farger. */
+/** De felles trofeene som kan leses ut av svarene alene: rekke, antall svar, straffer, åpninger og farger. */
 export function fraSvar(svar: Svar[], na: number): string[] {
   const ut: string[] = [];
   const { lengst } = rekkestatus(svar, na);
   for (const n of REKKEMAL) if (lengst >= n) ut.push(`rekke:${n}`);
   const godkjente = svar.filter((s) => erGodkjent(s.utfall) && !s.byttet).length;
   for (const n of SVARMAL) if (godkjente >= n) ut.push(`svar:${n}`);
+  // Samme tabbe straffet flere ganger, i repetisjonen, teller én gang.
+  const straffet = new Set(svar.filter((s) => s.straff).map(nokkel)).size;
+  for (const n of STRAFFEMAL) if (straffet >= n) ut.push(straffetrofe(n));
   const farger = new Map<string, Set<Farge>>();
   for (const s of svar) farger.set(s.apning, (farger.get(s.apning) ?? new Set<Farge>()).add(s.farge));
   for (const n of APNINGSMAL) if (farger.size >= n) ut.push(`apninger:${n}`);
@@ -169,23 +176,32 @@ export function bildetittel(apningsnavn: string): string {
   return navneledd(apningsnavn)[0];
 }
 
-/** Så mange godkjente svar i åpningene som deler et bilde, gir åpningsbildet. */
-export const BILDEKRAV = 15;
+/**
+ * Så mange stillinger som sitter i åpningene som deler et bilde, gir åpningsbildet. En stilling sitter
+ * når den har nådd MESTRET_TRINN i repetisjonen, altså klart på nytt minst en dag etter, så bildet
+ * kan ikke vinnes i én økt.
+ */
+export const BILDEKRAV = 10;
 export const bildetrofe = (bilde: string) => `bilde:${bilde}`;
 /** Bildet en trofé-id gjelder, eller null for andre trofeer. */
 export const bildeI = (id: string) => (id.startsWith('bilde:') ? id.slice('bilde:'.length) : null);
 
 /**
- * Godkjente svar per bilde, på tvers av farge og av åpningene som deler bildet. `navn` slår opp
- * åpningens navn; svar i åpninger som ikke finnes lenger, telles ikke.
+ * Stillinger som sitter per bilde, på tvers av farge og av åpningene som deler bildet. En stilling
+ * telles for hvert bilde den er trent i, så en overgang mellom to familier teller for begge. `navn`
+ * slår opp åpningens navn; svar i åpninger som ikke finnes lenger, telles ikke.
  */
-export function bildesvar(svar: Svar[], navn: (apning: string) => string | undefined): Map<string, number> {
-  const antall = new Map<string, number>();
+export function bildestillinger(svar: Svar[], navn: (apning: string) => string | undefined): Map<string, number> {
+  const rep = repetisjoner(svar);
+  const per = new Map<string, Set<string>>();
   for (const s of svar) {
-    const n = erGodkjent(s.utfall) && !s.byttet ? navn(s.apning) : undefined;
-    if (n) antall.set(bildeFor(n), (antall.get(bildeFor(n)) ?? 0) + 1);
+    const n = navn(s.apning);
+    const k = nokkel(s);
+    if (!n || (rep.get(k)?.trinn ?? 0) < MESTRET_TRINN) continue;
+    const b = bildeFor(n);
+    per.set(b, (per.get(b) ?? new Set()).add(k));
   }
-  return antall;
+  return new Map([...per].map(([b, k]) => [b, k.size]));
 }
 
 /** Åpningsbildene svarene gir (se «Åpningsbilde» i GLOSSARY.md), blant bildene som finnes. */
@@ -194,7 +210,7 @@ export function fraBilder(
   navn: (apning: string) => string | undefined,
   finnes: ReadonlySet<string>,
 ): string[] {
-  return [...bildesvar(svar, navn)].filter(([bilde, n]) => n >= BILDEKRAV && finnes.has(bilde)).map(([bilde]) => bildetrofe(bilde));
+  return [...bildestillinger(svar, navn)].filter(([bilde, n]) => n >= BILDEKRAV && finnes.has(bilde)).map(([bilde]) => bildetrofe(bilde));
 }
 
 /** Adressen til bildet av en åpningsfamilie: navnet med små bokstaver og bindestreker. */
