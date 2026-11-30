@@ -1,0 +1,15 @@
+# Open Chess Tools
+
+Se `GLOSSARY.md` for ordene i prosjektet og `docs/adr/` for beslutningene. Teksten i appen og i commits er på norsk.
+
+## Issues
+
+Feil og ønsker ligger som issues på GitHub. Les dem med GitHub CLI:
+
+- `gh issue list` for åpne issues, `gh issue view <nr> --comments` for ett med kommentarer.
+- Svar eller still spørsmål i issuen med `gh issue comment <nr>`, men bare når brukeren ber om det.
+- Når en commit løser en issue, avslutt meldingen med `Fixes #<nr>`, så lukkes den når endringen kommer på `main`.
+
+## Publisering
+
+Cloudflare Pages bygger `main` til openchesstools.com ved hver push, og andre grener får en forhåndsvisning. Åpningsdataene hentes fra en GitHub-release (se `scripts/datarelease.mjs` og README).
