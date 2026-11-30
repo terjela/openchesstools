@@ -233,7 +233,7 @@ export default function Trofehylle({ profil }: { profil: string }) {
                 {apningsbilder.map((b) => (
                   <li key={b.bilde} className={`trofe${b.tid === undefined ? ' last' : ''}`}>
                     <Trofemerke id={bildetrofe(b.bilde)} storrelse={96} last={b.tid === undefined} />
-                    <span className="trofe-navn">{b.tittel}</span>
+                    <span className="trofe-navn">{tekst.apningstrener.apningsnavn(b.tittel)}</span>
                     {b.tid === undefined ? (
                       <span className="dempet">
                         <span className="kun-skjermleser">{t.ikkeVunnet}. </span>
@@ -312,7 +312,7 @@ export default function Trofehylle({ profil }: { profil: string }) {
             ) : (
               <ul className="stigeliste">
                 {stigene.map((s) => {
-                  const apningsnavn = navn.get(s.apning) ?? s.apning;
+                  const apningsnavn = tekst.apningstrener.apningsnavn(navn.get(s.apning) ?? s.apning);
                   const farge = tekst.apningstrener[s.farge];
                   return (
                     <li key={`${s.farge} ${s.apning}`} className="kort stigekort">

@@ -20,8 +20,13 @@ export type Verktoy = {
 export const verktoy: Verktoy[] = [
   {
     id: 'apningstrener',
-    navn: tekst.apningstrener.navn,
-    beskrivelse: tekst.apningstrener.beskrivelse,
+    // Getterne leser teksten på nytt hver gang, så navnet følger språket.
+    get navn() {
+      return tekst.apningstrener.navn;
+    },
+    get beskrivelse() {
+      return tekst.apningstrener.beskrivelse;
+    },
     Komponent: lazy(() => import('../verktoy/apningstrener/Apningstrener')),
     Innstillinger: lazy(() => import('../verktoy/apningstrener/Innstillinger')),
     eksporter: async (profil) => (await import('../verktoy/apningstrener/lager')).eksporter(profil),

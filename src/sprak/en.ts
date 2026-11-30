@@ -1,0 +1,347 @@
+// All tekst i grensesnittet på engelsk. Feltene er de samme som i nb.ts.
+
+import type { Tekst } from './nb';
+
+const prosent = (andel: number) => `${Math.round(andel * 100)}%`;
+const opplisting = (ord: string) => (liste: string[]) =>
+  liste.length <= 1
+    ? (liste[0] ?? '')
+    : liste.length === 2
+      ? `${liste[0]} ${ord} ${liste[1]}`
+      : `${liste.slice(0, -1).join(', ')}, ${ord} ${liste[liste.length - 1]}`;
+const og = opplisting('and');
+const eller = opplisting('or');
+const bonder = (cp: number) => (cp / 100).toLocaleString('en', { maximumFractionDigits: 1, signDisplay: 'always' });
+const flertall = (n: number, en: string, flere = `${en}s`) => `${n.toLocaleString('en')} ${n === 1 ? en : flere}`;
+
+export const en: Tekst = {
+  kode: 'en',
+  sprakNavn: 'English',
+  prosent,
+  navn: 'Chess Tools',
+  ramme: {
+    alleVerktoy: 'All tools',
+    innstillinger: 'Settings',
+    bunntekst: 'Free software under GPL-3.0. Profiles and their data are stored only in this browser.',
+  },
+  hjem: {
+    stikktittel: 'Open toolbox',
+    tittel: 'Tools for getting better at chess.',
+    ingress:
+      'For now there is one tool here: an opening trainer where you practise openings the way they are actually played. More tools are planned. No account, and your data stays in your browser.',
+    start: 'Start the opening trainer',
+    verktoy: 'Tools',
+    tilgjengelig: 'Available now',
+    apne: 'Open the tool',
+    planlagt: 'Planned',
+    kommer: 'Coming',
+    ikkeLaget: 'Not built yet.',
+    planlagte: [{ navn: 'Tactics puzzles', beskrivelse: 'Find the best move in positions with a tactical solution.' }],
+  },
+  profiler: {
+    standardnavn: 'Me',
+    profil: 'Profile',
+    bytt: (navn: string) => `Profile: ${navn}. Switch or create a new profile`,
+    nyProfil: 'New profile',
+    navn: 'Name',
+    navnPlassholder: 'For example Alex',
+    lag: 'Create profile',
+    administrer: 'Manage profiles',
+    tittel: 'Profiles',
+    forklaring:
+      'Each profile has its own progress and its own settings. Profiles have no password and live only in this browser, so anyone using it can switch between them.',
+    aktiv: 'In use',
+    brukDenne: 'Use',
+    giNyttNavn: (navn: string) => `New name for ${navn}`,
+    lagreNavn: 'Save name',
+    slett: 'Delete',
+    slettNavngitt: (navn: string) => `Delete ${navn}`,
+    slettSporsmal: (navn: string) => `Delete the profile ${navn} and all its progress? This cannot be undone.`,
+    slettBekreft: 'Delete',
+    avbryt: 'Cancel',
+    slettet: (navn: string) => `${navn} has been deleted.`,
+    laget: (navn: string) => `${navn} has been created and is now in use.`,
+  },
+  innstillinger: {
+    tittel: 'Settings',
+    sprak: 'Language',
+    sprakHjelp: 'Applies to the whole toolbox in this browser.',
+    sikkerhetskopi: 'Backup',
+    forklaring: (profil: string) =>
+      `Your progress is stored only in this browser. Save a copy to a file before you switch computers or clear your browser data. The copy is for the profile ${profil}, and a copy you load is added to it.`,
+    eksporter: 'Save copy to file',
+    importer: 'Load from file',
+    importert: 'The copy has been loaded.',
+    importFeil: 'The file could not be read.',
+  },
+  apningstrener: {
+    // Lichess skriver trekkene med engelske brikkebokstaver, og navnene på engelsk.
+    san: (san: string) => san,
+    apningsnavn: (navn: string) => navn,
+    navn: 'Opening Trainer',
+    beskrivelse: 'Practise openings the way they are actually played, until the moves stick.',
+    velgApning: 'Choose an opening',
+    sok: 'Search for an opening',
+    farge: 'You play',
+    hvit: 'White',
+    sort: 'Black',
+    niva: 'Level',
+    nivaer: (grenser: number[]) => [
+      `Under ${grenser[0]}`,
+      ...grenser.slice(1).map((g, i) => `${grenser[i]}–${g - 1}`),
+      `${grenser[grenser.length - 1]} and above`,
+    ],
+    partier: (n: number) => flertall(n, 'game'),
+    ingenTreff: 'No openings match the search.',
+    viserForste: (n: number) => `Showing the ${n} most common. Search to find more.`,
+    slikTrenerDu:
+      'You play your own moves, and the opponent answers with moves people at your level actually play. Your moves are compared with master games and Stockfish, and positions come back for review, mistakes after only ten minutes.',
+    begynnHer: 'A good place to start',
+    begynnHerHjelp: 'The most played openings on Lichess, with the colour that chooses them.',
+    trenSomFarge: (farge: string) => `Train as ${farge.toLowerCase()}`,
+    ellerSom: (farge: string) => `or as ${farge.toLowerCase()}`,
+    nivaHjelp:
+      'The opponent answers the way Lichess players with this rating do (the average of the two in the game). Your own moves are judged against master games whatever the level.',
+    settOppKort: 'Have a particular position in mind? Play the moves on a board and train from there.',
+    fortsett: 'Continue',
+    fortsettHjelp: (variant: string, farge: string) => `Continue ${variant} as ${farge.toLowerCase()}`,
+    flereValg: (variant: string, farge: string) => `More options for ${variant} as ${farge.toLowerCase()}`,
+    slettDenne: 'Delete progress here',
+    slettHeleFamilien: (familie: string) => `Delete everything in ${familie}`,
+    klareNa: (n: number) => `${flertall(n, 'position')} ready for review`,
+    nesteRepetisjon: (forfall: number, na: number) => {
+      const min = Math.ceil((forfall - na) / 60000);
+      if (min < 60) return `Next review in ${min} min`;
+      const dag = (t: number) => Math.floor((t - new Date(t).getTimezoneOffset() * 60000) / 86400000);
+      const dager = dag(forfall) - dag(na);
+      if (dager === 0) return `Next review in ${Math.round(min / 60)} h`;
+      return dager === 1 ? 'Next review tomorrow' : `Next review in ${dager} days`;
+    },
+    ingenRepetisjon: 'Nothing to review yet',
+    pagaende: 'Continue where you left off',
+    slettTittel: 'Delete progress',
+    slettEn: (variant: string, farge: string) =>
+      `Delete your progress in ${variant} as ${farge.toLowerCase()}? All your answers there will be deleted, and this cannot be undone.`,
+    slettAlle: (familie: string) =>
+      `Delete all progress in ${familie}, with both colours and every opening? This cannot be undone.`,
+    slett: 'Delete',
+    avbryt: 'Cancel',
+    apningerUnder: (n: number) => flertall(n, 'opening'),
+    visUnder: (navn: string) => `Show the openings under ${navn}`,
+    skjulUnder: (navn: string) => `Hide the openings under ${navn}`,
+    trenSom: (navn: string) => `Train ${navn} as`,
+    settOpp: 'Set up the position yourself',
+    settOppHjelp:
+      'Play the moves for both sides on the board. You will see which opening it is, and can train from exactly that position.',
+    ingenApning: 'No known opening starts on the way here.',
+    etterApningen: (n: number) => `${flertall(n, 'move')} after the opening’s starting position`,
+    trenesSom: (navn: string, n: number) =>
+      n === 0 ? `Trained as ${navn}.` : `Trained as ${navn}, ${flertall(n, 'move')} after the starting position.`,
+    ingenTreningsapning: 'No opening with enough games to train in starts on the way here.',
+    gaTilTrekk: 'Go back here',
+    henterStillinger: 'Loading positions …',
+    partierHer: (n: number) => `${flertall(n, 'game')} at your level in this position.`,
+    forSjelden: 'This position is too rare to train from. Go back a few moves.',
+    startHerfra: 'Train from here',
+    angre: 'Undo move',
+    nullstill: 'Reset',
+    videreHerfra: 'Openings that continue from here',
+    ingenVidere: 'No named openings continue from this position.',
+    egenUtgang: 'own starting position',
+    manglerData: 'The opening data has not been built yet. Run “npm run data” in the project folder and reload the page.',
+    laster: 'Loading the opening …',
+    kilde: (kilde: string) => `Statistics from ${kilde}.`,
+    bytt: 'Change opening',
+    dinTur: (farge: string) => `${farge} to move. What do you play?`,
+    repeterer: 'Review',
+    oppgave: 'Practising',
+    motstanderTenker: 'The opponent is moving …',
+    vurderer: 'Stockfish is checking the move …',
+    slutt: 'End of the line. From here the position is too rare to say what opponents at your level play, and masters have rarely been here.',
+    sluttDybde: (n: number, krav: number, steg: number) =>
+      `End of the line for now. You are practising your first ${n} moves here. Once you have solved each of your positions on the line ${krav} times in a row without help, it goes ${steg} moves deeper.`,
+    dypere: (n: number) => `You know the line this far, so it now continues, to ${n} moves.`,
+    nyLinje: 'New line',
+    provIgjen: 'Try again, or pick a move from the list. The arrows show good moves here.',
+    provAnnet: 'Try a different move. You have already answered here on this line, so this attempt does not count.',
+    gaTilbake: 'Go back',
+    gaTilbakeHjelp: 'Go back to the last time it was your move, and try something else.',
+    provAnnetHer: 'Go back here and try a different move',
+    trekkTilbakeHjelp: 'Tap one of your moves to go back there and try something else.',
+    trekk: 'Moves',
+    utfall: {
+      riktig: 'Correct',
+      tvilsomt: 'Correct, but dubious',
+      utenfor: 'Good, but out of theory',
+      feil: 'Mistake',
+      ukjent: 'Not assessed',
+      byttet: 'Continuing with theory',
+      bedre: 'Correct, but there is better',
+    },
+    byttet: (trekk: string) =>
+      `You continue with ${trekk}. The position will come back for review shortly, so you get to practise the move.`,
+    avvik: {
+      utenfor: 'Out of theory',
+      bedre: 'There is better theory',
+      tvilsomt: 'Dubious theory move',
+      heller: (trekk: string[]) => `Masters prefer ${eller(trekk)}.`,
+      bedreEnn: (trekk: string[]) => `Stockfish thinks ${og(trekk)} ${trekk.length === 1 ? 'is' : 'are'} clearly better.`,
+      frivillig: 'If you play this line on purpose, that is perfectly fine. If you would rather follow theory, pick a move below.',
+      vant: 'Same choice as last time, so that is fine if it is your line.',
+      dittTrekk: 'your move',
+      bedreMerke: 'better',
+    },
+    velgTeori:
+      'Hover over a move to see it on the board, and click to play it instead of yours. With the keyboard: Tab to a move to see it, Enter to play it.',
+    velgTeoriBeroring: 'Tap a move to see it on the board, and tap again to play it instead of yours.',
+    trykkIgjen: 'Tap again to play the move',
+    trekketDitt: 'Your move',
+    forrigeTrekk: 'Your previous move',
+    medHint: 'You used a hint, so the position goes one step down in review instead of up.',
+    medSvar: 'You saw the answer, so the position comes back shortly, as if you had not remembered it.',
+    nyttValg: (forrige: string, nytt: string) =>
+      `Last time you played ${forrige} here. Coverage and mastery are now counted along ${nytt}, so the numbers may drop until you have been through the lines after it.`,
+    visHint: 'Show hint',
+    visSvaret: 'Show the answer',
+    henterHint: 'Getting a hint …',
+    hintTekst: (felt: string) => `Hint: move the piece on ${felt}.`,
+    svarTekst: (trekk: string) => `The answer: ${trekk}. Play it on the board.`,
+    ingenHint: 'No hint found here.',
+    skrivTrekk: 'Type the move',
+    skrivTrekkValg: 'Show a field for typing moves',
+    skrivTrekkValgHjelp: 'For those who would rather type moves, such as Nf3, than move the pieces.',
+    skrivTrekkHjelp: 'For example Nf3, Bc4, exd5 or O-O. Pieces: K, Q, R, B, N.',
+    spillTrekket: 'Play',
+    forstarIkke: (tekst: string) => `Cannot understand “${tekst}”, or the move is not legal here.`,
+    linjenFerdig: 'Line complete',
+    linjeTall: (riktige: number, medHjelp: number, feil: number) =>
+      [
+        `${riktige} correct`,
+        ...(medHjelp ? [`${medHjelp} with help`] : []),
+        flertall(feil, 'mistake'),
+      ].join(' · '),
+    tilbakeSnart: (nr: number[]) =>
+      nr.length === 1
+        ? `Back for review in ten minutes: the position at move ${nr[0]}.`
+        : `Back for review in ten minutes: the positions at moves ${og(nr.map(String))}.`,
+    motstanderSpilte: (trekk: string) => `Last move: ${trekk}.`,
+    ingenTelte: 'No new answers count on this line.',
+    nyLinjeHjelp: 'Press Enter for a new line.',
+    riktig: (trekk: string, andel: number) => `${trekk} is theory: it is played in ${prosent(andel)} of master games here.`,
+    tvilsomt: (trekk: string, andel: number, tap: number, score: number | null) =>
+      `${trekk} is theory (${prosent(andel)} of master games)${score === null ? '' : ` and scores ${prosent(score)} in practice`}, but Stockfish thinks it loses ${bonder(tap).replace('+', '')} of a pawn compared to the best move.`,
+    utenfor: (trekk: string) => `${trekk} is a good move, but masters rarely play it here.`,
+    utenforUtenTeori: (trekk: string) =>
+      `${trekk} is a good move. Masters have rarely been in this position, so Stockfish decides alone.`,
+    feil: (trekk: string) =>
+      `${trekk} is neither theory nor good here. The move is taken back, and the position comes back for review.`,
+    ikkeVurdert: (trekk: string) => `Stockfish could not assess ${trekk}, so the move stands without assessment and is not saved.`,
+    teoriHer: 'Theory here (master games)',
+    teoriFor: 'Theory in the position before your move (master games)',
+    godeFor: 'Good moves in the position before your move',
+    godeHer: 'Good moves at your level',
+    godeStockfish: 'Good moves according to Stockfish',
+    forklaring: 'Explanation',
+    kildeWikibooks: 'From Wikibooks (CC BY-SA)',
+    dekning: 'Coverage',
+    dekningHjelp: 'How much of what opponents play against your moves you have been through.',
+    mestring: 'Mastery',
+    mestringHjelp: 'How much of what you have been through has stuck.',
+    rekke: (dager: number) => `${flertall(dager, 'day')} in a row`,
+    opplasing: (trinn: number, antall: number) => `Replies: stage ${trinn + 1} of ${antall}`,
+    dybde: (n: number) => (n === Infinity ? 'Depth: the whole line' : `Depth: ${flertall(n, 'move')}`),
+    fremdrift: 'Progress in the opening',
+    hvaBetyr: 'What do the numbers mean?',
+    dekningForklart:
+      'The share of the positions opponents at your level lead you into, weighted by how often they occur, that you have answered. Only unlocked replies count. It is counted from the starting position along the move you last had accepted in each position, and only within the depth. If you play a different move than last time, it is counted along the new move, so the number can drop. The answers you gave before are not gone, and count again when you play the old move.',
+    mestringForklart:
+      'The share of the positions you have been through that have stuck, weighted the same way. A position has stuck when it has moved at least two steps up in review: an accepted answer without help moves one step up once the position is due for review, an answer with a hint moves one step down, and a mistake or a shown answer starts over. Answering correctly again before the position is due leaves the step as it is, so a new position can stick the next day at the earliest.',
+    dybdeForklart: (start: number, steg: number, krav: number) =>
+      `How many of your own moves a line goes from the starting position. It starts at ${start} and grows by ${steg} for all lines once both coverage and mastery are at least 80%. A line you know goes deeper straight away: once you have solved each of your positions on it ${krav} times in a row without help, just that line goes ${steg} moves further.`,
+    opplasingForklart: (grenser: number[]) =>
+      `How rare the opponent’s moves can be. At stage 1 only moves played in at least ${prosent(grenser[0])} of games at your level, then down to ${grenser.slice(1).map(prosent).join(', ')}. The most common move is always included. The next stage unlocks when the lines go as deep as the data allows, and coverage and mastery are at least 80%.`,
+    rekkeForklart: (krav: number) =>
+      `How many days in a row you have trained. A day counts once you have answered at least ${krav} positions. Keep your streak going and you earn rest days that cover a day you do not get to train.`,
+    belonninger: {
+      valg: 'Show rewards',
+      valgHjelp:
+        'Streak figure, trophies, combo and a celebration when you achieve something. Turn it off and you lose nothing: your streak and trophies keep counting and are there when you turn it back on.',
+      lydValg: 'Play sounds',
+      lydValgHjelp: 'Short sounds when you answer, finish a line or win a trophy.',
+      brikker: {
+        bonde: 'Pawn',
+        springer: 'Knight',
+        loper: 'Bishop',
+        tarn: 'Rook',
+        dronning: 'Queen',
+        konge: 'King',
+      },
+      figur: (brikke: string, dager: number) => `Streak figure: ${brikke.toLowerCase()}, ${flertall(dager, 'day')} in a row`,
+      ingenRekke: 'No streak yet',
+      startRekke: (krav: number) => `Answer ${krav} positions today to start a streak.`,
+      idag: (antall: number, krav: number) => `${antall} of ${krav} today`,
+      dagenTeller: 'Today counts',
+      nesteFigur: (brikke: string, om: number) => `${flertall(om, 'day')} to the ${brikke.toLowerCase()}`,
+      sisteFigur: 'You have reached the last figure.',
+      fridager: (n: number) => `${flertall(n, 'rest day')} saved`,
+      lengst: (n: number) => `Longest streak: ${flertall(n, 'day')}`,
+      kombo: (n: number) => `Combo ×${n}`,
+      komboHjelp: 'Accepted answers in a row without a hint',
+      trofeer: 'Trophies',
+      seTrofeer: (n: number) => (n === 0 ? 'See the trophies' : n === 1 ? 'See your trophy' : `See your ${n} trophies`),
+      tilbake: 'Back to the openings',
+      nyttTrofe: 'New trophy!',
+      nyttFunn: 'New find!',
+      nyttBilde: 'New opening picture!',
+      bildeKrav: (n: number) => `Get ${n} answers accepted in the opening`,
+      hylleBilder: 'Opening pictures',
+      hylleBilderHjelp: (n: number) =>
+        `Each of the most played openings has its own figure. You win it once you have had ${n} answers accepted in the opening, with white or black.`,
+      funnet: 'You found it!',
+      funnKrav: 'Play your way into it and answer correctly',
+      hylleFunn: 'Finds',
+      hylleFunnHjelp:
+        'Openings and variations with names worth collecting. You find them by ending up in them while you train, and answering correctly there.',
+      nyFigur: 'New streak figure!',
+      rekkenVokser: 'Your streak is growing!',
+      videre: 'Continue',
+      flere: (n: number) => `+ ${n} more`,
+      feilfri: 'Flawless line!',
+      ikkeVunnet: 'Not won yet',
+      vunnet: (tid: number) =>
+        `Won ${new Date(tid).toLocaleDateString('en', { day: 'numeric', month: 'long', year: 'numeric' })}`,
+      hylleRekke: 'Your streak',
+      dager: (n: number) => flertall(n, 'day'),
+      figurene: 'The figures in the streak',
+      nadd: 'reached',
+      ikkeNadd: 'not reached yet',
+      hylleFelles: 'Trophies',
+      hylleApninger: 'Your openings',
+      hylleApningerHjelp:
+        'Each opening has a ladder. You climb a step every time the lines go deeper or rarer replies are unlocked.',
+      ingenApninger: 'None yet. The first step comes when coverage and mastery are both 80% in an opening.',
+      telt: (vunnet: number, alle: number) => `${vunnet} of ${alle}`,
+      grader: { bronse: 'Bronze', solv: 'Silver', gull: 'Gold', krone: 'Crown' },
+      stige: (grad: string, steg: number) => `${grad} · ${flertall(steg, 'step')}`,
+      steg: (steg: string) =>
+        steg === 'ferdig'
+          ? 'Everything unlocked and mastered'
+          : steg.startsWith('t')
+            ? `Rarer replies unlocked (stage ${Number(steg.slice(1)) + 1})`
+            : `The lines go deeper (time ${Number(steg.slice(1))})`,
+      felles: (id: string): { navn: string; krav: string } => {
+        const [slag, verdi] = id.split(':');
+        const n = Number(verdi);
+        if (id === 'linje:forste') return { navn: 'Off you go', krav: 'Finish your first line' };
+        if (id === 'linje:feilfri')
+          return { navn: 'Spotless', krav: 'Finish a line of at least three moves without mistakes and without hints' };
+        if (slag === 'rekke') return { navn: `${n} days in a row`, krav: `Keep your streak going for ${n} days` };
+        if (slag === 'kombo') return { navn: `Combo ×${n}`, krav: `${n} accepted answers in a row without a hint` };
+        if (slag === 'svar')
+          return { navn: flertall(n, 'answer'), krav: `Get ${n.toLocaleString('en')} answers accepted` };
+        if (slag === 'apninger') return { navn: `${n} openings`, krav: `Train in ${n} different openings` };
+        return { navn: 'Both sides', krav: 'Train the same opening with both white and black' };
+      },
+    },
+  },
+};
