@@ -1,0 +1,138 @@
+/* Trofé-hylla: rekken, de felles trofeene og stigene i åpningene. Ingen animasjoner her; de som
+   finnes i figurene, slås av i belonninger.css. */
+
+.hylle-topp {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+.hylle-topp .knapp {
+  text-decoration: none;
+}
+
+.trofehylle ul,
+.trofehylle ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.hylle-telt {
+  font-family: var(--skrift);
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--dempet);
+}
+.hylle-hjelp {
+  margin-top: -8px;
+  margin-bottom: 16px;
+}
+
+/* ---------------------------------------------------------------- rekken */
+
+.hylle-rekke {
+  gap: 16px;
+}
+.trofehylle .figurstige {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--linje);
+}
+.figurstige li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  text-align: center;
+  min-width: 0;
+}
+.figurstige .figur-navn {
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.figurstige li:not(.nadd) .figur-navn {
+  color: var(--dempet);
+  font-weight: 400;
+}
+/* Figurene på stigen står stille; de vugger bare der rekken vises i økta. */
+.figurstige .rekkefigur .brikke {
+  animation: none;
+}
+@media (max-width: 480px) {
+  .trofehylle .figurstige {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    row-gap: 16px;
+  }
+}
+
+/* ---------------------------------------------------------------- de felles trofeene */
+
+.trofenett {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
+  gap: 12px;
+}
+.trofe {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 16px 12px;
+  border: 1px solid var(--linje);
+  border-radius: 12px;
+  background: var(--flate);
+  text-align: center;
+}
+.trofe.last {
+  background: transparent;
+  border-style: dashed;
+}
+.trofe .trofemerke {
+  margin-bottom: 4px;
+}
+.trofe-navn {
+  font-family: var(--skrift-tittel);
+  font-weight: 600;
+}
+.trofe.last .trofe-navn {
+  color: var(--dempet);
+}
+
+/* ---------------------------------------------------------------- stigene i åpningene */
+
+.stigeliste {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: 12px;
+}
+.kort.stigekort {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+}
+.stigekort-tekst {
+  flex: 1;
+  min-width: 0;
+}
+.stigekort h3 {
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+.stigekort .knapp {
+  flex: none;
+  text-decoration: none;
+}
+@media (max-width: 400px) {
+  .kort.stigekort {
+    flex-wrap: wrap;
+  }
+  .stigekort .knapp {
+    width: 100%;
+  }
+}

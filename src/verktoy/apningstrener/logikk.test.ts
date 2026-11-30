@@ -24,6 +24,9 @@ import {
   lagApningsregister,
   plasser,
   rekke,
+  rekkestatus,
+  DAGSKRAV,
+  MAKS_FRIDAGER,
   repetisjoner,
   spill,
   velgMottrekk,
@@ -437,11 +440,41 @@ describe('navnetre', () => {
 
 describe('rekke', () => {
   const dag = (n: number) => new Date(2026, 10, n, 12).getTime();
+  // En dag med nok svar til å telle.
+  const trent = (n: number, antall = DAGSKRAV) => Array.from({ length: antall }, () => svar('p', dag(n), 'riktig'));
+  const dagene = (fra: number, til: number) =>
+    Array.from({ length: til - fra + 1 }, (_, i) => trent(fra + i)).flat();
+
   it('teller dager på rad', () => {
-    const alle = [dag(25), dag(26), dag(27)].map((t) => svar('p', t, 'riktig'));
+    const alle = dagene(25, 27);
     expect(rekke(alle, dag(27))).toBe(3);
     expect(rekke(alle, dag(28))).toBe(3);
     expect(rekke(alle, dag(29))).toBe(0);
+  });
+
+  it('teller ikke en dag med for få svar', () => {
+    const alle = [...trent(25), ...trent(26, DAGSKRAV - 1), ...trent(27)];
+    expect(rekkestatus(alle, dag(27))).toEqual({ dager: 1, fridager: 0, lengst: 1, idag: DAGSKRAV });
+    expect(rekkestatus(alle, dag(26)).idag).toBe(DAGSKRAV - 1);
+  });
+
+  it('tjener opp en fridag etter sju dager og bruker den på et hull', () => {
+    const uke = dagene(1, 7);
+    expect(rekkestatus(uke, dag(7))).toMatchObject({ dager: 7, fridager: 1 });
+    // Dag 8 mangler: fridagen dekker den, og rekken står.
+    expect(rekkestatus(uke, dag(9))).toMatchObject({ dager: 7, fridager: 0 });
+    expect(rekkestatus([...uke, ...trent(9)], dag(9))).toMatchObject({ dager: 8, fridager: 0 });
+    // To dager mangler: én fridag er ikke nok.
+    expect(rekkestatus(uke, dag(10))).toMatchObject({ dager: 0, fridager: 0, lengst: 7 });
+  });
+
+  it('sparer ikke flere fridager enn grensen', () => {
+    expect(rekkestatus(dagene(1, 28), dag(28))).toMatchObject({ dager: 28, fridager: MAKS_FRIDAGER });
+  });
+
+  it('husker den lengste rekken etter at den er brutt', () => {
+    const alle = [...dagene(1, 5), ...dagene(10, 11)];
+    expect(rekkestatus(alle, dag(11))).toMatchObject({ dager: 2, lengst: 5 });
   });
 });
 

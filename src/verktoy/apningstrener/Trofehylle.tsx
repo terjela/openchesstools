@@ -1,0 +1,290 @@
+// Trofé-hylla: rekken, de felles trofeene og stigen i hver åpning, på en egen side.
+// Reglene ligger i trofeer.ts; tegningene i Belonninger.tsx.
+
+import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { tekst } from '../../tekst';
+import { useTittel } from '../../ramme/tittel';
+import { alleSvar, alleTrofeer, hentValg, lagreTrofeer } from './lager';
+import {
+  type Apningsinfo,
+  type Farge,
+  type Forklaringstekst,
+  type Stillingslager,
+  type Svar,
+  lagApning,
+  milepaeler,
+  rekkestatus,
+  repetisjoner,
+} from './logikk';
+import { ALLE_FUNN, type Stige, type Trofe, FELLES, FIGURER, apningstrofe, fraMilepaeler, fraSvar, gradFor, nye, stiger } from './trofeer';
+import { Brikkefigur, Rekkestripe, Trofemerke, trofetekst } from './Belonninger';
+import { hentStillingslager } from './stillingslager';
+import './trofehylle.css';
+
+const t = tekst.apningstrener.belonninger;
+const DATA = `${import.meta.env.BASE_URL}data`;
+
+// Listen og stillingene hentes én gang per sidevisning av appen, som i Apningstrener.tsx (ADR 0006).
+// Mislykkes en henting, glemmes den, så neste besøk prøver igjen.
+const hentJson = <T,>(sti: string) =>
+  fetch(`${DATA}/${sti}`).then((r) => {
+    if (!r.ok) throw new Error(`${sti}: ${r.status}`);
+    return r.json() as Promise<T>;
+  });
+let apningene: Promise<Apningsinfo[]> | null = null;
+const hentApninger = () =>
+  (apningene ??= hentJson<{ apninger: Apningsinfo[] }>('apninger.json')
+    .then((d) => d.apninger)
+    .catch((e) => {
+      apningene = null;
+      throw e;
+    }));
+let lageret: Promise<Stillingslager> | null = null;
+const hentLager = () =>
+  (lageret ??= hentJson<Record<string, Forklaringstekst>>('tekster.json')
+    .then((tekster) => hentStillingslager(`${DATA}/stillinger.bin`, tekster))
+    .catch((e) => {
+      lageret = null;
+      throw e;
+    }));
+
+/** Gir nettleseren pusterom mellom tunge utregninger, så siden kan brukes mens de går. */
+const pust = () => new Promise<void>((ok) => setTimeout(ok));
+
+/**
+ * Id-en til trofeet som viser stigen: det høyeste steget. Blant trofeene med stigens høyeste grad
+ * vinner det sist vunne; vunnet samtidig, det lengst opp på stigen.
+ */
+function toppen(stige: Stige, trofeer: Trofe[]): string {
+  const plass = (steg: string) => (steg === 'ferdig' ? Infinity : Number(steg.slice(1)));
+  let best: { id: string; tid: number; plass: number } | null = null;
+  for (const tr of trofeer) {
+    const a = apningstrofe(tr.id);
+    if (!a || a.apning !== stige.apning || a.farge !== stige.farge || gradFor(a.steg) !== stige.grad) continue;
+    const p = plass(a.steg);
+    if (!best || tr.tid > best.tid || (tr.tid === best.tid && p > best.plass)) best = { id: tr.id, tid: tr.tid, plass: p };
+  }
+  return best?.id ?? `apning:${stige.farge}:ferdig:${stige.apning}`;
+}
+
+export default function Trofehylle({ profil }: { profil: string }) {
+  useTittel(t.trofeer, tekst.apningstrener.navn);
+  const [svar, setSvar] = useState<Svar[] | null>(null);
+  const [trofeer, setTrofeer] = useState<Trofe[]>([]);
+  const [apninger, setApninger] = useState<Apningsinfo[]>([]);
+
+  useEffect(() => {
+    let avbrutt = false;
+    hentApninger().then(
+      (a) => !avbrutt && setApninger(a),
+      () => undefined,
+    );
+
+    (async () => {
+      let alle: Svar[] = [];
+      let har: Trofe[] = [];
+      try {
+        [alle, har] = await Promise.all([alleSvar(profil), alleTrofeer(profil)]);
+      } catch {
+        // Uten databasen er hylla tom, men siden vises.
+      }
+      if (avbrutt) return;
+      setSvar(alle);
+      setTrofeer(har);
+      const vunnet = new Set(har.map((x) => x.id));
+
+      // Etterutdeling i det stille: trofeer profilen alt har fortjent, uten feiring.
+      const del = async (fortjent: string[]) => {
+        const nyeTrofeer = nye(vunnet, fortjent, Date.now());
+        if (!nyeTrofeer.length) return;
+        await lagreTrofeer(profil, nyeTrofeer);
+        nyeTrofeer.forEach((x) => vunnet.add(x.id));
+        const oppdatert = await alleTrofeer(profil);
+        if (!avbrutt) setTrofeer(oppdatert);
+      };
+      try {
+        await del(fraSvar(alle, Date.now()));
+      } catch {
+        // Kan ikke trofeene lagres, vises de som var der.
+      }
+      if (!alle.length) return;
+
+      // Stigene i åpningene krever stillingslageret (16 MB), så de deles ut i bakgrunnen.
+      let info: Apningsinfo[];
+      let lager: Stillingslager;
+      try {
+        [info, lager] = await Promise.all([hentApninger(), hentLager()]);
+      } catch {
+        return;
+      }
+      if (avbrutt) return;
+      const etterId = new Map(info.map((a) => [a.id, a]));
+      const par = new Map<string, { apning: Apningsinfo; farge: Farge }>();
+      for (const s of alle) {
+        const a = etterId.get(s.apning);
+        if (a) par.set(`${s.farge} ${s.apning}`, { apning: a, farge: s.farge });
+      }
+      const rep = repetisjoner(alle);
+      const { niva } = hentValg(profil);
+      const fortjent: string[] = [];
+      for (const { apning, farge } of par.values()) {
+        await pust();
+        if (avbrutt) return;
+        fortjent.push(...fraMilepaeler(apning.id, farge, milepaeler(lagApning(apning, lager), farge, niva, rep)));
+      }
+      try {
+        await del(fortjent);
+      } catch {
+        // Som over.
+      }
+    })();
+
+    return () => {
+      avbrutt = true;
+    };
+  }, [profil]);
+
+  // Rekken regnes fra da siden ble åpnet; den endrer seg ikke mens hylla står åpen.
+  const [na] = useState(() => Date.now());
+  const status = useMemo(() => rekkestatus(svar ?? [], na), [svar, na]);
+  const vunne = useMemo(() => new Map(trofeer.map((x) => [x.id, x.tid])), [trofeer]);
+  const stigene = useMemo(() => stiger(trofeer), [trofeer]);
+  const navn = useMemo(() => new Map(apninger.map((a) => [a.id, a.navn])), [apninger]);
+  const antallFelles = FELLES.filter((id) => vunne.has(id)).length;
+
+  return (
+    <div className="velg trofehylle belonning">
+      <div className="hylle-topp">
+        <div>
+          <p className="stikk">{tekst.apningstrener.navn}</p>
+          <h1 className="tittel">{t.trofeer}</h1>
+        </div>
+        <Link to=".." relative="path" className="knapp sekundar liten">
+          <span aria-hidden="true">←</span> {t.tilbake}
+        </Link>
+      </div>
+
+      {svar && (
+        <>
+          <section aria-labelledby="hylle-rekke">
+            <h2 id="hylle-rekke" className="seksjonstittel">
+              {t.hylleRekke}
+            </h2>
+            <div className="kort hylle-rekke">
+              <Rekkestripe status={status} stor />
+              <p className="dempet">
+                {t.lengst(status.lengst)} · {t.fridager(status.fridager)}
+              </p>
+              <ol className="figurstige" aria-label={t.figurene}>
+                {FIGURER.map((f) => {
+                  const nadd = status.lengst >= f.fra;
+                  return (
+                    <li key={f.brikke} className={nadd ? 'nadd' : undefined}>
+                      <Brikkefigur brikke={f.brikke} storrelse={44} last={!nadd} />
+                      <span className="figur-navn">
+                        {t.brikker[f.brikke]}
+                        <span className="kun-skjermleser">, {nadd ? t.nadd : t.ikkeNadd}</span>
+                      </span>
+                      <span className="dempet">{t.dager(f.fra)}</span>
+                    </li>
+                  );
+                })}
+              </ol>
+            </div>
+          </section>
+
+          <section aria-labelledby="hylle-felles">
+            <h2 id="hylle-felles" className="seksjonstittel">
+              {t.hylleFelles} <span className="hylle-telt">{t.telt(antallFelles, FELLES.length)}</span>
+            </h2>
+            <ul className="trofenett">
+              {FELLES.map((id) => {
+                const tid = vunne.get(id);
+                const { navn: trofenavn, krav } = trofetekst(id);
+                return (
+                  <li key={id} className={`trofe${tid === undefined ? ' last' : ''}`}>
+                    <Trofemerke id={id} storrelse={64} last={tid === undefined} />
+                    <span className="trofe-navn">{trofenavn}</span>
+                    {tid === undefined ? (
+                      <span className="dempet">
+                        <span className="kun-skjermleser">{t.ikkeVunnet}. </span>
+                        {krav}
+                      </span>
+                    ) : (
+                      <span className="dempet">{t.vunnet(tid)}</span>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+
+          <section aria-labelledby="hylle-funn">
+            <h2 id="hylle-funn" className="seksjonstittel">
+              {t.hylleFunn}{' '}
+              <span className="hylle-telt">{t.telt(ALLE_FUNN.filter((id) => vunne.has(id)).length, ALLE_FUNN.length)}</span>
+            </h2>
+            <p className="dempet hylle-hjelp">{t.hylleFunnHjelp}</p>
+            <ul className="trofenett">
+              {ALLE_FUNN.map((id) => {
+                const tid = vunne.get(id);
+                const { navn: funnnavn, krav } = trofetekst(id);
+                return (
+                  <li key={id} className={`trofe${tid === undefined ? ' last' : ''}`}>
+                    <Trofemerke id={id} storrelse={96} last={tid === undefined} />
+                    <span className="trofe-navn">{funnnavn}</span>
+                    {tid === undefined ? (
+                      <span className="dempet">
+                        <span className="kun-skjermleser">{t.ikkeVunnet}. </span>
+                        {krav}
+                      </span>
+                    ) : (
+                      <span className="dempet">{t.vunnet(tid)}</span>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+
+          <section aria-labelledby="hylle-apninger">
+            <h2 id="hylle-apninger" className="seksjonstittel">
+              {t.hylleApninger}
+            </h2>
+            <p className="dempet hylle-hjelp">{t.hylleApningerHjelp}</p>
+            {stigene.length === 0 ? (
+              <p className="dempet">{t.ingenApninger}</p>
+            ) : (
+              <ul className="stigeliste">
+                {stigene.map((s) => {
+                  const apningsnavn = navn.get(s.apning) ?? s.apning;
+                  const farge = tekst.apningstrener[s.farge];
+                  return (
+                    <li key={`${s.farge} ${s.apning}`} className="kort stigekort">
+                      <Trofemerke id={toppen(s, trofeer)} apningsnavn={navn.get(s.apning)} storrelse={56} />
+                      <div className="stigekort-tekst">
+                        <h3>{apningsnavn}</h3>
+                        <p className="dempet">
+                          {farge} · {t.stige(t.grader[s.grad], s.steg)}
+                        </p>
+                      </div>
+                      <Link
+                        to={`../${s.apning}/${s.farge}`}
+                        relative="path"
+                        className="knapp sekundar liten"
+                        aria-label={tekst.apningstrener.fortsettHjelp(apningsnavn, farge)}
+                      >
+                        {tekst.apningstrener.fortsett}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+        </>
+      )}
+    </div>
+  );
+}

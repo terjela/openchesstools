@@ -233,7 +233,83 @@ export const tekst = {
       `Hvor mange av dine egne trekk en linje går fra utgangsstillingen. Den begynner på ${start} og øker med ${steg} når både dekning og mestring er minst 80 %.`,
     opplasingForklart: (grenser: number[]) =>
       `Hvor sjeldne trekk motstanderen kan spille. På trinn 1 bare trekk som spilles i minst ${prosent(grenser[0])} av partiene på nivået ditt, deretter ned til ${grenser.slice(1).map(prosent).join(', ')}. Det vanligste trekket er alltid med. Neste trinn låses opp når linjene går så dypt dataene rekker, og dekning og mestring er minst 80 %.`,
-    rekkeForklart: 'Hvor mange dager på rad du har trent, til og med i dag, eller i går hvis du ikke har trent i dag ennå.',
+    rekkeForklart: (krav: number) =>
+      `Hvor mange dager på rad du har trent. En dag teller når du har svart på minst ${krav} stillinger. Holder du rekken gående, tjener du opp fridager som dekker en dag du ikke rekker å trene.`,
+    belonninger: {
+      valg: 'Vis belønninger',
+      valgHjelp:
+        'Rekke-figur, trofeer, kombo og feiring når du får til noe. Skrur du det av, mister du ingenting: rekken og trofeene telles videre og er der når du skrur på igjen.',
+      lydValg: 'Spill lyder',
+      lydValgHjelp: 'Korte lyder når du svarer, fullfører en linje eller vinner et trofé.',
+      brikker: {
+        bonde: 'Bonde',
+        springer: 'Springer',
+        loper: 'Løper',
+        tarn: 'Tårn',
+        dronning: 'Dronning',
+        konge: 'Konge',
+      },
+      figur: (brikke: string, dager: number) => `Rekke-figur: ${brikke.toLowerCase()}, ${dager === 1 ? '1 dag' : `${dager} dager`} på rad`,
+      ingenRekke: 'Ingen rekke ennå',
+      startRekke: (krav: number) => `Svar på ${krav} stillinger i dag for å starte en rekke.`,
+      idag: (antall: number, krav: number) => `${antall} av ${krav} i dag`,
+      dagenTeller: 'Dagen teller',
+      nesteFigur: (brikke: string, om: number) =>
+        `${om === 1 ? '1 dag' : `${om} dager`} til ${brikke.toLowerCase()}`,
+      sisteFigur: 'Du har nådd den siste figuren.',
+      fridager: (n: number) => (n === 1 ? '1 fridag spart' : `${n} fridager spart`),
+      lengst: (n: number) => `Lengste rekke: ${n === 1 ? '1 dag' : `${n} dager`}`,
+      kombo: (n: number) => `Kombo ×${n}`,
+      komboHjelp: 'Godkjente svar på rad uten hint',
+      trofeer: 'Trofeer',
+      seTrofeer: (n: number) => (n === 0 ? 'Se trofeene' : n === 1 ? 'Se trofeet ditt' : `Se de ${n} trofeene dine`),
+      tilbake: 'Til åpningene',
+      nyttTrofe: 'Nytt trofé!',
+      nyttFunn: 'Nytt funn!',
+      funnet: 'Du fant den!',
+      funnKrav: 'Spill deg inn i den og svar riktig',
+      hylleFunn: 'Funn',
+      hylleFunnHjelp:
+        'Åpninger og varianter med navn det er verdt å samle på. Du finner dem ved å havne i dem mens du trener, og svare riktig der.',
+      nyFigur: 'Ny rekke-figur!',
+      rekkenVokser: 'Rekken vokser!',
+      videre: 'Videre',
+      flere: (n: number) => `+ ${n} til`,
+      feilfri: 'Feilfri linje!',
+      ikkeVunnet: 'Ikke vunnet ennå',
+      vunnet: (tid: number) => `Vunnet ${new Date(tid).toLocaleDateString('nb', { day: 'numeric', month: 'long', year: 'numeric' })}`,
+      hylleRekke: 'Rekken din',
+      dager: (n: number) => (n === 1 ? '1 dag' : `${n} dager`),
+      figurene: 'Figurene i rekken',
+      nadd: 'nådd',
+      ikkeNadd: 'ikke nådd ennå',
+      hylleFelles: 'Trofeer',
+      hylleApninger: 'Åpningene dine',
+      hylleApningerHjelp:
+        'Hver åpning har en stige. Du klatrer ett steg hver gang linjene går dypere eller sjeldnere mottrekk låses opp.',
+      ingenApninger: 'Ingen ennå. Det første steget kommer når dekning og mestring begge er 80 % i en åpning.',
+      telt: (vunnet: number, alle: number) => `${vunnet} av ${alle}`,
+      grader: { bronse: 'Bronse', solv: 'Sølv', gull: 'Gull', krone: 'Krone' },
+      stige: (grad: string, steg: number) => `${grad} · ${steg === 1 ? '1 steg' : `${steg} steg`}`,
+      steg: (steg: string) =>
+        steg === 'ferdig'
+          ? 'Alt er låst opp og mestret'
+          : steg.startsWith('t')
+            ? `Sjeldnere mottrekk låst opp (trinn ${Number(steg.slice(1)) + 1})`
+            : `Linjene går dypere (${Number(steg.slice(1))}. gang)`,
+      /** Navn og krav for de felles trofeene, etter id-en. */
+      felles: (id: string): { navn: string; krav: string } => {
+        const [slag, verdi] = id.split(':');
+        const n = Number(verdi);
+        if (id === 'linje:forste') return { navn: 'I gang', krav: 'Fullfør din første linje' };
+        if (id === 'linje:feilfri') return { navn: 'Plettfri', krav: 'Fullfør en linje på minst tre trekk uten feil og uten hint' };
+        if (slag === 'rekke') return { navn: `${n} dager på rad`, krav: `Hold rekken gående i ${n} dager` };
+        if (slag === 'kombo') return { navn: `Kombo ×${n}`, krav: `${n} godkjente svar på rad uten hint` };
+        if (slag === 'svar') return { navn: `${n.toLocaleString('nb')} svar`, krav: `Få ${n.toLocaleString('nb')} svar godkjent` };
+        if (slag === 'apninger') return { navn: `${n} åpninger`, krav: `Tren i ${n} ulike åpninger` };
+        return { navn: 'Begge sider', krav: 'Tren samme åpning med både hvit og sort' };
+      },
+    },
   },
 };
 

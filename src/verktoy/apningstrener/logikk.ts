@@ -405,18 +405,35 @@ export type Opplasing = { trinn: number; dybde: number };
  * altså dypt før de sjeldne sidelinjene kommer, og de første trekkene sitter før det går dypere.
  */
 export function opplasing(apning: Apning, farge: Farge, niva: number, rep: Map<string, Repetisjon>): Opplasing {
+  const m = milepaeler(apning, farge, niva, rep);
+  return { trinn: m.trinn, dybde: m.hele ? Infinity : START_DYBDE + m.dybdesteg * DYBDE_STEG };
+}
+
+/**
+ * Milepælene brukeren har passert i en åpning med én farge. Hver av dem krevde at dekning og
+ * mestring var minst 80 %: `dybdesteg` ganger har dybden økt, `trinn` ganger er sjeldnere mottrekk
+ * låst opp, og `ferdig` er alt som finnes låst opp og mestret. `hele`: linjene går så dypt dataene
+ * rekker (det kan de også gjøre fra første stund, i en åpning med lite data).
+ */
+export type Milepaeler = { dybdesteg: number; trinn: number; hele: boolean; ferdig: boolean };
+
+export function milepaeler(apning: Apning, farge: Farge, niva: number, rep: Map<string, Repetisjon>): Milepaeler {
   let trinn = 0;
-  let dybde = START_DYBDE;
+  let dybdesteg = 0;
   let avkortet = true;
+  let ferdig = false;
   for (;;) {
-    const f = fremdrift(apning, farge, niva, trinn, rep, dybde);
+    const f = fremdrift(apning, farge, niva, trinn, rep, START_DYBDE + dybdesteg * DYBDE_STEG);
     avkortet = f.avkortet;
     if (f.dekning < OPPLASINGSKRAV || f.mestring < OPPLASINGSKRAV) break;
-    if (f.avkortet) dybde += DYBDE_STEG;
+    if (f.avkortet) dybdesteg++;
     else if (trinn < OPPLASING.length - 1) trinn++;
-    else break;
+    else {
+      ferdig = true;
+      break;
+    }
   }
-  return { trinn, dybde: avkortet ? dybde : Infinity };
+  return { dybdesteg, trinn, hele: !avkortet, ferdig };
 }
 
 /** Hvor mange trekk brukeren har gjort på stien etter de første `fra` trekkene. */
@@ -498,23 +515,58 @@ export function mottrekkEtterBehov(
   return vektet.some((k) => k.andel > 0) ? vektet.filter((k) => k.andel > 0) : kandidater;
 }
 
-const dato = (tid: number) => {
+/** Så mange svar må en dag ha for å telle i rekken. */
+export const DAGSKRAV = 5;
+/** En fridag tjenes opp for hver så mange dager rekken varer, og så mange kan spares. */
+export const FRIDAG_HVER = 7;
+export const MAKS_FRIDAGER = 2;
+
+/** Den lokale kalenderdagen som et løpenummer, så dager kan trekkes fra hverandre. */
+const dagnr = (tid: number) => {
   const d = new Date(tid);
-  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+  return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAG);
 };
 
-/** Antall dager på rad med trening, til og med i dag (eller i går, hvis dagens økt ikke er tatt ennå). */
-export function rekke(svar: Svar[], na: number): number {
-  const dager = new Set(svar.map((s) => dato(s.tid)));
-  let dag = new Date(na);
-  if (!dager.has(dato(dag.getTime()))) dag = new Date(dag.getFullYear(), dag.getMonth(), dag.getDate() - 1);
-  let antall = 0;
-  while (dager.has(dato(dag.getTime()))) {
-    antall++;
-    dag = new Date(dag.getFullYear(), dag.getMonth(), dag.getDate() - 1);
+/**
+ * `dager`: rekken nå. `fridager`: fridager på lager. `lengst`: den lengste rekken brukeren har hatt.
+ * `idag`: svar gitt i dag, mot DAGSKRAV.
+ */
+export type Rekkestatus = { dager: number; fridager: number; lengst: number; idag: number };
+
+/**
+ * Rekken regnet ut fra svarene (se «Rekke» og «Fridag» i GLOSSARY.md). En dag teller når den har
+ * minst DAGSKRAV svar. Dager som mangler dekkes av fridager om det er nok av dem; ellers begynner
+ * rekken på nytt. Dagen i dag bryter aldri rekken, for den er ikke over.
+ */
+export function rekkestatus(svar: Svar[], na: number): Rekkestatus {
+  const per = new Map<number, number>();
+  for (const s of svar) per.set(dagnr(s.tid), (per.get(dagnr(s.tid)) ?? 0) + 1);
+  const idag = dagnr(na);
+  const teller = [...per]
+    .filter(([dag, antall]) => antall >= DAGSKRAV && dag <= idag)
+    .map(([dag]) => dag)
+    .sort((a, b) => a - b);
+  let dager = 0;
+  let fridager = 0;
+  let lengst = 0;
+  let forrige: number | null = null;
+  const hull = (antall: number) => {
+    if (antall <= fridager) fridager -= antall;
+    else dager = fridager = 0;
+  };
+  for (const dag of teller) {
+    if (forrige !== null) hull(dag - forrige - 1);
+    dager++;
+    if (dager % FRIDAG_HVER === 0) fridager = Math.min(MAKS_FRIDAGER, fridager + 1);
+    lengst = Math.max(lengst, dager);
+    forrige = dag;
   }
-  return antall;
+  if (forrige !== null) hull(Math.max(0, idag - forrige - 1));
+  return { dager, fridager, lengst, idag: per.get(idag) ?? 0 };
 }
+
+/** Antall dager på rad med trening. */
+export const rekke = (svar: Svar[], na: number) => rekkestatus(svar, na).dager;
 
 /** Åpningene slått opp etter stillingene trekkene deres går gjennom, også startstillingen. */
 export type Apningsregister = {

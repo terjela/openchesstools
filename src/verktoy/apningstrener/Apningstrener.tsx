@@ -1,4 +1,4 @@
-import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type CSSProperties, Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Route, Routes, useParams, useSearchParams } from 'react-router-dom';
 import { chessgroundDests } from 'chessops/compat';
 import { makeFen } from 'chessops/fen';
@@ -6,7 +6,7 @@ import { makeSan, parseSan } from 'chessops/san';
 import { makeSquare, parseSquare, parseUci } from 'chessops/util';
 import { Brett } from '../../brett/Brett';
 import { prosent, tekst } from '../../tekst';
-import { alleSvar, hentValg, lagreSvar, lagreValg, slettSvar } from './lager';
+import { alleSvar, alleTrofeer, hentValg, lagreSvar, lagreTrofeer, lagreValg, slettSvar } from './lager';
 import {
   type Apning,
   type Apningsinfo,
@@ -34,13 +34,14 @@ import {
   navnetre,
   norskSan,
   nyttNavn,
-  opplasing,
+  milepaeler,
+  rekkestatus,
+  DAGSKRAV,
   egneTrekk,
   START_DYBDE,
   lagApning,
   lagApningsregister,
   plasser,
-  rekke,
   rensSan,
   repetisjoner,
   spill,
@@ -57,9 +58,15 @@ import { mottrekkEtterBehov } from './logikk';
 import type { Role } from 'chessops/types';
 import { analyser, vurderStilling } from './motor';
 import { hentStillingslager } from './stillingslager';
+import { type Feiring, Feiringskort, Kombo, Konfetti, Rekkestripe } from './Belonninger';
+import { spillLyd } from './lyd';
+import { type Trofe, FEILFRI_LINJE, FORSTE_LINJE, KOMBOMAL, MIN_FEILFRI, funnI, figur, fraMilepaeler, fraSvar, kombotrofe, nye } from './trofeer';
 import './apningstrener.css';
 
+const Trofehylle = lazy(() => import('./Trofehylle'));
+
 const t = tekst.apningstrener;
+const b = t.belonninger;
 const DATA = `${import.meta.env.BASE_URL}data`;
 
 type Oversikt = {
@@ -114,6 +121,14 @@ export default function Apningstrener({ profil }: { profil: string }) {
   return (
     <Routes>
       <Route index element={<Velg profil={profil} />} />
+      <Route
+        path="trofeer"
+        element={
+          <Suspense fallback={null}>
+            <Trofehylle profil={profil} />
+          </Suspense>
+        }
+      />
       <Route path=":id/:farge" element={<Okt profil={profil} />} />
     </Routes>
   );
@@ -127,6 +142,7 @@ function Velg({ profil }: { profil: string }) {
   const [svar, setSvar] = useState<Svar[]>([]);
   // Kom-i-gang vises først når svarene er hentet, så den ikke blinker forbi for en som har fremdrift.
   const [svarHentet, setSvarHentet] = useState(false);
+  const [antallTrofeer, setAntallTrofeer] = useState(0);
   const [valg, setValg] = useState(() => hentValg(profil));
   const [sok, setSok] = useState('');
   // Trekkene brukeren har satt opp på brettet ligger i adressen, så de er der igjen etter «tilbake».
@@ -143,9 +159,17 @@ function Velg({ profil }: { profil: string }) {
     hentOversikt()
       .then(setOversikt)
       .catch(() => setOversikt('mangler'));
-    alleSvar(profil).then((s) => {
+    Promise.all([alleSvar(profil), alleTrofeer(profil)]).then(async ([s, trofeer]) => {
       setSvar(s);
       setSvarHentet(true);
+      // Trofeer profilen alt har fortjent, deles ut i det stille, så tallet stemmer.
+      const vunnet = nye(
+        trofeer.map((x) => x.id),
+        fraSvar(s, Date.now()),
+        Date.now(),
+      );
+      setAntallTrofeer(trofeer.length + vunnet.length);
+      await lagreTrofeer(profil, vunnet);
     });
   }, [profil]);
 
@@ -244,6 +268,15 @@ function Velg({ profil }: { profil: string }) {
         <p className="stikk">{tekst.hjem.verktoy}</p>
         <h1 className="tittel">{t.navn}</h1>
       </div>
+
+      {valg.belonninger && svarHentet && svar.length > 0 && (
+        <section className="kort rekkekort" aria-label={b.hylleRekke}>
+          <Rekkestripe status={rekkestatus(svar, Date.now())} stor />
+          <Link to="trofeer" className="knapp sekundar liten">
+            {b.seTrofeer(antallTrofeer)}
+          </Link>
+        </section>
+      )}
 
       {svarHentet && pagaende.length === 0 && (
         <section className="kom-i-gang" aria-labelledby="kom-i-gang-tittel">
@@ -710,6 +743,12 @@ type Forklaring = { tekst: string; url: string };
  * trekknummeret. Uten `utfall` telte ikke svaret, men stillingen ble lagret (bytte til teorien).
  */
 type Linjesvar = { epd: string; nr: number; utfall?: Utfall; hjelp?: Hjelp };
+/**
+ * En feilfri linje: alle svarene telte og var godkjent uten hjelp. Den må ha noen svar, ellers er en
+ * repetisjon av én stilling feilfri hver gang.
+ */
+const erFeilfri = (logg: Linjesvar[]) =>
+  logg.length >= MIN_FEILFRI && logg.every((s) => s.utfall && s.utfall !== 'feil' && !s.hjelp);
 /** Hjelpen brukeren har bedt om i stillingen hen er i trekket i nå. */
 type Hjelpvisning = { grad: Hjelp; trekk: string } | 'henter' | 'ingen';
 
@@ -756,7 +795,7 @@ function Okt({ profil }: { profil: string }) {
   const { id = '', farge: fargeParam } = useParams();
   const farge: Farge = fargeParam === 'sort' ? 'sort' : 'hvit';
   const bruker = farge === 'hvit' ? 'white' : 'black';
-  const [{ niva, skrivTrekk }] = useState(() => hentValg(profil));
+  const [{ niva, skrivTrekk, belonninger, lyd }] = useState(() => hentValg(profil));
   // Trekkene fra åpningens startstilling til en utgangsstilling brukeren har satt opp selv.
   const [params] = useSearchParams();
   const fraParam = params.get('fra') ?? '';
@@ -788,6 +827,16 @@ function Okt({ profil }: { profil: string }) {
   const [skrevet, setSkrevet] = useState('');
   const [skrivFeil, setSkrivFeil] = useState<string | null>(null);
   const nyLinjeKnapp = useRef<HTMLButtonElement>(null);
+  /** Trofeene profilen har vunnet. Null til de er hentet; før det deles ingenting ut. */
+  const [trofeer, setTrofeer] = useState<Trofe[] | null>(null);
+  const harTrofe = useRef(new Set<string>());
+  /** Godkjente svar på rad uten hint i denne økta (se «Kombo» i GLOSSARY.md). */
+  const [kombo, setKombo] = useState(0);
+  /** Store feiringer som venter på å bli vist, den første er den som vises. */
+  const [feiringer, setFeiringer] = useState<Feiring[]>([]);
+  const lukkFeiring = useCallback(() => setFeiringer((f) => f.slice(1)), []);
+  /** Øker for hvert godkjent svar, så blinket på brettet spilles på nytt. */
+  const [blink, setBlink] = useState(0);
   /** Stillingen brukeren er i trekket i, så et hint som kommer for sent ikke vises i en annen stilling. */
   const gjeldende = useRef('');
   /** Hvordan brukeren sist betjente siden. På berøringsskjerm forhåndsviser første trykk et teoritrekk. */
@@ -814,6 +863,10 @@ function Okt({ profil }: { profil: string }) {
       })
       .catch(() => setApning('mangler'));
     alleSvar(profil).then(setSvar);
+    alleTrofeer(profil).then((vunnet) => {
+      harTrofe.current = new Set(vunnet.map((x) => x.id));
+      setTrofeer(vunnet);
+    });
   }, [id, profil]);
   useEffect(() => {
     hentNavn().then(setNavneliste);
@@ -840,10 +893,12 @@ function Okt({ profil }: { profil: string }) {
   const rep = useMemo(() => repetisjoner(svar ?? []), [svar]);
   // Hvor sjeldne mottrekk som er låst opp, og hvor dypt linjene går. Begge øker når det som er
   // låst opp sitter.
-  const { trinn, dybde } = useMemo(
-    () => (fraUtgang ? opplasing(fraUtgang, farge, niva, rep) : { trinn: 0, dybde: START_DYBDE }),
+  const paeler = useMemo(
+    () => (fraUtgang ? milepaeler(fraUtgang, farge, niva, rep) : null),
     [fraUtgang, farge, niva, rep],
   );
+  const trinn = paeler?.trinn ?? 0;
+  const dybde = paeler?.hele ? Infinity : START_DYBDE + (paeler?.dybdesteg ?? 0) * DYBDE_STEG;
   const status = useMemo(
     () => (fraUtgang ? fremdrift(fraUtgang, farge, niva, trinn, rep, dybde) : null),
     [fraUtgang, farge, niva, trinn, rep, dybde],
@@ -890,6 +945,57 @@ function Okt({ profil }: { profil: string }) {
       nyLinje();
     }
   }, [data, svar, nyLinje]);
+
+  /**
+   * Deler ut de av trofeene som ikke er vunnet før. De lagres alltid; feiringen vises bare når
+   * belønninger er på, og ikke for trofeer som deles ut `stille` (de profilen alt hadde fortjent).
+   */
+  const apningsnavnet = data?.navn;
+  const delUt = useCallback(
+    (fortjent: string[], stille = false) => {
+      const vunnet = nye(harTrofe.current, fortjent, Date.now());
+      if (!vunnet.length) return;
+      for (const v of vunnet) harTrofe.current.add(v.id);
+      setTrofeer((har) => [...(har ?? []), ...vunnet]);
+      void lagreTrofeer(profil, vunnet);
+      if (!belonninger || stille) return;
+      setFeiringer((f) => [...f, ...vunnet.map((v) => ({ slag: 'trofe' as const, id: v.id, apningsnavn: apningsnavnet }))]);
+      if (lyd) spillLyd('trofe');
+    },
+    [profil, belonninger, lyd, apningsnavnet],
+  );
+  const lastet = svar !== null && trofeer !== null;
+
+  // Rekken vokser når dagens svar blir mange nok til at dagen teller.
+  const rekken = useMemo(() => rekkestatus(svar ?? [], Date.now()), [svar]);
+  const forrigeRekke = useRef<number | null>(null);
+  useEffect(() => {
+    if (!svar) return;
+    const for_ = forrigeRekke.current;
+    forrigeRekke.current = rekken.dager;
+    if (for_ === null || rekken.dager <= for_ || !belonninger) return;
+    setFeiringer((f) => [
+      ...f,
+      { slag: 'rekke', status: rekken, nyFigur: figur(rekken.dager).brikke !== figur(for_).brikke },
+    ]);
+    if (lyd) spillLyd('trofe');
+  }, [svar, rekken, belonninger, lyd]);
+
+  // Trofeene som følger av svarene, og av milepælene i åpningen. Første gang etter at alt er hentet
+  // er det trofeer profilen alt hadde fortjent, og de deles ut i det stille.
+  const forsteFraSvar = useRef(true);
+  useEffect(() => {
+    if (!lastet || !svar) return;
+    delUt(fraSvar(svar, Date.now()), forsteFraSvar.current);
+    forsteFraSvar.current = false;
+  }, [lastet, svar, delUt]);
+  const forstePaeler = useRef(true);
+  useEffect(() => {
+    // Fra en egen utgangsstilling regnes milepælene derfra, og de gir ikke trofeer i åpningen.
+    if (!lastet || !data || !paeler || utgang.length) return;
+    delUt(fraMilepaeler(data.id, farge, paeler), forstePaeler.current);
+    forstePaeler.current = false;
+  }, [lastet, data, paeler, utgang, farge, delUt]);
 
   // Systemet trekker for motstanderen til det er brukerens tur eller linjen er slutt.
   useEffect(() => {
@@ -970,7 +1076,17 @@ function Okt({ profil }: { profil: string }) {
     const her = epd(pos);
     if (utfall) setBesvart((b) => new Set(b).add(her));
     const telte = Boolean(utfall && !besvart.has(her));
+    if (utfall && lyd) spillLyd(erGodkjent(utfall) ? 'godkjent' : 'feil');
     if (utfall && telte) {
+      // Kombo: godkjent uten hint teller, alt annet begynner på nytt.
+      const godt = erGodkjent(utfall) && !brukt;
+      const nyKombo = godt ? kombo + 1 : 0;
+      setKombo(nyKombo);
+      if (godt) setBlink((n) => n + 1);
+      if (KOMBOMAL.includes(nyKombo)) delUt([kombotrofe(nyKombo)]);
+      // Et funn: stillingen, eller den trekket fører til, har et navn det er verdt å samle på.
+      const navnHer = apningsnavn([...data.start, ...sti, san], navneliste)?.navn;
+      if (erGodkjent(utfall) && navnHer) delUt(funnI(navnHer));
       const nytt: Svar = {
         id: crypto.randomUUID(),
         tid: Date.now(),
@@ -1225,9 +1341,20 @@ function Okt({ profil }: { profil: string }) {
     onTrekk(makeSquare(m.from), makeSquare(m.to), m.promotion);
   };
 
-  // Når linjen er ferdig, er «Ny linje» neste steg: fokus flyttes dit, og Enter starter den.
+  // En ferdig linje er verdt en lyd, og de to trofeene for linjer.
   useEffect(() => {
-    if (fase !== 'slutt') return;
+    if (fase !== 'slutt' || !linjelogg.some((s) => s.utfall)) return;
+    delUt([FORSTE_LINJE, ...(erFeilfri(linjelogg) ? [FEILFRI_LINJE] : [])]);
+    if (lyd) spillLyd('linje');
+    // Bare når linjen slutter: loggen endrer seg ikke etter det.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fase]);
+
+  // Når linjen er ferdig, er «Ny linje» neste steg: fokus flyttes dit, og Enter starter den. En
+  // feiring som står oppe, tar Enter først.
+  const feirer = feiringer.length > 0;
+  useEffect(() => {
+    if (fase !== 'slutt' || feirer) return;
     nyLinjeKnapp.current?.focus();
     const tast = (e: KeyboardEvent) => {
       const mal = e.target instanceof Element ? e.target : null;
@@ -1235,7 +1362,7 @@ function Okt({ profil }: { profil: string }) {
     };
     window.addEventListener('keydown', tast);
     return () => window.removeEventListener('keydown', tast);
-  }, [fase, nyLinje]);
+  }, [fase, nyLinje, feirer]);
 
   const [flateRef, flateTopp] = useToppavstand(Boolean(data && svar));
 
@@ -1269,7 +1396,8 @@ function Okt({ profil }: { profil: string }) {
   const antallRiktige = telte.filter((s) => s.utfall !== 'feil' && !s.hjelp).length;
   const antallMedHjelp = telte.filter((s) => s.utfall !== 'feil' && s.hjelp).length;
   const antallFeil = telte.filter((s) => s.utfall === 'feil').length;
-  const dager = rekke(svar, Date.now());
+  const dager = rekken.dager;
+  const plettfri = fase === 'slutt' && erFeilfri(linjelogg);
   const snart = [
     ...new Set(linjelogg.filter((s) => rep.get(nokkel({ farge, epd: s.epd }))?.trinn === 0).map((s) => s.nr)),
   ];
@@ -1306,6 +1434,7 @@ function Okt({ profil }: { profil: string }) {
         style={flateTopp === null ? undefined : ({ '--brett-topp': `${flateTopp}px` } as CSSProperties)}
       >
         <div className="okt-brett">
+          {belonninger && blink > 0 && <span key={blink} className="brett-blink" aria-hidden="true" />}
           <Brett
             fen={visning.fen}
             nederst={bruker}
@@ -1321,9 +1450,19 @@ function Okt({ profil }: { profil: string }) {
 
         {/* Status og siste dom står rett ved brettet, så resultatet av trekket alltid er synlig. */}
         <section className="kort okt-status">
+          {belonninger && (
+            <div className="belonningsrad">
+              <Rekkestripe status={rekken} />
+              <Kombo antall={kombo} />
+            </div>
+          )}
+          {belonninger && plettfri && <Konfetti antall={24} />}
           {fase === 'slutt' ? (
             <>
-              <h2 className="liten-tittel">{t.linjenFerdig}</h2>
+              <h2 className="liten-tittel">
+                {t.linjenFerdig}
+                {belonninger && plettfri && <span className="feilfri"> {b.feilfri}</span>}
+              </h2>
               <p className="dempet">{sluttGrunn === 'dybde' ? t.sluttDybde(dybde) : t.slutt}</p>
             </>
           ) : (
@@ -1563,12 +1702,15 @@ function Okt({ profil }: { profil: string }) {
                 <dt>{t.opplasing(trinn, OPPLASING.length)}</dt>
                 <dd>{t.opplasingForklart(OPPLASING)}</dd>
                 <dt>{t.rekke(dager)}</dt>
-                <dd>{t.rekkeForklart}</dd>
+                <dd>{t.rekkeForklart(DAGSKRAV)}</dd>
               </dl>
             </details>
           </section>
         </aside>
       </div>
+      {feiringer.length > 0 && (
+        <Feiringskort feiring={feiringer[0]} flere={feiringer.length - 1} onLukk={lukkFeiring} />
+      )}
     </div>
   );
 }

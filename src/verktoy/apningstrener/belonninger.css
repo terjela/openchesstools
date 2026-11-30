@@ -1,0 +1,465 @@
+/* Belønninger: rekke-figur, kombo, trofeer og feiring. Alt her er pynt som kan skrus av. */
+
+:root {
+  --bronse: #b9773f;
+  --bronse-lys: #e3b083;
+  --solv: #8d99a6;
+  --solv-lys: #d5dde4;
+  --gull: #d9a514;
+  --gull-lys: #f7dc7a;
+  --flamme-ytre: #f08a24;
+  --flamme-indre: #ffd447;
+}
+
+/* ---------------------------------------------------------------- rekke-figuren */
+
+.rekkefigur {
+  flex: none;
+  overflow: visible;
+  --figur: var(--felt-mork);
+  --figur-kant: var(--tekst);
+}
+.rekkefigur .brikke-kropp {
+  fill: var(--figur);
+  stroke: var(--figur-kant);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.rekkefigur .brikke-oye {
+  fill: #fff;
+  stroke: var(--figur-kant);
+  stroke-width: 1;
+}
+.rekkefigur .brikke-pupill {
+  fill: #14201b;
+}
+.rekkefigur .brikke-strek {
+  fill: none;
+  stroke: var(--figur-kant);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+.rekke-trinn-1 {
+  --figur: #6fae8d;
+}
+.rekke-trinn-2 {
+  --figur: #4fb3bf;
+}
+.rekke-trinn-3 {
+  --figur: #8f7fe0;
+}
+.rekke-trinn-4 {
+  --figur: #f2a23a;
+}
+.rekke-trinn-5 {
+  --figur: #f5cf3d;
+}
+.rekkefigur.sover,
+.rekkefigur.last {
+  --figur: var(--linje);
+  --figur-kant: var(--linje-sterk);
+}
+.rekkefigur.last {
+  filter: none;
+}
+.rekkefigur.last .brikke-oye,
+.rekkefigur.last .brikke-pupill {
+  display: none;
+}
+
+.rekkefigur .brikke {
+  transform-origin: 32px 58px;
+  animation: figur-vugg 3.2s ease-in-out infinite;
+}
+.rekkefigur.sover .brikke,
+.rekkefigur.last .brikke {
+  animation: none;
+}
+.flamme.ytre {
+  fill: var(--flamme-ytre);
+}
+.flamme.indre {
+  fill: var(--flamme-indre);
+}
+.flammer {
+  transform-origin: 32px 60px;
+  transform: scale(0.72);
+  opacity: 0.85;
+  animation: flamme-blaff 1.1s ease-in-out infinite alternate;
+}
+.rekke-trinn-2 .flammer {
+  transform: scale(0.82);
+}
+.rekke-trinn-3 .flammer {
+  transform: scale(0.92);
+}
+.rekke-trinn-4 .flammer,
+.rekke-trinn-5 .flammer {
+  transform: scale(1);
+  opacity: 1;
+}
+.rekke-trinn-5 {
+  filter: drop-shadow(0 0 6px var(--gull-lys));
+}
+
+@keyframes figur-vugg {
+  0%,
+  100% {
+    transform: rotate(-3deg);
+  }
+  50% {
+    transform: rotate(3deg);
+  }
+}
+@keyframes flamme-blaff {
+  from {
+    scale: 1 1;
+  }
+  to {
+    scale: 0.94 1.07;
+  }
+}
+
+.rekkestripe {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.rekkestripe-tekst {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+.rekkestripe-dager {
+  font-family: var(--skrift-tittel);
+  font-weight: 600;
+}
+.rekkestripe.stor .rekkestripe-dager {
+  font-size: 1.35rem;
+}
+.rekkestripe .hake {
+  color: var(--aksent);
+  font-weight: 700;
+}
+.dagskrav {
+  display: flex;
+  gap: 4px;
+  margin-top: 4px;
+}
+.dagskrav span {
+  width: 18px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--linje);
+  transition: background 0.3s;
+}
+.dagskrav .fylt {
+  background: var(--aksent);
+}
+.fridager {
+  display: flex;
+  gap: 2px;
+}
+.skjold path {
+  fill: none;
+  stroke: var(--linje-sterk);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.skjold.fylt path {
+  fill: #4fb3bf;
+  stroke: var(--tekst);
+}
+
+/* ---------------------------------------------------------------- kombo */
+
+.kombo {
+  display: inline-block;
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+  background: var(--aksent-svak);
+  color: var(--aksent-svak-tekst);
+  font-family: var(--skrift-tittel);
+  font-weight: 700;
+  white-space: nowrap;
+  animation: kombo-sprett 0.35s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+.kombo.lunken {
+  background: var(--gull-lys);
+  color: #4a3600;
+}
+.kombo.varm {
+  background: var(--flamme-ytre);
+  color: #2b1400;
+}
+.kombo.het {
+  background: linear-gradient(90deg, #e4572e, #f2a23a, #f5cf3d);
+  color: #2b1400;
+  box-shadow: 0 0 10px var(--flamme-ytre);
+}
+@keyframes kombo-sprett {
+  from {
+    transform: scale(0.6);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+/* Brettet blinker kort når et svar blir godkjent. */
+.okt-brett {
+  position: relative;
+}
+.brett-blink {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  border-radius: 6px;
+  animation: brett-blink 0.6s ease-out;
+}
+@keyframes brett-blink {
+  from {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--aksent) 70%, transparent);
+  }
+  to {
+    box-shadow: 0 0 0 14px transparent;
+  }
+}
+
+.belonningsrad {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding-bottom: 0.6rem;
+  margin-bottom: 0.6rem;
+  border-bottom: 1px solid var(--linje);
+}
+.belonningsrad .rekkestripe {
+  flex: 1;
+  min-width: 0;
+}
+.feilfri {
+  font-family: var(--skrift-tittel);
+  font-weight: 700;
+  color: var(--aksent);
+  animation: kombo-sprett 0.4s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+.okt-status {
+  position: relative;
+}
+
+/* ---------------------------------------------------------------- trofeene */
+
+.trofemerke {
+  flex: none;
+  overflow: visible;
+  --metall: var(--bronse);
+  --metall-lys: var(--bronse-lys);
+}
+.trofemerke.grad-solv {
+  --metall: var(--solv);
+  --metall-lys: var(--solv-lys);
+}
+.trofemerke.grad-gull,
+.trofemerke.grad-krone {
+  --metall: var(--gull);
+  --metall-lys: var(--gull-lys);
+}
+.merke-band {
+  fill: var(--aksent);
+}
+.merke-ring {
+  fill: var(--metall);
+  stroke: #14201b;
+  stroke-width: 1.5;
+}
+.merke-flate {
+  fill: var(--metall-lys);
+  stroke: #14201b;
+  stroke-width: 1;
+}
+.merke-ikon {
+  fill: #14201b;
+}
+.merke-ikon .ikon-strek {
+  fill: none;
+  stroke: #14201b;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.merke-tekst,
+.merke-tall {
+  fill: #14201b;
+  font-family: var(--skrift-tittel);
+  font-weight: 700;
+}
+.merke-tekst {
+  font-size: 19px;
+}
+.merke-tall {
+  font-size: 11px;
+}
+.merke-krone {
+  fill: var(--gull-lys);
+  stroke: #14201b;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.trofemerke.last {
+  filter: grayscale(1);
+  opacity: 0.35;
+}
+
+
+/* ---------------------------------------------------------------- feiring */
+
+.feiring {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  /* Brettet bak kan fortsatt brukes; bare kortet tar imot klikk. */
+  pointer-events: none;
+}
+.feiring-kort {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  width: min(22rem, 100%);
+  padding: 1.5rem 1.5rem 1.25rem;
+  border-radius: 18px;
+  border: 2px solid var(--markering);
+  background: var(--flate);
+  box-shadow: 0 18px 50px rgb(0 0 0 / 0.35);
+  text-align: center;
+  animation: feiring-inn 0.45s cubic-bezier(0.2, 1.5, 0.4, 1);
+}
+.feiring-tittel {
+  font-family: var(--skrift-tittel);
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+.feiring-bilde {
+  margin: 0.5rem 0;
+  animation: feiring-hopp 0.9s 0.3s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+.feiring-foto {
+  display: block;
+  border-radius: 50%;
+  border: 6px solid var(--gull);
+  box-shadow: 0 0 0 2px #14201b;
+}
+.feiring-navn {
+  font-family: var(--skrift-tittel);
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+.feiring-kort .knapp {
+  margin-top: 0.75rem;
+}
+.feiring-flere {
+  margin-left: 0.4em;
+  font-weight: 400;
+}
+@keyframes feiring-inn {
+  from {
+    opacity: 0;
+    transform: scale(0.7) translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes feiring-hopp {
+  from {
+    transform: scale(0.4) rotate(-14deg);
+  }
+  to {
+    transform: none;
+  }
+}
+
+.konfetti {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.konfetti span {
+  position: absolute;
+  top: -16px;
+  width: 8px;
+  height: 14px;
+  border-radius: 2px;
+  opacity: 0;
+  animation: konfetti-fall linear forwards;
+}
+.konfetti span.bred {
+  width: 12px;
+  height: 8px;
+}
+@keyframes konfetti-fall {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0);
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--drift), 105vh) rotate(var(--snurr));
+  }
+}
+/* Konfetti over statuskortet når en linje er feilfri. */
+.okt-status > .konfetti span {
+  animation-name: konfetti-fall-kort;
+}
+@keyframes konfetti-fall-kort {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0);
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--drift) / 3), 260px) rotate(var(--snurr));
+  }
+}
+
+/* Den som har bedt om mindre bevegelse, får det samme uten animasjonene. */
+@media (prefers-reduced-motion: reduce) {
+  .rekkefigur .brikke,
+  .flammer,
+  .kombo,
+  .feilfri,
+  .brett-blink,
+  .feiring-kort,
+  .feiring-bilde {
+    animation: none;
+  }
+  .konfetti {
+    display: none;
+  }
+}
+
+.rekkekort {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+.rekkekort .rekkestripe {
+  flex: 1;
+  min-width: 15rem;
+}

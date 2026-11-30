@@ -141,5 +141,25 @@ Andelen av de dekkede **Stillingene** brukeren svarer **Godkjent** på når de k
 _Avoid_: Score, ferdighet
 
 **Rekke**:
-Antall dager på rad brukeren har trent.
+Antall dager på rad brukeren har trent. En dag teller når brukeren har svart nok til at det er en liten treningsinnsats, ikke bare ett trekk. Et hull i rekken dekkes av en **Fridag** om brukeren har en. Den lengste rekken brukeren har hatt, består som rekord selv om rekken ryker.
 _Avoid_: Streak
+
+**Fridag**:
+En dag uten trening som ikke bryter **Rekken**. Fridager tjenes opp ved å holde rekken gående, kan bare spares i et lite antall, og brukes av seg selv når en dag mangler.
+_Avoid_: Frys, streak freeze
+
+**Kombo**:
+Antall **Godkjente** svar på rad uten **Hint** i en **Økt**. Komboen fortsetter fra **Linje** til linje, begynner på nytt ved **Feil**, hint eller **Vist svar**, og er borte når økten forlates.
+_Avoid_: Streak, rekke
+
+**Belønninger**:
+Alt som er der for at det skal være gøy å trene, og som ikke endrer hva som trenes eller hvordan svar vurderes: figuren som viser **Rekken**, **Fridager**, **Trofeer**, **Kombo** og feiringer. Hver **Profil** kan skru belønningene av. Da vises de ikke, men ingenting går tapt: rekken telles og trofeer vinnes som før.
+_Avoid_: Gamification, spillifisering
+
+**Trofé**:
+En varig utmerkelse brukeren vinner ved å klare noe bestemt. Et trofé som er vunnet, mistes aldri, heller ikke om **Dekning** eller **Mestring** senere faller under det som krevdes.
+_Avoid_: Merke, badge, premie
+
+**Funn**:
+Et **Trofé** for å ha oppdaget en åpning eller variant med et navn det er verdt å samle på. Det vinnes første gang brukeren får et svar **Godkjent** i en **Stilling** som har det **Åpningsnavnet**, eller med et trekk som fører til det, uansett hvilken **Åpning** som trenes. Navnet trenger ikke være en åpning man kan trene i.
+_Avoid_: Samlekort, oppdagelse
