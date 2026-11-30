@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { type Farge, type Svar, type Utfall, DAGSKRAV } from './logikk';
-import { bildeFor, funnI } from './trofeer';
+import { BILDEKRAV, bildeFor, bildesvar, bildetittel, fraBilder, funnI } from './trofeer';
 import { apningstrofe, bildenavn, figur, fraMilepaeler, fraSvar, gradFor, nesteFigur, nye, stiger } from './trofeer';
 
 const dag = (n: number) => new Date(2026, 9, n, 12).getTime();
@@ -92,6 +92,31 @@ it('lar London-systemet og dronninggambiten dele bilde på tvers av familier', (
   expect(bildeFor("Queen's Pawn Game: Accelerated London System")).toBe('london-system');
   expect(bildeFor("Queen's Gambit Declined: Marshall Defense")).toBe('queen-s-gambit');
   expect(bildeFor('Sicilian Defense: Najdorf Variation')).toBe('sicilian-defense');
+});
+
+describe('åpningsbilder', () => {
+  const navn = (id: string) =>
+    ({ a: 'Italian Game', b: 'Italian Game: Evans Gambit', l: "Queen's Pawn Game: London System", p: 'Pirc Defense' })[id];
+  const mange = (apning: string, antall: number, farge: Farge = 'hvit', utfall: Utfall = 'riktig') =>
+    Array.from({ length: antall }, () => svar(apning, farge, dag(1), utfall));
+
+  it('teller godkjente svar på tvers av farge og av åpningene som deler bildet', () => {
+    const alle = [...mange('a', 6), ...mange('b', 5, 'sort'), ...mange('a', 3, 'hvit', 'feil'), ...mange('ukjent', 9)];
+    expect([...bildesvar(alle, navn)]).toEqual([['italian-game', 11]]);
+  });
+
+  it('gir bildet når kravet er nådd, og bare for bilder som finnes', () => {
+    const finnes = new Set(['italian-game', 'london-system']);
+    const alle = [...mange('a', BILDEKRAV - 1), ...mange('l', BILDEKRAV), ...mange('p', BILDEKRAV)];
+    expect(fraBilder(alle, navn, finnes)).toEqual(['bilde:london-system']);
+    expect(fraBilder([...alle, ...mange('b', 1)], navn, finnes).sort()).toEqual(['bilde:italian-game', 'bilde:london-system']);
+  });
+
+  it('gir bildet navn etter det åpningene har felles', () => {
+    expect(bildetittel('Indian Defense: Accelerated London System')).toBe('London System');
+    expect(bildetittel("Queen's Gambit Accepted")).toBe("Queen's Gambit");
+    expect(bildetittel('Sicilian Defense: Najdorf Variation')).toBe('Sicilian Defense');
+  });
 });
 
 it('lager bildenavn av åpningsfamilien', () => {

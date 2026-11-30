@@ -162,6 +162,41 @@ export function bildeFor(apningsnavn: string): string {
   return bildenavn(apningsnavn);
 }
 
+/** Navnet som står ved bildet: åpningsfamilien, eller navnet åpningene som deler bildet har felles. */
+export function bildetittel(apningsnavn: string): string {
+  if (/London System/.test(apningsnavn)) return 'London System';
+  if (/^Queen's Gambit/.test(apningsnavn)) return "Queen's Gambit";
+  return navneledd(apningsnavn)[0];
+}
+
+/** Så mange godkjente svar i åpningene som deler et bilde, gir åpningsbildet. */
+export const BILDEKRAV = 15;
+export const bildetrofe = (bilde: string) => `bilde:${bilde}`;
+/** Bildet en trofé-id gjelder, eller null for andre trofeer. */
+export const bildeI = (id: string) => (id.startsWith('bilde:') ? id.slice('bilde:'.length) : null);
+
+/**
+ * Godkjente svar per bilde, på tvers av farge og av åpningene som deler bildet. `navn` slår opp
+ * åpningens navn; svar i åpninger som ikke finnes lenger, telles ikke.
+ */
+export function bildesvar(svar: Svar[], navn: (apning: string) => string | undefined): Map<string, number> {
+  const antall = new Map<string, number>();
+  for (const s of svar) {
+    const n = erGodkjent(s.utfall) && !s.byttet ? navn(s.apning) : undefined;
+    if (n) antall.set(bildeFor(n), (antall.get(bildeFor(n)) ?? 0) + 1);
+  }
+  return antall;
+}
+
+/** Åpningsbildene svarene gir (se «Åpningsbilde» i GLOSSARY.md), blant bildene som finnes. */
+export function fraBilder(
+  svar: Svar[],
+  navn: (apning: string) => string | undefined,
+  finnes: ReadonlySet<string>,
+): string[] {
+  return [...bildesvar(svar, navn)].filter(([bilde, n]) => n >= BILDEKRAV && finnes.has(bilde)).map(([bilde]) => bildetrofe(bilde));
+}
+
 /** Adressen til bildet av en åpningsfamilie: navnet med små bokstaver og bindestreker. */
 export const bildenavn = (apningsnavn: string) =>
   navneledd(apningsnavn)[0]

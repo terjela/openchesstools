@@ -163,6 +163,10 @@ _Avoid_: Gamification, spillifisering
 En varig utmerkelse brukeren vinner ved å klare noe bestemt. Et trofé som er vunnet, mistes aldri, heller ikke om **Dekning** eller **Mestring** senere faller under det som krevdes.
 _Avoid_: Merke, badge, premie
 
+**Åpningsbilde**:
+Et **Trofé** som viser en figur for en **Åpningsfamilie**. Det vinnes når brukeren har fått nok svar **Godkjent** i familien, uansett farge og hvilken **Åpning** i den, så det kommer tidlig. Bare de mest spilte familiene har et åpningsbilde. Stigen i hver åpning bruker det samme bildet.
+_Avoid_: Maskot, figur
+
 **Funn**:
 Et **Trofé** for å ha oppdaget en åpning eller variant med et navn det er verdt å samle på. Det vinnes første gang brukeren får et svar **Godkjent** i en **Stilling** som har det **Åpningsnavnet**, eller med et trekk som fører til det, uansett hvilken **Åpning** som trenes. Navnet trenger ikke være en åpning man kan trene i.
 _Avoid_: Samlekort, oppdagelse

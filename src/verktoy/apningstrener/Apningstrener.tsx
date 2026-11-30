@@ -59,9 +59,9 @@ import { mottrekkEtterBehov } from './logikk';
 import type { Role } from 'chessops/types';
 import { analyser, vurderStilling } from './motor';
 import { hentStillingslager } from './stillingslager';
-import { type Feiring, Feiringskort, Kombo, Konfetti, Rekkestripe } from './Belonninger';
+import { type Feiring, Feiringskort, Kombo, Konfetti, Rekkestripe, hentBilder } from './Belonninger';
 import { spillLyd } from './lyd';
-import { type Trofe, FEILFRI_LINJE, FORSTE_LINJE, KOMBOMAL, MIN_FEILFRI, funnI, figur, fraMilepaeler, fraSvar, kombotrofe, nye } from './trofeer';
+import { type Trofe, FEILFRI_LINJE, FORSTE_LINJE, KOMBOMAL, MIN_FEILFRI, fraBilder, funnI, figur, fraMilepaeler, fraSvar, kombotrofe, nye } from './trofeer';
 import './apningstrener.css';
 
 const Trofehylle = lazy(() => import('./Trofehylle'));
@@ -877,6 +877,12 @@ function Okt({ profil }: { profil: string }) {
   /** Trofeene profilen har vunnet. Null til de er hentet; før det deles ingenting ut. */
   const [trofeer, setTrofeer] = useState<Trofe[] | null>(null);
   const harTrofe = useRef(new Set<string>());
+  /** Navnene på alle åpningene, og bildene som finnes: åpningsbildene telles på tvers av åpninger. */
+  const [navnene, setNavnene] = useState<ReadonlyMap<string, string> | null>(null);
+  const [bildene, setBildene] = useState<ReadonlySet<string> | null>(null);
+  useEffect(() => {
+    hentBilder().then(setBildene);
+  }, []);
   /** Godkjente svar på rad uten hint i denne økta (se «Kombo» i GLOSSARY.md). */
   const [kombo, setKombo] = useState(0);
   /** Store feiringer som venter på å bli vist, den første er den som vises. */
@@ -905,6 +911,7 @@ function Okt({ profil }: { profil: string }) {
     setApning(null);
     Promise.all([hentOversikt(), hentLager()])
       .then(([oversikt, lager]) => {
+        setNavnene(new Map(oversikt.apninger.map((a) => [a.id, a.navn])));
         const info = oversikt.apninger.find((a) => a.id === id);
         setApning(info ? lagApning(info, lager) : 'mangler');
       })
@@ -1040,6 +1047,12 @@ function Okt({ profil }: { profil: string }) {
     delUt(fraSvar(svar, Date.now()), forsteFraSvar.current);
     forsteFraSvar.current = false;
   }, [lastet, svar, delUt]);
+  const forsteBilder = useRef(true);
+  useEffect(() => {
+    if (!lastet || !svar || !navnene || !bildene) return;
+    delUt(fraBilder(svar, (apning) => navnene.get(apning), bildene), forsteBilder.current);
+    forsteBilder.current = false;
+  }, [lastet, svar, navnene, bildene, delUt]);
   const forstePaeler = useRef(true);
   useEffect(() => {
     // Fra en egen utgangsstilling regnes milepælene derfra, og de gir ikke trofeer i åpningen.

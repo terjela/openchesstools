@@ -280,6 +280,11 @@ export const tekst = {
       tilbake: 'Til åpningene',
       nyttTrofe: 'Nytt trofé!',
       nyttFunn: 'Nytt funn!',
+      nyttBilde: 'Nytt åpningsbilde!',
+      bildeKrav: (n: number) => `Få ${n} svar godkjent i åpningen`,
+      hylleBilder: 'Åpningsbilder',
+      hylleBilderHjelp: (n: number) =>
+        `Hver av de mest spilte åpningene har sin egen figur. Du vinner den når du har fått ${n} svar godkjent i åpningen, med hvit eller sort.`,
       funnet: 'Du fant den!',
       funnKrav: 'Spill deg inn i den og svar riktig',
       hylleFunn: 'Funn',

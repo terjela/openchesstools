@@ -14,7 +14,10 @@ import {
   SVARMAL,
   GRADER,
   apningstrofe,
+  BILDEKRAV,
   bildeFor,
+  bildeI,
+  bildetittel,
   figur,
   funnFor,
   gradFor,
@@ -215,7 +218,7 @@ export function Kombo({ antall }: { antall: number }) {
 // Bildene av åpningsfamiliene er ferdiglaget (ADR 0001). Listen sier hvilke som finnes; uten den
 // vises alle trofeene med tegnet merke.
 let bildene: Promise<ReadonlySet<string>> | null = null;
-const hentBilder = () =>
+export const hentBilder = () =>
   (bildene ??= fetch(`${DATA}/trofeer/bilder.json`)
     .then((r) => (r.ok ? (r.json() as Promise<string[]>) : []))
     .then(
@@ -235,7 +238,9 @@ function useBilder(): ReadonlySet<string> {
 function useTrofebilde(id: string, apningsnavn?: string): string | null {
   const bilder = useBilder();
   const funn = funnFor(id);
-  const onsket = funn ? `funn-${funn.id}` : apningstrofe(id) && apningsnavn ? bildeFor(apningsnavn) : null;
+  const onsket = funn
+    ? `funn-${funn.id}`
+    : (bildeI(id) ?? (apningstrofe(id) && apningsnavn ? bildeFor(apningsnavn) : null));
   return onsket && bilder.has(onsket) ? `${DATA}/trofeer/${onsket}.webp` : null;
 }
 
@@ -354,6 +359,8 @@ export function trofetekst(id: string, apningsnavn?: string): { navn: string; kr
   const a = apningstrofe(id);
   const funn = funnFor(id);
   if (funn) return { navn: funn.navn, krav: t.funnKrav };
+  const bilde = bildeI(id);
+  if (bilde) return { navn: apningsnavn ? bildetittel(apningsnavn) : bilde, krav: t.bildeKrav(BILDEKRAV) };
   if (!a) return t.felles(id);
   const farge = tekst.apningstrener[a.farge];
   return { navn: `${apningsnavn ?? a.apning} · ${farge}`, krav: `${t.grader[gradFor(a.steg)]}: ${t.steg(a.steg)}` };
@@ -427,7 +434,9 @@ export function Feiringskort({ feiring, flere, onLukk }: { feiring: Feiring; fle
         : t.rekkenVokser
       : funnFor(feiring.id)
         ? t.nyttFunn
-        : t.nyttTrofe;
+        : bildeI(feiring.id)
+          ? t.nyttBilde
+          : t.nyttTrofe;
   return (
     <div className="feiring" role="dialog" aria-label={tittel}>
       <Konfetti />

@@ -30,6 +30,18 @@ Løper er upålitelig: modellen lager en konge med kors. Bruk en av de andre.
 | `ruy-lopez` | orange konge | wearing a big flowing red cape and holding a huge red rose |
 | `queen-s-gambit` | pink dronning | with a mischievous smile, tossing a small chess pawn high in the air |
 | `london-system` | red bonde | wearing a very tall black furry royal guard hat and holding a big red double-decker toy bus |
+| `king-s-pawn-game` | blue bonde | wearing a big golden king's crown that is too large for it and holding a golden scepter |
+| `queen-s-pawn-game` | purple bonde | wearing a sparkly silver tiara and a big pearl necklace, holding a magic wand with a star |
+| `king-s-knight-opening` | teal springer | wearing a golden crown and a royal red cape, blowing a big golden trumpet |
+| `indian-defense` | orange konge | standing on the back of a small friendly grey elephant that wears a colorful decorated blanket |
+| `zukertort-opening` | light blue springer | wearing a red racing helmet and waving a big black and white checkered start flag (springeren er først ut) |
+| `pirc-defense` | green bonde | peeking out from the doorway of a cozy little red brick house with a chimney (sort bygger et lite hus rundt kongen) |
+| `bishop-s-opening` | purple bonde | wearing a very tall pointed white and gold bishop hat and holding a long golden curled staff |
+| `vienna-game` | orange tårn | playing a big brown violin with a bow, colorful musical notes floating around |
+| `petrov-s-defense` | red springer | wearing a big furry winter hat with ear flaps and holding a colorful painted wooden nesting doll (heter også russisk forsvar) |
+| `philidor-defense` | teal bonde | wearing a big white curly powdered wig and conducting with a conductor's baton, colorful musical notes floating around (Philidor var komponist) |
+| `four-knights-game` | yellow springer, frø 7 | juggling four big U-shaped lucky iron horseshoes high in the air |
+| `center-game` | red bonde | hugging one big flat round dartboard with white and blue rings and a yellow bullseye, one dart stuck in the bullseye |
 
 ## Funn
 
@@ -56,4 +68,6 @@ Løper er upålitelig: modellen lager en konge med kors. Bruk en av de andre.
 - Kart, skilt, bøker og aviser gir tekst i bildet. Velg rekvisitter uten skrift.
 - Modellen dobler gjerne rekvisitten (to pizzaer, to busser). Skriv «one … in one hand» når det
   betyr noe.
+- «Standing next to» en stor rekvisitt gir gjerne to figurer. La brikken holde eller klemme den.
+- Musikknoter går bra; de blir ikke lest som tekst.
 - Kremfarget brikke forsvinner mot bakgrunnen. Gi brikken alltid en tydelig farge.

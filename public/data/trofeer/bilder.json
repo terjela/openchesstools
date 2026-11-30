@@ -1,6 +1,9 @@
 [
+  "bishop-s-opening",
   "caro-kann-defense",
+  "center-game",
   "english-opening",
+  "four-knights-game",
   "french-defense",
   "funn-bird",
   "funn-danish",
@@ -14,11 +17,20 @@
   "funn-rat",
   "funn-snake",
   "funn-wayward-queen",
+  "indian-defense",
   "italian-game",
+  "king-s-knight-opening",
+  "king-s-pawn-game",
   "london-system",
+  "petrov-s-defense",
+  "philidor-defense",
+  "pirc-defense",
   "queen-s-gambit",
+  "queen-s-pawn-game",
   "ruy-lopez",
   "scandinavian-defense",
   "scotch-game",
-  "sicilian-defense"
+  "sicilian-defense",
+  "vienna-game",
+  "zukertort-opening"
 ]

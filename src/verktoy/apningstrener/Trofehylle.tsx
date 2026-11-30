@@ -17,8 +17,8 @@ import {
   rekkestatus,
   repetisjoner,
 } from './logikk';
-import { ALLE_FUNN, type Stige, type Trofe, FELLES, FIGURER, apningstrofe, fraMilepaeler, fraSvar, gradFor, nye, stiger } from './trofeer';
-import { Brikkefigur, Rekkestripe, Trofemerke, trofetekst } from './Belonninger';
+import { ALLE_FUNN, BILDEKRAV, bildeFor, bildesvar, bildetittel, bildetrofe, fraBilder, type Stige, type Trofe, FELLES, FIGURER, apningstrofe, fraMilepaeler, fraSvar, gradFor, nye, stiger } from './trofeer';
+import { Brikkefigur, Rekkestripe, Trofemerke, hentBilder, trofetekst } from './Belonninger';
 import { hentStillingslager } from './stillingslager';
 import './trofehylle.css';
 
@@ -73,6 +73,7 @@ export default function Trofehylle({ profil }: { profil: string }) {
   const [svar, setSvar] = useState<Svar[] | null>(null);
   const [trofeer, setTrofeer] = useState<Trofe[]>([]);
   const [apninger, setApninger] = useState<Apningsinfo[]>([]);
+  const [bildene, setBildene] = useState<ReadonlySet<string>>(new Set());
 
   useEffect(() => {
     let avbrutt = false;
@@ -80,6 +81,7 @@ export default function Trofehylle({ profil }: { profil: string }) {
       (a) => !avbrutt && setApninger(a),
       () => undefined,
     );
+    hentBilder().then((b) => !avbrutt && setBildene(b));
 
     (async () => {
       let alle: Svar[] = [];
@@ -109,6 +111,15 @@ export default function Trofehylle({ profil }: { profil: string }) {
         // Kan ikke trofeene lagres, vises de som var der.
       }
       if (!alle.length) return;
+
+      // Åpningsbildene trenger bare navnene på åpningene og listen over bilder.
+      try {
+        const [info, bilder] = await Promise.all([hentApninger(), hentBilder()]);
+        const navnFor = new Map(info.map((a) => [a.id, a.navn]));
+        await del(fraBilder(alle, (id) => navnFor.get(id), bilder));
+      } catch {
+        // Som over.
+      }
 
       // Stigene i åpningene krever stillingslageret (16 MB), så de deles ut i bakgrunnen.
       let info: Apningsinfo[];
@@ -152,6 +163,21 @@ export default function Trofehylle({ profil }: { profil: string }) {
   const stigene = useMemo(() => stiger(trofeer), [trofeer]);
   const navn = useMemo(() => new Map(apninger.map((a) => [a.id, a.navn])), [apninger]);
   const antallFelles = FELLES.filter((id) => vunne.has(id)).length;
+  // Åpningsbildene som finnes, de mest spilte først, med hvor langt brukeren har kommet mot hvert.
+  const apningsbilder = useMemo(() => {
+    const per = new Map<string, { bilde: string; tittel: string; partier: number }>();
+    for (const a of apninger) {
+      const bilde = bildeFor(a.navn);
+      if (!bildene.has(bilde)) continue;
+      const b = per.get(bilde) ?? { bilde, tittel: bildetittel(a.navn), partier: 0 };
+      b.partier += a.partier;
+      per.set(bilde, b);
+    }
+    const antall = bildesvar(svar ?? [], (id) => navn.get(id));
+    return [...per.values()]
+      .sort((a, b) => b.partier - a.partier)
+      .map((b) => ({ ...b, svar: antall.get(b.bilde) ?? 0, tid: vunne.get(bildetrofe(b.bilde)) }));
+  }, [apninger, bildene, svar, navn, vunne]);
 
   return (
     <div className="velg trofehylle belonning">
@@ -193,6 +219,34 @@ export default function Trofehylle({ profil }: { profil: string }) {
               </ol>
             </div>
           </section>
+
+          {apningsbilder.length > 0 && (
+            <section aria-labelledby="hylle-bilder">
+              <h2 id="hylle-bilder" className="seksjonstittel">
+                {t.hylleBilder}{' '}
+                <span className="hylle-telt">
+                  {t.telt(apningsbilder.filter((b) => b.tid !== undefined).length, apningsbilder.length)}
+                </span>
+              </h2>
+              <p className="dempet hylle-hjelp">{t.hylleBilderHjelp(BILDEKRAV)}</p>
+              <ul className="trofenett">
+                {apningsbilder.map((b) => (
+                  <li key={b.bilde} className={`trofe${b.tid === undefined ? ' last' : ''}`}>
+                    <Trofemerke id={bildetrofe(b.bilde)} storrelse={96} last={b.tid === undefined} />
+                    <span className="trofe-navn">{b.tittel}</span>
+                    {b.tid === undefined ? (
+                      <span className="dempet">
+                        <span className="kun-skjermleser">{t.ikkeVunnet}. </span>
+                        {t.telt(Math.min(b.svar, BILDEKRAV), BILDEKRAV)}
+                      </span>
+                    ) : (
+                      <span className="dempet">{t.vunnet(b.tid)}</span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
           <section aria-labelledby="hylle-felles">
             <h2 id="hylle-felles" className="seksjonstittel">

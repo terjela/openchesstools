@@ -7,7 +7,9 @@ description: Legg til, endre eller fjern et Funn i åpningstreneren, eller lag e
 
 Et **Funn** er et trofé for å ha oppdaget en åpning med et navn det er verdt å samle på (se «Funn»
 i `GLOSSARY.md`). Det består av tre ting som må stemme med hverandre: en oppføring i `FUNN`, et
-bilde, og en test. Åpningene på stigen kan også ha bilde; da er det bare bildet som lages.
+bilde, og en test. Et **Åpningsbilde** er et trofé med figuren til en åpningsfamilie, vunnet ved 15 godkjente svar i
+familien; stigen i hver åpning bruker samme bilde. For et åpningsbilde er det bare bildet som lages:
+trofeet finnes av seg selv for alle familier som har et bilde.
 
 Filene:
 
@@ -137,8 +139,15 @@ Før til slutt motivet inn i [motiver.md](motiver.md), med frø og hvorfor motiv
 Alle åpninger i en åpningsfamilie deler bilde. Bildenavnet er det `bildeFor(åpningsnavn)` gir:
 familienavnet med små bokstaver og bindestreker (`caro-kann-defense`, `queen-s-gambit`).
 
-- Lag bildet etter steg 3–6 med det bildenavnet. Ingen kodeendring trengs for en vanlig familie.
+- Lag bildet etter steg 3–6 med det bildenavnet. Ingen kodeendring trengs for en vanlig familie:
+  når bildet står i `bilder.json`, dukker åpningsbildet opp på hylla, og trofeet `bilde:<bildenavn>`
+  kan vinnes. Bildenavnet må derfor aldri endres etter at bildet er tatt i bruk.
+- Fjernes et bilde fra `public/data/trofeer/`, forsvinner åpningsbildet fra hylla, og de som har
+  vunnet det, ser det ikke lenger. Bytt heller ut bildet enn å fjerne det.
 - Skal åpninger fra flere familier dele bilde (som London-systemet), legg en regel i `bildeFor()` og
   en linje i testen for den.
-- Samlenavn som «King's Pawn Game» og «Queen's Pawn Game» har ingen egen karakter. Ikke lag bilde
-  til dem uten at brukeren ber om det.
+- Skal åpninger fra flere familier dele bilde, legg også navnet de har felles i `bildetittel()`.
+- Samlenavn som «King's Pawn Game» har ingen egen karakter. Gi dem et enkelt motiv som forklarer
+  navnet (en bonde med kongekrone), ikke noe søkt.
+- Prøv i nettleseren: bildet står grått under «Åpningsbilder» på `/apningstrener/trofeer` med
+  «0 av 15», og «Nytt åpningsbilde!» spretter opp ved det femtende godkjente svaret i familien.
