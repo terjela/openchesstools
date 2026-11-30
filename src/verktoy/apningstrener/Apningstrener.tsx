@@ -33,7 +33,6 @@ import {
   navnI,
   navneledd,
   navnetre,
-  norskSan,
   nyttNavn,
   milepaeler,
   rekkestatus,
@@ -112,7 +111,7 @@ const hentNavn = () =>
 function Navn({ eco, navn }: { eco: string; navn: string }) {
   return (
     <>
-      <span className="eco">{eco}</span> {navn}
+      <span className="eco">{eco}</span> {t.apningsnavn(navn)}
     </>
   );
 }
@@ -257,7 +256,7 @@ function Velg({ profil }: { profil: string }) {
   const ord = sok.toLowerCase().trim();
   // Med en oppsatt stilling vises bare åpningene som går gjennom den.
   const utvalg = harOppsatt && register ? register.gjennom(epd(spill(oppsatt))) : oversikt.apninger;
-  const treff = utvalg.filter((a) => !ord || `${a.navn} ${a.eco}`.toLowerCase().includes(ord));
+  const treff = utvalg.filter((a) => !ord || `${a.navn} ${t.apningsnavn(a.navn)} ${a.eco}`.toLowerCase().includes(ord));
   const tre = navnetre(treff);
   // Ved søk, og når det er få åpninger igjen, vises hele treet; ellers bare familiene til de åpnes.
   const alleApne = Boolean(ord) || treff.length <= 12;
@@ -293,14 +292,14 @@ function Velg({ profil }: { profil: string }) {
               const annen = farge === 'hvit' ? 'sort' : 'hvit';
               return (
                 <li key={a.id} className="kort anbefalt">
-                  <h3>{a.navn}</h3>
-                  <p className="notasjon">{a.start.map(norskSan).join(' ')}</p>
+                  <h3>{t.apningsnavn(a.navn)}</h3>
+                  <p className="notasjon">{a.start.map(t.san).join(' ')}</p>
                   <p className="dempet">{t.partier(a.partier)}</p>
                   <div className="anbefalt-handling">
                     <Link
                       to={`${a.id}/${farge}`}
                       className="knapp liten"
-                      aria-label={`${t.trenSom(a.navn)} ${t[farge].toLowerCase()}`}
+                      aria-label={`${t.trenSom(t.apningsnavn(a.navn))} ${t[farge].toLowerCase()}`}
                     >
                       <span className={`fargeprikk ${farge}`} aria-hidden="true" />
                       {t.trenSomFarge(t[farge])}
@@ -308,7 +307,7 @@ function Velg({ profil }: { profil: string }) {
                     <Link
                       to={`${a.id}/${annen}`}
                       className="anbefalt-annen"
-                      aria-label={`${t.trenSom(a.navn)} ${t[annen].toLowerCase()}`}
+                      aria-label={`${t.trenSom(t.apningsnavn(a.navn))} ${t[annen].toLowerCase()}`}
                     >
                       <span className={`fargeprikk ${annen}`} aria-hidden="true" />
                       {t.ellerSom(t[annen])}
@@ -327,19 +326,19 @@ function Velg({ profil }: { profil: string }) {
           <div className="kortnett">
             {pagaende.map((g) => (
               <section key={g.familie} className="kort pagaende">
-                <h3>{g.familie}</h3>
+                <h3>{t.apningsnavn(g.familie)}</h3>
                 <ul className="pagaende-rader">
                   {g.rader.map((r) => {
                     // Når åpningen er familiens egen, står navnet alt i overskriften.
                     const variant = nyttNavn(r.navn, g.familie);
-                    const navnet = variant ?? g.familie;
+                    const navnet = t.apningsnavn(variant ?? g.familie);
                     const nokkel = `${r.apning}/${r.farge}`;
                     const menyApen = meny === nokkel;
                     return (
                       <li key={nokkel} style={{ '--ledd': navneledd(r.navn).length - 1 } as CSSProperties}>
                         <div className="pagaende-rad">
                           <div className="pagaende-tekst">
-                            <span className="pagaende-navn">{variant ? `${variant} · ${t[r.farge]}` : t[r.farge]}</span>
+                            <span className="pagaende-navn">{variant ? `${t.apningsnavn(variant)} · ${t[r.farge]}` : t[r.farge]}</span>
                             <span className="dempet">{repetisjonstekst(r.status)}</span>
                           </div>
                           <Link
@@ -381,7 +380,7 @@ function Velg({ profil }: { profil: string }) {
                                   setSletter({ familie: g.familie, rader: g.rader, alle: true });
                                 }}
                               >
-                                {t.slettHeleFamilien(g.familie)}
+                                {t.slettHeleFamilien(t.apningsnavn(g.familie))}
                               </button>
                             )}
                           </div>
@@ -394,8 +393,8 @@ function Velg({ profil }: { profil: string }) {
                   <div className="bekreft" role="alertdialog" aria-label={t.slettTittel}>
                     <p>
                       {sletter.alle
-                        ? t.slettAlle(g.familie)
-                        : t.slettEn(nyttNavn(sletter.rader[0].navn, g.familie) ?? g.familie, t[sletter.rader[0].farge])}
+                        ? t.slettAlle(t.apningsnavn(g.familie))
+                        : t.slettEn(t.apningsnavn(nyttNavn(sletter.rader[0].navn, g.familie) ?? g.familie), t[sletter.rader[0].farge])}
                     </p>
                     <div className="knapperad">
                       <button type="button" className="knapp fare liten" onClick={bekreftSlett}>
@@ -523,7 +522,7 @@ function Gren({
             type="button"
             className="gren-veksle"
             aria-expanded={erApen}
-            aria-label={erApen ? t.skjulUnder(node.navn) : t.visUnder(node.navn)}
+            aria-label={erApen ? t.skjulUnder(t.apningsnavn(node.navn)) : t.visUnder(t.apningsnavn(node.navn))}
             onClick={() => veksle(node.fullt)}
           >
             <span aria-hidden="true">›</span>
@@ -533,14 +532,14 @@ function Gren({
         )}
         <div className="gren-innhold">
           <span className="gren-navn">
-            <span className="apningsnavn">{node.navn}</span>
+            <span className="apningsnavn">{t.apningsnavn(node.navn)}</span>
             {harBarn && <span className="dempet"> · {t.apningerUnder(under)}</span>}
           </span>
           {node.apninger.map((a) => (
             <div key={a.id} className="gren-apning">
-              <span className="notasjon">{a.start.map(norskSan).join(' ')}</span>
+              <span className="notasjon">{a.start.map(t.san).join(' ')}</span>
               <span className="dempet">{t.partier(a.partier)}</span>
-              <span className="fargevalg" role="group" aria-label={t.trenSom(a.navn)}>
+              <span className="fargevalg" role="group" aria-label={t.trenSom(t.apningsnavn(a.navn))}>
                 <Link to={`${a.id}/hvit`} className="knapp liten farge-hvit">
                   {t.hvit}
                 </Link>
@@ -650,12 +649,12 @@ function Oppsett({
         ) : (
           <>
             <p className="oppsett-navn">
-              {navn ? <Navn {...navn} /> : plassering ? plassering.apning.navn : t.ingenApning}
+              {navn ? <Navn {...navn} /> : plassering ? t.apningsnavn(plassering.apning.navn) : t.ingenApning}
             </p>
             {/* Varianten har ofte for få partier til å være en åpning man kan trene i. Da sies det
                 hvilken åpning økten hører til. */}
             {plassering && navn && navn.navn !== plassering.apning.navn ? (
-              <p className="dempet">{t.trenesSom(plassering.apning.navn, plassering.fra.length)}</p>
+              <p className="dempet">{t.trenesSom(t.apningsnavn(plassering.apning.navn), plassering.fra.length)}</p>
             ) : (
               plassering &&
               plassering.fra.length > 0 && <p className="dempet">{t.etterApningen(plassering.fra.length)}</p>
@@ -671,7 +670,7 @@ function Oppsett({
                     onClick={() => settOpp(trekk.slice(0, i + 1))}
                     title={t.gaTilTrekk}
                   >
-                    {norskSan(san)}
+                    {t.san(san)}
                   </button>
                 </li>
               ))}
@@ -762,7 +761,7 @@ const erFeilfri = (logg: Linjesvar[]) =>
 type Hjelpvisning = { grad: Hjelp; trekk: string } | 'henter' | 'ingen';
 
 /** Trekket med nummer, slik det står i trekklisten: «4. De2» eller «4… Lc5». `i`: plassen i alle trekkene fra begynnelsen. */
-const nummerert = (i: number, san: string) => `${Math.floor(i / 2) + 1}${i % 2 === 0 ? '.' : '…'} ${norskSan(san)}`;
+const nummerert = (i: number, san: string) => `${Math.floor(i / 2) + 1}${i % 2 === 0 ? '.' : '…'} ${t.san(san)}`;
 
 /** Ikonet for et avvik fra den beste teorien: en sidelinje, en pil opp mot bedre teori, en advarsel. */
 function Avviksikon({ slag }: { slag: Avvik['slag'] }) {
@@ -927,7 +926,7 @@ function Okt({ profil }: { profil: string }) {
   }, []);
 
   const data = apning && apning !== 'mangler' ? apning : null;
-  useTittel(data?.navn, t.navn);
+  useTittel(data && t.apningsnavn(data.navn), t.navn);
   const utgang = useMemo(() => {
     const fra = fraParam.split(' ').filter(Boolean);
     if (!data || !fra.length) return [];
@@ -1179,14 +1178,14 @@ function Okt({ profil }: { profil: string }) {
     const tillegg = [
       ...(telte && brukt ? [brukt === 'hint' ? t.medHint : t.medSvar] : []),
       ...(telte && utfall && erGodkjent(utfall) && forrigeValg && forrigeValg !== san
-        ? [t.nyttValg(norskSan(forrigeValg), norskSan(san))]
+        ? [t.nyttValg(t.san(forrigeValg), t.san(san))]
         : []),
     ];
 
     const teorien = teori(stilling);
     const funnet = teorien?.find((a) => a.trekk.s === san);
     const iData = stilling?.m.find((m) => m.s === san);
-    const vist = norskSan(san);
+    const vist = t.san(san);
     const avviket = avvik(stilling, san, utfall, tap, motor);
     // Hvordan trekket scorer på nivåene. Dypt i teorien er det for få partier til å si noe.
     const partier = iData ? iData.r.reduce((a, b) => a + b, 0) : 0;
@@ -1258,7 +1257,7 @@ function Okt({ profil }: { profil: string }) {
     const e = epd(for_);
     const nr = Math.floor((data.start.length + melding.stiFor.length) / 2) + 1;
     setLinjelogg((l) => (l.some((s) => s.epd === e) ? l : [...l, { epd: e, nr }]));
-    setMelding({ ...melding, utfall: 'byttet', trekk: san, tekst: t.byttet(norskSan(san)), kanBytte: false, avvik: undefined });
+    setMelding({ ...melding, utfall: 'byttet', trekk: san, tekst: t.byttet(t.san(san)), kanBytte: false, avvik: undefined });
     const nyForklaring = data.tekst(epd(spill([san], for_))) ?? data.tekst(epd(for_));
     if (nyForklaring) setForklaring(nyForklaring);
     setSti([...melding.stiFor, san]);
@@ -1487,7 +1486,7 @@ function Okt({ profil }: { profil: string }) {
             {t.navn} · {t[farge]}
             {utgang.length > 0 && ` · ${t.egenUtgang}`}
           </p>
-          <h1 className="tittel">{data.navn}</h1>
+          <h1 className="tittel">{t.apningsnavn(data.navn)}</h1>
           {/* Varianten brettet står i nå. Linjen holdes også når navnet er det samme, så siden ikke hopper. */}
           <p className="navn-naa">
             {navn && navn.navn !== data.navn ? <Navn {...navn} /> : <span className="eco">{navn?.eco ?? data.eco}</span>}
@@ -1665,7 +1664,7 @@ function Okt({ profil }: { profil: string }) {
                         {melding.avvik.trekk.length > 0 && (
                           <p>
                             {(melding.avvik.slag === 'utenfor' ? t.avvik.heller : t.avvik.bedreEnn)(
-                              melding.avvik.trekk.map(norskSan),
+                              melding.avvik.trekk.map(t.san),
                             )}
                           </p>
                         )}
@@ -1700,7 +1699,7 @@ function Okt({ profil }: { profil: string }) {
                       const innhold = (
                         <>
                           <span className="alternativ-trekk">
-                            <span className="notasjon">{norskSan(a.s)}</span>
+                            <span className="notasjon">{t.san(a.s)}</span>
                             {merke && (
                               <span className={`trekkmerke${a.s === melding.trekk ? ' trekkmerke-ditt' : ''}`}>{merke}</span>
                             )}
@@ -1713,7 +1712,7 @@ function Okt({ profil }: { profil: string }) {
                               <span className="dempet">{prosent(a.andel)}</span>
                             </>
                           )}
-                          {navnEtter.has(a.s) && <span className="alternativ-navn">{navnEtter.get(a.s)}</span>}
+                          {navnEtter.has(a.s) && <span className="alternativ-navn">{t.apningsnavn(navnEtter.get(a.s)!)}</span>}
                         </>
                       );
                       return (
@@ -1783,11 +1782,11 @@ function Okt({ profil }: { profil: string }) {
                         onClick={() => gaTilbake(punkt)}
                         title={t.provAnnetHer}
                       >
-                        {norskSan(san)}
+                        {t.san(san)}
                       </button>
                     ) : (
                       <span key={j} className={j < gitte ? 'gitt' : undefined}>
-                        {norskSan(san)}
+                        {t.san(san)}
                       </span>
                     );
                   })}

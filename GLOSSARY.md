@@ -35,7 +35,7 @@ En navngitt trekkfølge fra Lichess sin åpningsliste som ender i en bestemt **S
 _Avoid_: Repertoar, linje
 
 **Åpningsnavn**:
-Navnet på en **Stilling** etter Lichess sin åpningsliste: navnet på den siste stillingen på veien dit som har et navn. Listen har langt flere navn enn det finnes **Åpninger**, fordi de fleste variantene har for få partier til å trenes i. Åpningsnavnet viser hvor man er; **Åpningen** sier hva som trenes.
+Navnet på en **Stilling** etter Lichess sin åpningsliste: navnet på den siste stillingen på veien dit som har et navn. Listen har langt flere navn enn det finnes **Åpninger**, fordi de fleste variantene har for få partier til å trenes i. Åpningsnavnet viser hvor man er; **Åpningen** sier hva som trenes. Navnet er alltid det engelske fra Lichess; på norsk vises etablerte norske navn der de finnes (Spansk åpning for Ruy Lopez).
 _Avoid_: Variantnavn, undernavn
 
 **Åpningsfamilie**:

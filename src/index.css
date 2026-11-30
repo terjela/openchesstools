@@ -361,8 +361,13 @@ a {
   flex: 1 1 240px;
 }
 
+select.sprakvalg {
+  min-width: 200px;
+}
+
 .felt input,
-.felt select {
+.felt select,
+select.sprakvalg {
   height: 44px;
   padding: 0 12px;
   box-sizing: border-box;

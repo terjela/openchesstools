@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useId, useRef, useState } from 'react';
 import { Link, NavLink, Route, Routes } from 'react-router-dom';
-import { tekst } from '../tekst';
+import { SPRAK, type Sprak, settSprak, tekst, useSprak } from '../tekst';
 import { ProfilKontekst, rensNavn, useProfiler, useProfilene, type Profil } from './profiler';
 import { Logo } from './Logo';
 import { Forbokstav, ProfilVelger } from './ProfilVelger';
@@ -8,6 +8,8 @@ import { useTittel } from './tittel';
 import { verktoy } from './verktoy';
 
 export function Ramme() {
+  // Rammen tegnes på nytt når språket byttes, og alt under den med den.
+  useSprak();
   const profilene = useProfilene();
   const profil = profilene.aktiv.id;
   return (
@@ -138,6 +140,7 @@ function Innstillinger() {
   return (
     <div className="smal">
       <h1 className="tittel">{t.tittel}</h1>
+      <Sprakvalg />
       <Profiler />
       <Suspense fallback={null}>
         {verktoy.map((v) => v.Innstillinger && <v.Innstillinger key={`${v.id}-${aktiv.id}`} profil={aktiv.id} />)}
@@ -157,6 +160,36 @@ function Innstillinger() {
         <p role="status">{melding}</p>
       </section>
     </div>
+  );
+}
+
+function Sprakvalg() {
+  const t = tekst.innstillinger;
+  const valgt = useSprak();
+  return (
+    <section className="kort">
+      {/* «Language» står ved siden av, så den som ikke forstår språket som er valgt, finner frem. */}
+      <h2 id="sprak-tittel">
+        {t.sprak}
+        {valgt !== 'en' && <span lang="en"> · Language</span>}
+      </h2>
+      <select
+        className="sprakvalg"
+        value={valgt}
+        aria-labelledby="sprak-tittel"
+        aria-describedby="sprak-hjelp"
+        onChange={(e) => settSprak(e.target.value as Sprak)}
+      >
+        {Object.entries(SPRAK).map(([kode, s]) => (
+          <option key={kode} value={kode} lang={s.kode}>
+            {s.sprakNavn}
+          </option>
+        ))}
+      </select>
+      <p id="sprak-hjelp" className="dempet">
+        {t.sprakHjelp}
+      </p>
+    </section>
   );
 }
 

@@ -298,7 +298,7 @@ export function Trofemerke({
   const grad = a ? gradFor(a.steg) : funn ? 'gull' : fellesGrad(id);
   const [slag, verdi] = id.split(':');
   const bilde = useTrofebilde(id, apningsnavn);
-  const forbokstaver = (apningsnavn ?? '')
+  const forbokstaver = tekst.apningstrener.apningsnavn(apningsnavn ?? '')
     .split(':')[0]
     .split(/[\s-]+/)
     .filter((o) => /^[A-ZÀ-Þ]/.test(o))
@@ -354,16 +354,18 @@ export function Trofemerke({
   );
 }
 
+const vis = (apningsnavn: string) => tekst.apningstrener.apningsnavn(apningsnavn);
+
 /** Navnet på et trofé og hva som skulle til, for de felles og for dem som hører til en åpning. */
 export function trofetekst(id: string, apningsnavn?: string): { navn: string; krav: string } {
   const a = apningstrofe(id);
   const funn = funnFor(id);
-  if (funn) return { navn: funn.navn, krav: t.funnKrav };
+  if (funn) return { navn: vis(funn.navn), krav: t.funnKrav };
   const bilde = bildeI(id);
-  if (bilde) return { navn: apningsnavn ? bildetittel(apningsnavn) : bilde, krav: t.bildeKrav(BILDEKRAV) };
+  if (bilde) return { navn: apningsnavn ? vis(bildetittel(apningsnavn)) : bilde, krav: t.bildeKrav(BILDEKRAV) };
   if (!a) return t.felles(id);
   const farge = tekst.apningstrener[a.farge];
-  return { navn: `${apningsnavn ?? a.apning} · ${farge}`, krav: `${t.grader[gradFor(a.steg)]}: ${t.steg(a.steg)}` };
+  return { navn: `${apningsnavn ? vis(apningsnavn) : a.apning} · ${farge}`, krav: `${t.grader[gradFor(a.steg)]}: ${t.steg(a.steg)}` };
 }
 
 // ------------------------------------------------------------------ feiring
