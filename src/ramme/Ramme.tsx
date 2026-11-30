@@ -139,6 +139,9 @@ function Innstillinger() {
     <div className="smal">
       <h1 className="tittel">{t.tittel}</h1>
       <Profiler />
+      <Suspense fallback={null}>
+        {verktoy.map((v) => v.Innstillinger && <v.Innstillinger key={`${v.id}-${aktiv.id}`} profil={aktiv.id} />)}
+      </Suspense>
       <section className="kort">
         <h2>{t.sikkerhetskopi}</h2>
         <p>{t.forklaring(aktiv.navn)}</p>

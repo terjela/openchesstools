@@ -73,13 +73,14 @@ export async function slett(profil: string) {
   });
 }
 
-export type Valg = { niva: number; farge: Farge };
+/** `skrivTrekk`: vis feltet for å skrive trekk i stedet for å flytte brikker. */
+export type Valg = { niva: number; farge: Farge; skrivTrekk: boolean };
 
 export function hentValg(profil: string): Valg {
   try {
-    return { niva: 1, farge: 'hvit', ...JSON.parse(localStorage.getItem(valgNavn(profil)) ?? '{}') };
+    return { niva: 1, farge: 'hvit', skrivTrekk: false, ...JSON.parse(localStorage.getItem(valgNavn(profil)) ?? '{}') };
   } catch {
-    return { niva: 1, farge: 'hvit' };
+    return { niva: 1, farge: 'hvit', skrivTrekk: false };
   }
 }
 

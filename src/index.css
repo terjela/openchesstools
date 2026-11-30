@@ -242,6 +242,21 @@ a {
   gap: 24px;
 }
 
+.avkrysning {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.avkrysning input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--aksent);
+}
+
 .kort {
   background: var(--flate);
   border: 1px solid var(--linje);

@@ -7,6 +7,8 @@ export type Verktoy = {
   beskrivelse: string;
   /** Verktøyet eier alle adresser under /<id>. Det bygges på nytt når brukeren bytter profil. */
   Komponent: ComponentType<{ profil: string }>;
+  /** Verktøyets egne valg for profilen, vist på innstillingssiden. */
+  Innstillinger?: ComponentType<{ profil: string }>;
   /** Verktøyets egne lagrede data for en profil, til sikkerhetskopi i rammen. */
   eksporter: (profil: string) => Promise<unknown>;
   importer: (profil: string, data: unknown) => Promise<void>;
@@ -21,6 +23,7 @@ export const verktoy: Verktoy[] = [
     navn: tekst.apningstrener.navn,
     beskrivelse: tekst.apningstrener.beskrivelse,
     Komponent: lazy(() => import('../verktoy/apningstrener/Apningstrener')),
+    Innstillinger: lazy(() => import('../verktoy/apningstrener/Innstillinger')),
     eksporter: async (profil) => (await import('../verktoy/apningstrener/lager')).eksporter(profil),
     importer: async (profil, data) => (await import('../verktoy/apningstrener/lager')).importer(profil, data),
     slett: async (profil) => (await import('../verktoy/apningstrener/lager')).slett(profil),

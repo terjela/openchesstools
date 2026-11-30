@@ -182,6 +182,8 @@ export const tekst = {
     svarTekst: (trekk: string) => `Svaret: ${trekk}. Spill det på brettet.`,
     ingenHint: 'Fant ikke noe hint her.',
     skrivTrekk: 'Skriv trekket',
+    skrivTrekkValg: 'Vis et felt for å skrive trekk',
+    skrivTrekkValgHjelp: 'For deg som vil skrive trekkene, for eksempel Sf3, i stedet for å flytte brikkene.',
     skrivTrekkHjelp: 'For eksempel Sf3, Lc4, exd5 eller 0-0. Brikker: K, D, T, L, S.',
     spillTrekket: 'Spill',
     forstarIkke: (tekst: string) => `Forstår ikke «${tekst}», eller trekket er ikke lovlig her.`,
@@ -197,7 +199,6 @@ export const tekst = {
         ? `Til repetisjon om ti minutter: stillingen ved trekk ${nr[0]}.`
         : `Til repetisjon om ti minutter: stillingene ved trekk ${nr.slice(0, -1).join(', ')} og ${nr[nr.length - 1]}.`,
     motstanderSpilte: (trekk: string) => `Siste trekk: ${trekk}.`,
-    ingenTilbakeSnart: 'Ingen av stillingene kommer tilbake med en gang. De du fikk til, kommer til repetisjon om en dag eller mer.',
     ingenTelte: 'Ingen nye svar teller på denne linjen.',
     nyLinjeHjelp: 'Trykk Enter for ny linje.',
     riktig: (trekk: string, andel: number) => `${trekk} er teori: det spilles i ${prosent(andel)} av mesterpartiene her.`,

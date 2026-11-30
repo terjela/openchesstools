@@ -756,7 +756,7 @@ function Okt({ profil }: { profil: string }) {
   const { id = '', farge: fargeParam } = useParams();
   const farge: Farge = fargeParam === 'sort' ? 'sort' : 'hvit';
   const bruker = farge === 'hvit' ? 'white' : 'black';
-  const [niva] = useState(() => hentValg(profil).niva);
+  const [{ niva, skrivTrekk }] = useState(() => hentValg(profil));
   // Trekkene fra åpningens startstilling til en utgangsstilling brukeren har satt opp selv.
   const [params] = useSearchParams();
   const fraParam = params.get('fra') ?? '';
@@ -1344,7 +1344,7 @@ function Okt({ profil }: { profil: string }) {
             {fase === 'slutt' ? (
               <>
                 <p className="linjetall">{telte.length ? t.linjeTall(antallRiktige, antallMedHjelp, antallFeil) : t.ingenTelte}</p>
-                <p>{snart.length ? t.tilbakeSnart(snart) : t.ingenTilbakeSnart}</p>
+                {snart.length > 0 && <p>{t.tilbakeSnart(snart)}</p>}
               </>
             ) : (
               <>
@@ -1392,8 +1392,8 @@ function Okt({ profil }: { profil: string }) {
         </section>
 
         <aside className="okt-panel">
-          {/* Uten å dra brikker: trekket kan skrives, med norske eller engelske brikkebokstaver. */}
-          <form
+          {/* Uten å dra brikker: trekket kan skrives, med norske eller engelske brikkebokstaver. Skrus på i innstillingene. */}
+          {skrivTrekk && <form
             className="kort skriv-trekk"
             onSubmit={(e) => {
               e.preventDefault();
@@ -1425,7 +1425,7 @@ function Okt({ profil }: { profil: string }) {
                 {skrivFeil}
               </p>
             )}
-          </form>
+          </form>}
 
           {melding && (
             <section className="kort">
