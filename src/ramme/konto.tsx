@@ -7,7 +7,11 @@ import { tekst } from '../tekst';
 import { kontohandlinger, useKontotilstand } from './kontotilstand';
 import { profilForKonto, useProfiler } from './profiler';
 
-const NOKKEL: string | undefined = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY;
+// Innloggingen er ikke slått på på openchesstools.com ennå: der trengs nøklene for produksjon hos Clerk.
+// Forhåndsvisningene og lokal utvikling har den, med testnøkkelen i .env. Uten innlogging kobles ingen
+// profil til en konto, og alt er lokalt som før.
+const PA_NETTSTEDET = typeof location !== 'undefined' && /(^|\.)openchesstools\.com$/.test(location.hostname);
+const NOKKEL: string | undefined = PA_NETTSTEDET ? undefined : import.meta.env.VITE_CLERK_PUBLISHABLE_KEY;
 const Clerk = lazy(() => import('./clerk'));
 
 // Profilen innloggingen ble startet fra. Den ligger i sessionStorage, så den overlever at Google sender
