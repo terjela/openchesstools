@@ -253,6 +253,7 @@ export const nb = {
       riktig: 'Riktig',
       tvilsomt: 'Riktig, men tvilsomt',
       utenfor: 'Godt, men utenfor teorien',
+      utenTeori: 'Godt, og ingen teori her',
       feil: 'Feil',
       ukjent: 'Ikke vurdert',
       byttet: 'Videre med teorien',

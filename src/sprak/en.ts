@@ -247,6 +247,7 @@ export const en: Tekst = {
       riktig: 'Correct',
       tvilsomt: 'Correct, but dubious',
       utenfor: 'Good, but out of theory',
+      utenTeori: 'Good, and no theory here',
       feil: 'Mistake',
       ukjent: 'Not assessed',
       byttet: 'Continuing with theory',
