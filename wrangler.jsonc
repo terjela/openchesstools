@@ -13,6 +13,14 @@
     // Adresser som /apningstrener/... finnes ikke som filer; appen tar dem (BrowserRouter).
     "not_found_handling": "single-page-application"
   },
+  // Treningsdataene til dem som logger inn (worker/api.ts). Tabellen lages av Workeren selv.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "openchesstools",
+      "database_id": "350cfead-2797-40f6-b240-9f1c41130133"
+    }
+  ],
   // Andre grener enn main får en forhåndsvisning med `wrangler preview`, som krever denne blokken.
   // Den kan være tom: assets og innstillingene over gjelder også for forhåndsvisningene.
   "previews": {}
