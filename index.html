@@ -9,6 +9,20 @@
     <link rel="apple-touch-icon" href="/ikoner/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <!-- Samme farge som toppen av siden (--flate i index.css), så vinduet og toppen glir sammen. -->
+    <!--
+      Temaet settes før siden tegnes, så et valgt tema ikke blinker forbi i det andre.
+      Holdes i takt med src/ramme/tema.ts, som tar over når appen er lastet.
+    -->
+    <script>
+      (function () {
+        var valg = null;
+        try {
+          valg = localStorage.getItem('sjakkverktoy.tema');
+        } catch (e) {}
+        document.documentElement.dataset.tema =
+          valg === 'lys' || valg === 'mork' ? valg : matchMedia('(prefers-color-scheme: dark)').matches ? 'mork' : 'lys';
+      })();
+    </script>
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#18211c" media="(prefers-color-scheme: dark)" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />

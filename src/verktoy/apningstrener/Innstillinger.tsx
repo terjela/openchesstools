@@ -4,10 +4,10 @@ import { type Valg, hentValg, lagreValg } from './lager';
 
 type Bryter = 'skrivTrekk' | 'belonninger' | 'lyd';
 
-/** Åpningstrenerens egne valg for profilen, vist på innstillingssiden i rammen. */
-export default function Innstillinger({ profil }: { profil: string }) {
+/** Åpningstrenerens egne valg, vist på innstillingssiden i rammen. */
+export default function Innstillinger() {
   const t = tekst.apningstrener;
-  const [valg, setValg] = useState(() => hentValg(profil));
+  const [valg, setValg] = useState(() => hentValg());
   const brytere: { felt: Bryter; navn: string; hjelp: string }[] = [
     { felt: 'belonninger', navn: t.belonninger.valg, hjelp: t.belonninger.valgHjelp },
     { felt: 'lyd', navn: t.belonninger.lydValg, hjelp: t.belonninger.lydValgHjelp },
@@ -25,9 +25,9 @@ export default function Innstillinger({ profil }: { profil: string }) {
               aria-describedby={`${felt}-valg-hjelp`}
               onChange={(e) => {
                 // Leses på nytt, så valg gjort i verktøyet i mellomtiden ikke skrives over.
-                const nytt: Valg = { ...hentValg(profil), [felt]: e.target.checked };
+                const nytt: Valg = { ...hentValg(), [felt]: e.target.checked };
                 setValg(nytt);
-                lagreValg(profil, nytt);
+                lagreValg(nytt);
               }}
             />
             <span>{navn}</span>

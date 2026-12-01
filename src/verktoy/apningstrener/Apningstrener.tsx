@@ -1,4 +1,4 @@
-import { type CSSProperties, Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type CSSProperties, type PointerEvent as Pekerhendelse, Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Route, Routes, useParams, useSearchParams } from 'react-router-dom';
 import { chessgroundDests } from 'chessops/compat';
 import { makeFen } from 'chessops/fen';
@@ -116,34 +116,34 @@ function Navn({ eco, navn }: { eco: string; navn: string }) {
   );
 }
 
-/** Rammen gir treneren profilen, og bygger den på nytt når brukeren bytter profil. */
-export default function Apningstrener({ profil }: { profil: string }) {
+/** Rammen bygger treneren på nytt når fremdriften i nettleseren byttes ut, for eksempel ved utlogging. */
+export default function Apningstrener() {
   return (
     <Routes>
-      <Route index element={<Velg profil={profil} />} />
+      <Route index element={<Velg />} />
       <Route
         path="trofeer"
         element={
           <Suspense fallback={null}>
-            <Trofehylle profil={profil} />
+            <Trofehylle />
           </Suspense>
         }
       />
-      <Route path=":id/:farge" element={<Okt profil={profil} />} />
+      <Route path=":id/:farge" element={<Okt />} />
     </Routes>
   );
 }
 
 // ------------------------------------------------------------------ velg åpning
 
-function Velg({ profil }: { profil: string }) {
+function Velg() {
   useTittel(t.navn);
   const [oversikt, setOversikt] = useState<Oversikt | null | 'mangler'>(null);
   const [svar, setSvar] = useState<Svar[]>([]);
   // Kom-i-gang vises først når svarene er hentet, så den ikke blinker forbi for en som har fremdrift.
   const [svarHentet, setSvarHentet] = useState(false);
   const [antallTrofeer, setAntallTrofeer] = useState(0);
-  const [valg, setValg] = useState(() => hentValg(profil));
+  const [valg, setValg] = useState(() => hentValg());
   const [sok, setSok] = useState('');
   // Trekkene brukeren har satt opp på brettet ligger i adressen, så de er der igjen etter «tilbake».
   const [params, setParams] = useSearchParams();
@@ -161,32 +161,32 @@ function Velg({ profil }: { profil: string }) {
       .catch(() => setOversikt('mangler'));
     let avbrutt = false;
     const last = () =>
-      Promise.all([alleSvar(profil), alleTrofeer(profil)]).then(async ([s, trofeer]) => {
+      Promise.all([alleSvar(), alleTrofeer()]).then(async ([s, trofeer]) => {
         if (avbrutt) return;
         setSvar(s);
         setSvarHentet(true);
-        // Trofeer profilen alt har fortjent, deles ut i det stille, så tallet stemmer.
+        // Trofeer brukeren alt har fortjent, deles ut i det stille, så tallet stemmer.
         const vunnet = nye(
           trofeer.map((x) => x.id),
           fraSvar(s, Date.now()),
           Date.now(),
         );
         setAntallTrofeer(trofeer.length + vunnet.length);
-        await lagreTrofeer(profil, vunnet);
+        await lagreTrofeer(vunnet);
       });
-    // Det som ligger her, vises med en gang. Er profilen koblet til en konto, hentes det på nytt når kopien
+    // Det som ligger her, vises med en gang. Er fremdriften koblet til en konto, hentes det på nytt når kopien
     // er byttet ut med det kontoen har (ADR 0010).
     void last()
-      .then(() => synkroniser(profil))
+      .then(() => synkroniser())
       .then((byttet) => {
         if (!byttet || avbrutt) return;
-        setValg(hentValg(profil));
+        setValg(hentValg());
         return last();
       });
     return () => {
       avbrutt = true;
     };
-  }, [profil]);
+  }, []);
 
   // Brettet for å sette opp stillingen er lukket til brukeren åpner det, eller har trekk i adressen.
   const [oppsettApen, setOppsettApen] = useState(() => Boolean(trekkParam));
@@ -204,7 +204,7 @@ function Velg({ profil }: { profil: string }) {
   const velg = (endring: Partial<typeof valg>) => {
     const nytt = { ...valg, ...endring };
     setValg(nytt);
-    lagreValg(profil, nytt);
+    lagreValg(nytt);
   };
 
   // Åpningene brukeren har trent, samlet per åpningsfamilie, sist brukt først.
@@ -242,14 +242,14 @@ function Velg({ profil }: { profil: string }) {
 
   // `alle`: hele familien slettes, ellers bare den ene raden.
   const [sletter, setSletter] = useState<{ familie: string; rader: Pagaende[]; alle: boolean } | null>(null);
-  // Er profilen logget inn, slettes fremdriften på serveren, og det krever nett.
+  // Er nettleseren logget inn, slettes fremdriften på serveren, og det krever nett.
   // Spørsmålet slettingen feilet for; et nytt spørsmål begynner uten feilmelding.
   const [kunneIkkeSlette, setKunneIkkeSlette] = useState<typeof sletter>(null);
   const bekreftSlett = async () => {
     if (!sletter) return;
     const ider = new Set(sletter.rader.flatMap((r) => r.ider));
     try {
-      await slettSvar(profil, [...ider]);
+      await slettSvar([...ider]);
     } catch {
       setKunneIkkeSlette(sletter);
       return;
@@ -762,6 +762,8 @@ type Tilbakemelding = {
   avvik?: Avvik & { andel: number; vant: boolean };
   /** Svaret straffet en tabbe motstanderen nettopp hadde gjort. */
   straffet?: boolean;
+  /** Merket trekket får i trekklisten. Et feil trekk eller et trekk uten vurdering får ikke noe. */
+  merke?: Trekkmerke;
 };
 type Forklaring = { tekst: string; url: string };
 /**
@@ -769,6 +771,11 @@ type Forklaring = { tekst: string; url: string };
  * trekknummeret. Uten `utfall` telte ikke svaret, men stillingen ble lagret (bytte til teorien).
  */
 type Linjesvar = { epd: string; nr: number; utfall?: Utfall; hjelp?: Hjelp };
+/**
+ * Hvordan et av brukerens trekk på linjen ble vurdert mot teorien, til merket ved trekket i trekklisten:
+ * den beste teorien, et avvik fra den, eller et godt trekk der det ikke finnes teori.
+ */
+type Trekkmerke = 'teori' | 'ingen' | Avvik['slag'];
 /**
  * En feilfri linje: alle svarene telte og var godkjent uten hjelp. Den må ha noen svar, ellers er en
  * repetisjon av én stilling feilfri hver gang.
@@ -781,41 +788,30 @@ type Hjelpvisning = { grad: Hjelp; trekk: string } | 'henter' | 'ingen';
 /** Trekket med nummer, slik det står i trekklisten: «4. De2» eller «4… Lc5». `i`: plassen i alle trekkene fra begynnelsen. */
 const nummerert = (i: number, san: string) => `${Math.floor(i / 2) + 1}${i % 2 === 0 ? '.' : '…'} ${t.san(san)}`;
 
-/** Ikonet for et avvik fra den beste teorien: en sidelinje, en pil opp mot bedre teori, en advarsel. */
-function Avviksikon({ slag }: { slag: Avvik['slag'] }) {
+/** Merkene som hører sammen i forklaringen under trekklisten: alle avvikene skrives `?!`. */
+const merkegruppe = (merke: Trekkmerke) => (merke === 'teori' || merke === 'ingen' ? merke : 'avvik');
+
+/**
+ * Merket ved et av brukerens trekk: en prikk for den beste teorien, en hul prikk der det ikke finnes
+ * teori, og `?!` for avvik fra den beste teorien, som i sjakknotasjon.
+ * `pynt`: merket står ved siden av forklaringen sin, så skjermlesere skal ikke lese det.
+ */
+function Trekkmerkeikon({ merke, pynt = false }: { merke: Trekkmerke; pynt?: boolean }) {
+  const navn = t.trekkmerke[merke];
+  const gruppe = merkegruppe(merke);
   return (
-    <svg
-      className="avvik-ikon"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
+    <span
+      className={`trekkmerke-ikon trekkmerke-${gruppe}`}
+      {...(pynt ? { 'aria-hidden': true } : { role: 'img', 'aria-label': navn, title: navn })}
     >
-      {slag === 'utenfor' ? (
-        <>
-          <circle cx="6" cy="19" r="2.5" />
-          <circle cx="6" cy="5" r="2.5" />
-          <circle cx="18" cy="8" r="2.5" />
-          <path d="M6 7.5v9" />
-          <path d="M18 10.5c0 4-4 5-10 6.5" />
-        </>
-      ) : slag === 'bedre' ? (
-        <>
-          <circle cx="12" cy="12" r="9.5" />
-          <path d="M12 17V7.5" />
-          <path d="m7.5 11.5 4.5-4.5 4.5 4.5" />
-        </>
+      {gruppe === 'avvik' ? (
+        '?!'
       ) : (
-        <>
-          <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
-          <path d="M12 9v4.5" />
-          <path d="M12 17.5h.01" />
-        </>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="5" fill={merke === 'teori' ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2.5" />
+        </svg>
       )}
-    </svg>
+    </span>
   );
 }
 
@@ -855,11 +851,11 @@ function useUtenHover() {
   );
 }
 
-function Okt({ profil }: { profil: string }) {
+function Okt() {
   const { id = '', farge: fargeParam } = useParams();
   const farge: Farge = fargeParam === 'sort' ? 'sort' : 'hvit';
   const bruker = farge === 'hvit' ? 'white' : 'black';
-  const [{ niva, skrivTrekk, belonninger, lyd }] = useState(() => hentValg(profil));
+  const [{ niva, skrivTrekk, belonninger, lyd }] = useState(() => hentValg());
   // Trekkene fra åpningens startstilling til en utgangsstilling brukeren har satt opp selv.
   const [params] = useSearchParams();
   const fraParam = params.get('fra') ?? '';
@@ -877,6 +873,10 @@ function Okt({ profil }: { profil: string }) {
   /** Teoritrekket brukeren holder over i listen. Det vises på brettet fra stillingen brukeren svarte i. */
   const [forhand, setForhand] = useState<string | null>(null);
   const [repeterer, setRepeterer] = useState(false);
+  /** Trekket i trekklisten brukeren holder over, som plass i alle trekkene. Stillingen etter det vises på brettet. */
+  const [visTrekk, setVisTrekk] = useState<number | null>(null);
+  /** Merkene ved brukerens trekk på linjen, etter plassen i sti. */
+  const [merker, setMerker] = useState<ReadonlyMap<number, Trekkmerke>>(new Map());
   /** Hvor mange trekk sti hadde da linjen begynte. Brukeren kan ikke gå tilbake forbi det. */
   const [linjestart, setLinjestart] = useState(0);
   /**
@@ -891,7 +891,7 @@ function Okt({ profil }: { profil: string }) {
   const [skrevet, setSkrevet] = useState('');
   const [skrivFeil, setSkrivFeil] = useState<string | null>(null);
   const nyLinjeKnapp = useRef<HTMLButtonElement>(null);
-  /** Trofeene profilen har vunnet. Null til de er hentet; før det deles ingenting ut. */
+  /** Trofeene brukeren har vunnet. Null til de er hentet; før det deles ingenting ut. */
   const [trofeer, setTrofeer] = useState<Trofe[] | null>(null);
   const harTrofe = useRef(new Set<string>());
   /** Navnene på alle åpningene, og bildene som finnes: åpningsbildene telles på tvers av åpninger. */
@@ -937,8 +937,8 @@ function Okt({ profil }: { profil: string }) {
       .catch(() => setApning('mangler'));
     let avbrutt = false;
     const last = () => {
-      alleSvar(profil).then((s) => !avbrutt && setSvar(s));
-      alleTrofeer(profil).then((vunnet) => {
+      alleSvar().then((s) => !avbrutt && setSvar(s));
+      alleTrofeer().then((vunnet) => {
         if (avbrutt) return;
         harTrofe.current = new Set(vunnet.map((x) => x.id));
         setTrofeer(vunnet);
@@ -946,11 +946,11 @@ function Okt({ profil }: { profil: string }) {
     };
     last();
     // Som i oversikten: på nytt når kopien er byttet ut med det kontoen har.
-    void synkroniser(profil).then((byttet) => byttet && last());
+    void synkroniser().then((byttet) => byttet && last());
     return () => {
       avbrutt = true;
     };
-  }, [id, profil]);
+  }, [id]);
   useEffect(() => {
     hentNavn().then(setNavneliste);
   }, []);
@@ -1030,6 +1030,8 @@ function Okt({ profil }: { profil: string }) {
     setNyttForsok(false);
     setForsok(null);
     setForhand(null);
+    setVisTrekk(null);
+    setMerker(new Map());
     setHjelp(null);
     setLinjelogg([]);
     setSkrivFeil(null);
@@ -1047,7 +1049,7 @@ function Okt({ profil }: { profil: string }) {
 
   /**
    * Deler ut de av trofeene som ikke er vunnet før. De lagres alltid; feiringen vises bare når
-   * belønninger er på, og ikke for trofeer som deles ut `stille` (de profilen alt hadde fortjent).
+   * belønninger er på, og ikke for trofeer som deles ut `stille` (de brukeren alt hadde fortjent).
    */
   const apningsnavnet = data?.navn;
   const delUt = useCallback(
@@ -1056,12 +1058,12 @@ function Okt({ profil }: { profil: string }) {
       if (!vunnet.length) return;
       for (const v of vunnet) harTrofe.current.add(v.id);
       setTrofeer((har) => [...(har ?? []), ...vunnet]);
-      void lagreTrofeer(profil, vunnet);
+      void lagreTrofeer(vunnet);
       if (!belonninger || stille) return;
       setFeiringer((f) => [...f, ...vunnet.map((v) => ({ slag: 'trofe' as const, id: v.id, apningsnavn: apningsnavnet }))]);
       if (lyd) spillLyd('trofe');
     },
-    [profil, belonninger, lyd, apningsnavnet],
+    [belonninger, lyd, apningsnavnet],
   );
   const lastet = svar !== null && trofeer !== null;
 
@@ -1081,7 +1083,7 @@ function Okt({ profil }: { profil: string }) {
   }, [svar, rekken, belonninger, lyd]);
 
   // Trofeene som følger av svarene, og av milepælene i åpningen. Første gang etter at alt er hentet
-  // er det trofeer profilen alt hadde fortjent, og de deles ut i det stille.
+  // er det trofeer brukeren alt hadde fortjent, og de deles ut i det stille.
   const forsteFraSvar = useRef(true);
   useEffect(() => {
     if (!lastet || !svar) return;
@@ -1191,6 +1193,7 @@ function Okt({ profil }: { profil: string }) {
 
     setFase('vurderer');
     setForhand(null);
+    setVisTrekk(null);
     setDypere(false);
     setForsok(san);
     // Tapet mot det beste trekket. Er trekket ikke blant de beste Stockfish fant, trengs ett søk til.
@@ -1252,7 +1255,7 @@ function Okt({ profil }: { profil: string }) {
         ...(straff && { straff: true }),
       };
       setLinjelogg((l) => [...l, { epd: her, nr: Math.floor((data.start.length + sti.length) / 2) + 1, utfall, hjelp: brukt }]);
-      await lagreSvar(profil, nytt);
+      await lagreSvar(nytt);
       setSvar([...svar, nytt]);
     }
     // Det som må sies i tillegg til dommen: hjelpen brukeren fikk, og at fremdriften nå regnes langs
@@ -1281,6 +1284,9 @@ function Okt({ profil }: { profil: string }) {
     const iPraksis =
       iData && partier >= 20 ? ((farge === 'hvit' ? iData.r[0] : iData.r[2]) + iData.r[1] / 2) / partier : null;
     const alternativer = forslag(stilling, niva, motor);
+    // Et trekk som står, får merke i trekklisten. Et trekk uten vurdering får ikke noe.
+    const merke: Trekkmerke | undefined =
+      utfall && erGodkjent(utfall) ? (avviket?.slag ?? (utfall === 'utenfor' ? 'ingen' : 'teori')) : undefined;
     setMelding({
       utfall: utfall ?? 'ukjent',
       trekk: san,
@@ -1290,6 +1296,7 @@ function Okt({ profil }: { profil: string }) {
       kanBytte: alternativer.some((a) => a.s !== san),
       alternativer,
       ...(straff && { straffet: true }),
+      ...(merke && { merke }),
       ...(avviket && { avvik: { ...avviket, andel: funnet?.andel ?? 0, vant: forrigeValg === san } }),
       tekst: [
         {
@@ -1305,6 +1312,7 @@ function Okt({ profil }: { profil: string }) {
     setHjelp(null);
     const nyForklaring = data.tekst(epd(etter)) ?? data.tekst(epd(pos));
     if (nyForklaring) setForklaring(nyForklaring);
+    if (merke) setMerker((m) => new Map(m).set(sti.length, merke));
 
     // Som i et parti: et godkjent trekk står, og motstanderen svarer. Et feil trekk tas tilbake.
     // Et trekk Stockfish ikke kunne vurdere, står også.
@@ -1347,12 +1355,14 @@ function Okt({ profil }: { profil: string }) {
     const e = epd(for_);
     const nr = Math.floor((data.start.length + melding.stiFor.length) / 2) + 1;
     setLinjelogg((l) => (l.some((s) => s.epd === e) ? l : [...l, { epd: e, nr }]));
-    setMelding({ ...melding, utfall: 'byttet', trekk: san, tekst: t.byttet(t.san(san)), kanBytte: false, avvik: undefined, straffet: undefined });
+    const merke = melding.utenTeori ? 'ingen' : 'teori';
+    setMelding({ ...melding, utfall: 'byttet', trekk: san, tekst: t.byttet(t.san(san)), kanBytte: false, avvik: undefined, straffet: undefined, merke });
     const nyForklaring = data.tekst(epd(spill([san], for_))) ?? data.tekst(epd(for_));
     if (nyForklaring) setForklaring(nyForklaring);
+    setMerker((m) => new Map(m).set(melding.stiFor.length, merke));
     setSti([...melding.stiFor, san]);
     setFase('motstander');
-    await lagreSvar(profil, nytt);
+    await lagreSvar(nytt);
     setSvar((s) => [...(s ?? []), nytt]);
   };
 
@@ -1363,6 +1373,9 @@ function Okt({ profil }: { profil: string }) {
   const gaTilbake = (lengde: number) => {
     if (fase === 'vurderer' || lengde < linjestart || lengde >= sti.length) return;
     setSti(sti.slice(0, lengde));
+    setMerker((m) => new Map([...m].filter(([i]) => i < lengde)));
+    // Trekket musen var over, forsvinner uten at musen forlater det.
+    setVisTrekk(null);
     setMelding(null);
     setForklaring(null);
     setNyttForsok(false);
@@ -1388,20 +1401,27 @@ function Okt({ profil }: { profil: string }) {
 
   const byttbar = fase !== 'vurderer' && Boolean(melding?.kanBytte);
   const visForhand = byttbar && forhand !== null && melding !== null;
+  // Et trekk i trekklisten brukeren holder over. Mens det vises, kan ikke brettet betjenes.
+  const visHistorikk =
+    !visForhand && fase !== 'vurderer' && data !== null && visTrekk !== null && visTrekk < data.start.length + sti.length;
+  const forhandsviser = visForhand || visHistorikk;
 
   const lovlige = useMemo(
-    () => (pos && fase === 'din' && !visForhand ? chessgroundDests(pos) : undefined),
-    [pos, fase, visForhand],
+    () => (pos && fase === 'din' && !forhandsviser ? chessgroundDests(pos) : undefined),
+    [pos, fase, forhandsviser],
   );
-  // Trekkene som står på brettet: linjen, trekket som vurderes, eller teoritrekket brukeren holder over.
+  // Trekkene som står på brettet: linjen, trekket som vurderes, teoritrekket brukeren holder over,
+  // eller stillingen etter et tidligere trekk i trekklisten.
   const alle = useMemo(
     () =>
       !data
         ? []
         : visForhand && melding && forhand
           ? [...data.start, ...melding.stiFor, forhand]
-          : [...data.start, ...sti, ...(forsok ? [forsok] : [])],
-    [data, sti, forsok, visForhand, melding, forhand],
+          : visHistorikk && visTrekk !== null
+            ? [...data.start, ...sti].slice(0, visTrekk + 1)
+            : [...data.start, ...sti, ...(forsok ? [forsok] : [])],
+    [data, sti, forsok, visForhand, melding, forhand, visHistorikk, visTrekk],
   );
   // Navnet følger brettet, så det viser hvilken variant et teoritrekk fører til mens brukeren holder over det.
   const navn = useMemo(() => apningsnavn(alle, navneliste), [alle, navneliste]);
@@ -1440,25 +1460,25 @@ function Okt({ profil }: { profil: string }) {
   // teorien) blir alle pilene like.
   // Hjelpen vises på brettet: hint markerer brikken som skal flyttes, svaret tegnes som pil.
   const hjelpetrekk = useMemo(() => {
-    if (!pos || !hjelp || typeof hjelp !== 'object' || visForhand) return null;
+    if (!pos || !hjelp || typeof hjelp !== 'object' || forhandsviser) return null;
     const m = parseSan(pos, hjelp.trekk);
     if (!m || !('from' in m)) return null;
     const fra = makeSquare(m.from);
     // Rokade er kongen til tårnets felt i chessops; pilen skal vise hvor kongen ender.
     const rokade = hjelp.trekk === 'O-O' ? 'g' : hjelp.trekk === 'O-O-O' ? 'c' : null;
     return { grad: hjelp.grad, fra, til: rokade ? `${rokade}${fra[1]}` : makeSquare(m.to) };
-  }, [pos, hjelp, visForhand]);
+  }, [pos, hjelp, forhandsviser]);
   const markerte = useMemo(() => (hjelpetrekk ? [hjelpetrekk.fra] : undefined), [hjelpetrekk]);
   const piler = useMemo(() => {
     if (hjelpetrekk?.grad === 'svar') return [{ fra: hjelpetrekk.fra, til: hjelpetrekk.til, styrke: 1 }];
-    if (melding?.utfall !== 'feil' || !pos) return undefined;
+    if (melding?.utfall !== 'feil' || !pos || visHistorikk) return undefined;
     const storst = Math.max(0, ...melding.alternativer.map((a) => a.andel));
     return melding.alternativer.slice(0, 3).flatMap((a) => {
       const m = parseSan(pos, a.s);
       if (!m || !('from' in m)) return [];
       return [{ fra: makeSquare(m.from), til: makeSquare(m.to), styrke: storst > 0 ? a.andel / storst : undefined }];
     });
-  }, [melding, pos, hjelpetrekk]);
+  }, [melding, pos, hjelpetrekk, visHistorikk]);
 
   /**
    * Hint og svar: det mest spilte teoritrekket, eller der det ikke finnes teori, det beste av de gode
@@ -1537,7 +1557,6 @@ function Okt({ profil }: { profil: string }) {
   // i nå; ellers har brettet gått videre, og listen gjelder stillingen før trekket.
   const domHer = melding !== null && sti.length === melding.stiFor.length;
   const domTrekk = melding ? nummerert(data.start.length + melding.stiFor.length, melding.trekk) : '';
-  const domEtikett = melding && sti.length > melding.stiFor.length + 1 ? t.forrigeTrekk : t.trekketDitt;
   // Teori der Stockfish mener andre teoritrekk er klart bedre, får eget merke i stedet for «Riktig».
   const domEtikettUtfall = melding?.avvik?.slag === 'bedre' ? 'bedre' : (melding?.utfall ?? 'ukjent');
   // Utenfor teorien står trekket ditt nederst i teorilisten, så du ser hvor sjelden det er.
@@ -1624,56 +1643,73 @@ function Okt({ profil }: { profil: string }) {
           )}
           {belonninger && plettfri && <Konfetti antall={24} />}
           {belonninger && straffet > 0 && melding?.straffet && <Konfetti key={straffet} antall={24} />}
-          {fase === 'slutt' ? (
-            <>
-              <h2 className="liten-tittel">
-                {t.linjenFerdig}
-                {belonninger && plettfri && <span className="feilfri"> {b.feilfri}</span>}
-              </h2>
-              <p className="dempet">{sluttGrunn === 'dybde' ? t.sluttDybde(linjensDybde, LINJE_KLART, DYBDE_STEG) : t.slutt}</p>
-            </>
-          ) : (
-            <p className="oppgave">
-              <span className="liten-tittel">{repeterer ? t.repeterer : t.oppgave}</span>{' '}
-              {fase === 'din'
-                ? nyttForsok
-                  ? t.provIgjen
-                  : besvart.has(epd(pos))
-                    ? t.provAnnet
-                    : t.dinTur(t[farge])
-                : fase === 'vurderer'
-                  ? t.vurderer
-                  : t.motstanderTenker}
-            </p>
-          )}
           <div className="okt-dom" role="status">
+            {/*
+              Dommen over brukerens siste trekk, samlet på ett sted: trekket med merket fra trekklisten,
+              utfallet, hvorfor, og hva teorien heller sier. Den står til brukeren har spilt neste trekk.
+            */}
+            {melding && (
+              <div className={`dom dom-${domEtikettUtfall}${melding.avvik?.vant ? ' vant' : ''}`}>
+                <p className="dom-topp">
+                  <span className="notasjon dom-trekk">
+                    {domTrekk}
+                    {melding.merke && <Trekkmerkeikon merke={melding.merke} />}
+                  </span>
+                  <span className={`utfall utfall-${domEtikettUtfall}`}>
+                    {melding.avvik ? t.avvik[melding.avvik.slag] : t.utfall[domEtikettUtfall]}
+                  </span>
+                  {melding.straffet && <span className="utfall utfall-straffet">{t.straffetMerke}</span>}
+                </p>
+                {melding.avvik?.vant ? (
+                  // Tydelig, men ikke masete: har brukeren valgt det samme før, holder én linje.
+                  <p className="dempet">{t.avvik.vant}</p>
+                ) : (
+                  <>
+                    <p>
+                      {melding.tekst}
+                      {melding.avvik && melding.avvik.trekk.length > 0 && (
+                        <>
+                          {' '}
+                          {(melding.avvik.slag === 'utenfor' ? t.avvik.heller : t.avvik.bedreEnn)(
+                            melding.avvik.trekk.map(t.san),
+                          )}
+                        </>
+                      )}
+                    </p>
+                    {melding.avvik && melding.kanBytte && <p className="dempet dom-frivillig">{t.avvik.frivillig}</p>}
+                  </>
+                )}
+              </div>
+            )}
             {fase === 'slutt' ? (
               <>
+                <h2 className="liten-tittel">
+                  {t.linjenFerdig}
+                  {belonninger && plettfri && <span className="feilfri"> {b.feilfri}</span>}
+                </h2>
                 <p className="linjetall">{telte.length ? t.linjeTall(antallRiktige, antallMedHjelp, antallFeil) : t.ingenTelte}</p>
                 {snart.length > 0 && <p>{t.tilbakeSnart(snart)}</p>}
+                <p className="dempet">{sluttGrunn === 'dybde' ? t.sluttDybde(linjensDybde, LINJE_KLART, DYBDE_STEG) : t.slutt}</p>
               </>
             ) : (
-              <>
-                {melding && (
-                  <p>
-                    <span className="dempet">{domEtikett}:</span> <span className="notasjon">{domTrekk}</span>{' '}
-                    <span className={`utfall utfall-${domEtikettUtfall}`}>
-                      {melding.avvik && <Avviksikon slag={melding.avvik.slag} />}
-                      {t.utfall[domEtikettUtfall]}
-                    </span>
-                    {melding.straffet && (
-                      <>
-                        {' '}
-                        <span className="utfall utfall-straffet">{t.straffetMerke}</span>
-                      </>
-                    )}
-                  </p>
-                )}
-                {fase === 'din' && sisteTrekk && !domHer && <p className="dempet">{t.motstanderSpilte(sisteTrekk)}</p>}
-                {dypere && fase === 'din' && <p className="hjelptekst">{t.dypere(linjensDybde)}</p>}
-                {hjelpTekst && <p className="hjelptekst">{hjelpTekst}</p>}
-              </>
+              // Hva brukeren skal gjøre nå. Trekket det skal svares på, står her i stedet for på en egen linje.
+              <p className="oppgave">
+                <span className="liten-tittel">{repeterer ? t.repeterer : t.oppgave}</span>{' '}
+                {fase === 'din'
+                  ? nyttForsok
+                    ? t.provIgjen
+                    : besvart.has(epd(pos))
+                      ? t.provAnnet
+                      : sisteTrekk && !domHer
+                        ? t.dinTurEtter(sisteTrekk, t[farge])
+                        : t.dinTur(t[farge])
+                  : fase === 'vurderer'
+                    ? t.vurderer
+                    : t.motstanderTenker}
+              </p>
             )}
+            {dypere && fase === 'din' && <p className="hjelptekst">{t.dypere(linjensDybde)}</p>}
+            {hjelpTekst && <p className="hjelptekst">{hjelpTekst}</p>}
           </div>
           {(fase === 'slutt' || kanFaHjelp || tilbakepunkter.length > 0) && (
             <div className="knapperad">
@@ -1743,35 +1779,9 @@ function Okt({ profil }: { profil: string }) {
             )}
           </form>}
 
-          {melding && (
+          {/* Teorien i stillingen brukeren svarte i. Herfra kan brukeren gå videre med et annet trekk. */}
+          {melding && visteAlternativer.length > 0 && (
             <section className="kort">
-              <p className="liten-tittel">
-                {domEtikett}: <span className="notasjon">{domTrekk}</span>
-              </p>
-              {melding.avvik && (
-                // Tydelig, men ikke masete: har brukeren valgt det samme før, holder én linje.
-                <div className={`avvik avvik-${melding.avvik.slag}${melding.avvik.vant ? ' vant' : ''}`}>
-                  <Avviksikon slag={melding.avvik.slag} />
-                  <div className="avvik-innhold">
-                    <p className="avvik-tittel">{t.avvik[melding.avvik.slag]}</p>
-                    {melding.avvik.vant ? (
-                      <p>{t.avvik.vant}</p>
-                    ) : (
-                      <>
-                        {melding.avvik.trekk.length > 0 && (
-                          <p>
-                            {(melding.avvik.slag === 'utenfor' ? t.avvik.heller : t.avvik.bedreEnn)(
-                              melding.avvik.trekk.map(t.san),
-                            )}
-                          </p>
-                        )}
-                        {melding.kanBytte && <p className="dempet">{t.avvik.frivillig}</p>}
-                      </>
-                    )}
-                  </div>
-                </div>
-              )}
-              <p>{melding.tekst}</p>
               {visteAlternativer.length > 0 && (
                 <div>
                   <h2 className="liten-tittel">
@@ -1868,29 +1878,60 @@ function Okt({ profil }: { profil: string }) {
                   {[i * 2, i * 2 + 1].map((j) => {
                     const san = trekkliste[j];
                     if (!san) return <span key={j} />;
-                    // Brukerens egne trekk på linjen kan trykkes på for å prøve et annet trekk der.
                     const punkt = j - data.start.length;
+                    const merke = merker.get(punkt);
+                    const innhold = (
+                      <>
+                        {t.san(san)}
+                        {merke && <Trekkmerkeikon merke={merke} />}
+                      </>
+                    );
+                    // Med mus vises stillingen etter trekket mens man holder over det; med tastatur ved fokus.
+                    const vis = {
+                      onPointerEnter: (e: Pekerhendelse) => e.pointerType === 'mouse' && setVisTrekk(j),
+                      onPointerLeave: (e: Pekerhendelse) =>
+                        e.pointerType === 'mouse' && setVisTrekk((v) => (v === j ? null : v)),
+                    };
+                    const klasse = [visHistorikk && visTrekk === j && 'vist', j < gitte && 'gitt'].filter(Boolean).join(' ');
+                    // Brukerens egne trekk på linjen kan trykkes på for å prøve et annet trekk der.
                     return tilbakepunkter.includes(punkt) ? (
                       <button
                         key={j}
                         type="button"
-                        className="trekk-tilbake"
+                        className={`trekk-tilbake ${klasse}`}
                         disabled={!kanGaTilbake}
                         onClick={() => gaTilbake(punkt)}
+                        onFocus={() => peker.current === 'tastatur' && setVisTrekk(j)}
+                        onBlur={() => setVisTrekk((v) => (v === j ? null : v))}
                         title={t.provAnnetHer}
+                        {...vis}
                       >
-                        {t.san(san)}
+                        {innhold}
                       </button>
                     ) : (
-                      <span key={j} className={j < gitte ? 'gitt' : undefined}>
-                        {t.san(san)}
+                      <span key={j} className={`trekk ${klasse}`} {...vis}>
+                        {innhold}
                       </span>
                     );
                   })}
                 </li>
               ))}
             </ol>
-            {tilbakepunkter.length > 0 && <p className="dempet hint">{t.trekkTilbakeHjelp}</p>}
+            {merker.size > 0 && (
+              <ul className="trekkmerker">
+                {(['teori', 'avvik', 'ingen'] as const)
+                  .filter((g) => [...merker.values()].some((m) => merkegruppe(m) === g))
+                  .map((g) => (
+                    <li key={g}>
+                      <Trekkmerkeikon merke={g === 'avvik' ? 'bedre' : g} pynt />
+                      {t.trekkmerke[g]}
+                    </li>
+                  ))}
+              </ul>
+            )}
+            {tilbakepunkter.length > 0 && (
+              <p className="dempet hint">{utenHover ? t.trekkTilbakeHjelp : t.trekkTilbakeHjelpHover}</p>
+            )}
           </section>
 
           <section className="kort">

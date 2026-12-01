@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded by ADR 0012
 ---
 
 # Profiler er lokale, uten passord, og hver profil har sitt eget lager i hvert verktøy

@@ -5,20 +5,23 @@ export type Verktoy = {
   id: string;
   navn: string;
   beskrivelse: string;
-  /** Verktøyet eier alle adresser under /<id>. Det bygges på nytt når brukeren bytter profil. */
-  Komponent: ComponentType<{ profil: string }>;
-  /** Verktøyets egne valg for profilen, vist på innstillingssiden. */
-  Innstillinger?: ComponentType<{ profil: string }>;
-  /** Verktøyets egne lagrede data for en profil, til sikkerhetskopi i rammen. */
-  eksporter: (profil: string) => Promise<unknown>;
-  importer: (profil: string, data: unknown) => Promise<void>;
-  /** Sletter alt verktøyet har lagret for profilen. */
-  slett: (profil: string) => Promise<void>;
   /**
-   * Sender det som venter på å komme frem til kontoen profilen er koblet til, for eksempel før utlogging.
+   * Verktøyet eier alle adresser under /<id>. Det bygges på nytt når fremdriften i nettleseren byttes ut,
+   * for eksempel ved innlogging og utlogging.
+   */
+  Komponent: ComponentType;
+  /** Verktøyets egne valg, vist på innstillingssiden. */
+  Innstillinger?: ComponentType;
+  /** Verktøyets egne lagrede data, til sikkerhetskopi i rammen. */
+  eksporter: () => Promise<unknown>;
+  importer: (data: unknown) => Promise<void>;
+  /** Sletter alt verktøyet har lagret i denne nettleseren. */
+  slett: () => Promise<void>;
+  /**
+   * Sender det som venter på å komme frem til kontoen, for eksempel før utlogging.
    * Gir true når alt har kommet frem (docs/adr/0010-frivillig-konto-med-clerk.md).
    */
-  send: (profil: string) => Promise<boolean>;
+  send: () => Promise<boolean>;
 };
 
 /** Alle verktøy i verktøykassen. Et nytt verktøy legges til her og trenger ingen andre endringer i rammen. */
@@ -34,9 +37,9 @@ export const verktoy: Verktoy[] = [
     },
     Komponent: lazy(() => import('../verktoy/apningstrener/Apningstrener')),
     Innstillinger: lazy(() => import('../verktoy/apningstrener/Innstillinger')),
-    eksporter: async (profil) => (await import('../verktoy/apningstrener/lager')).eksporter(profil),
-    importer: async (profil, data) => (await import('../verktoy/apningstrener/lager')).importer(profil, data),
-    slett: async (profil) => (await import('../verktoy/apningstrener/lager')).slett(profil),
-    send: async (profil) => (await import('../verktoy/apningstrener/lager')).sendAlt(profil),
+    eksporter: async () => (await import('../verktoy/apningstrener/lager')).eksporter(),
+    importer: async (data) => (await import('../verktoy/apningstrener/lager')).importer(data),
+    slett: async () => (await import('../verktoy/apningstrener/lager')).slett(),
+    send: async () => (await import('../verktoy/apningstrener/lager')).sendAlt(),
   },
 ];

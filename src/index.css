@@ -13,7 +13,7 @@
   --markering: #f2c14e;
   --advarsel: #8a5a00;
   --advarsel-svak: #f7eedb;
-  /* Et godkjent trekk som ikke er den beste teorien: verken grønt for riktig eller gult for tvilsomt. */
+  /* Rolig informasjon, som lappen «bedre» ved teoritrekk Stockfish foretrekker. */
   --obs: #1f5f8b;
   --obs-svak: #e3eef7;
   --feil: #b3261e;
@@ -22,29 +22,32 @@
   --skrift: Inter, system-ui, sans-serif;
   --skrift-tittel: 'Space Grotesk', Inter, system-ui, sans-serif;
   --skrift-notasjon: 'JetBrains Mono', ui-monospace, monospace;
-  color-scheme: light dark;
+  color-scheme: light;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bakgrunn: #101613;
-    --flate: #18211c;
-    --tekst: #e8ede9;
-    --dempet: #a3b0a8;
-    --linje: #2b3831;
-    --linje-sterk: #4a5a51;
-    --aksent: #5fbf8f;
-    --aksent-tekst: #0c1410;
-    --aksent-svak: #1d3328;
-    --aksent-svak-tekst: #b9e3cd;
-    --advarsel: #f2c14e;
-    --advarsel-svak: #362c13;
-    --obs: #7fc3ee;
-    --obs-svak: #17303f;
-    --feil: #ff8a80;
-    --felt-lys: #c9d1c8;
-    --felt-mork: #5c7a6b;
-  }
+/*
+ * Det mørke temaet. `data-tema` settes av src/ramme/tema.ts (og av skriptet i index.html før siden
+ * tegnes): det temaet brukeren har valgt, eller systemets.
+ */
+:root[data-tema='mork'] {
+  color-scheme: dark;
+  --bakgrunn: #101613;
+  --flate: #18211c;
+  --tekst: #e8ede9;
+  --dempet: #a3b0a8;
+  --linje: #2b3831;
+  --linje-sterk: #4a5a51;
+  --aksent: #5fbf8f;
+  --aksent-tekst: #0c1410;
+  --aksent-svak: #1d3328;
+  --aksent-svak-tekst: #b9e3cd;
+  --advarsel: #f2c14e;
+  --advarsel-svak: #362c13;
+  --obs: #7fc3ee;
+  --obs-svak: #17303f;
+  --feil: #ff8a80;
+  --felt-lys: #c9d1c8;
+  --felt-mork: #5c7a6b;
 }
 
 /*
@@ -542,7 +545,7 @@ select.sprakvalg {
   border: 0;
 }
 
-/* Profiler */
+/* Kontoknappen i toppen og panelet den åpner */
 
 .forbokstav {
   flex: none;
@@ -557,11 +560,17 @@ select.sprakvalg {
   font: 700 14px var(--skrift-tittel);
 }
 
-.profilvelger {
+/* Ingen er logget inn: en grå person i stedet for forbokstaven. */
+.forbokstav.person {
+  background: var(--bakgrunn);
+  color: var(--dempet);
+}
+
+.kontovelger {
   position: relative;
 }
 
-.profilknapp {
+.kontoknapp {
   min-height: 44px;
   max-width: 220px;
   padding: 0 12px 0 8px;
@@ -577,17 +586,17 @@ select.sprakvalg {
   cursor: pointer;
 }
 
-.profilknapp[aria-expanded='true'] {
+.kontoknapp[aria-expanded='true'] {
   border-color: var(--aksent);
 }
 
-.profilknapp-navn {
+.kontoknapp-navn {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.profilpanel {
+.kontopanel {
   position: absolute;
   z-index: 20;
   top: calc(100% + 8px);
@@ -604,111 +613,35 @@ select.sprakvalg {
   gap: 12px;
 }
 
-.profilliste,
-.profilrader {
-  margin: 0;
-  padding: 0;
-  list-style: none;
+.kontopanel-lenke {
+  padding-top: 12px;
+  border-top: 1px solid var(--linje);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.kontopanel-konto {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 8px;
 }
 
-.profilvalg {
-  width: 100%;
-  min-height: 44px;
-  padding: 0 10px;
-  border: 0;
+.kontopanel-konto p {
+  margin: 0;
+  font-size: 14px;
+}
+
+/* Spørsmålet før fremdriften i nettleseren slettes. */
+.bekreft-sletting {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-left: 3px solid var(--feil);
   border-radius: 8px;
-  background: transparent;
-  color: var(--tekst);
-  font: 500 15px var(--skrift);
-  text-align: left;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  cursor: pointer;
-}
-
-.profilvalg span:not(.forbokstav) {
-  flex: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.profilvalg:hover {
   background: var(--bakgrunn);
 }
 
-.profilvalg[aria-current='true'] {
-  background: var(--aksent-svak);
-  color: var(--aksent-svak-tekst);
-  font-weight: 600;
-}
-
-.nyprofil {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 8px;
-  padding-top: 12px;
-  border-top: 1px solid var(--linje);
-}
-
-.nyprofil .felt {
-  flex: 1 1 140px;
-}
-
-.profilpanel-lenke {
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.profilpanel-konto {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding-top: 12px;
-  border-top: 1px solid var(--linje);
-}
-
-.profilpanel-konto p {
-  margin: 0;
-  font-size: 14px;
-}
-
-.profilrad {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--linje);
-}
-
-.profilrad.bekreft {
-  flex-direction: column;
-  align-items: stretch;
-}
-
-.profilrad-navn {
-  flex: 1 1 160px;
-  display: flex;
-  gap: 8px;
-}
-
-.profilrad-navn input {
-  flex: 1;
-  min-width: 0;
-  height: 44px;
-  padding: 0 12px;
-  box-sizing: border-box;
-  border: 1px solid var(--linje-sterk);
-  border-radius: 8px;
-  background: var(--flate);
-  color: var(--tekst);
-  font: 16px var(--skrift);
+.bekreft-sletting p {
+  margin: 0 0 8px;
 }
 
 .merkelapp {
@@ -749,7 +682,7 @@ select.sprakvalg {
   font-weight: 600;
 }
 
-/* Smal skjerm: toppfeltet blir én rad. Merkenavnet skjules (logoen står), profilknappen viser bare
+/* Smal skjerm: toppfeltet blir én rad. Merkenavnet skjules (logoen står), kontoknappen viser bare
    forbokstaven, og fanene ruller sidelengs i stedet for å bryte linjen. */
 @media (max-width: 640px) {
   .topp-inn {
@@ -794,19 +727,24 @@ select.sprakvalg {
     white-space: nowrap;
   }
 
-  .profilvelger {
+  .kontovelger {
     flex: none;
   }
 
-  .profilknapp {
+  /* På smale skjermer er det ikke plass til temaknappen i toppen. Temaet velges da i innstillingene. */
+  .temaknapp {
+    display: none;
+  }
+
+  .kontoknapp {
     width: 40px;
     min-height: 40px;
     padding: 0;
     justify-content: center;
   }
 
-  .profilknapp-navn,
-  .profilknapp > svg {
+  .kontoknapp-navn,
+  .kontoknapp > svg {
     display: none;
   }
 

@@ -1,12 +1,13 @@
-import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react';
+import { lazy, Suspense, useRef, useState } from 'react';
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { SPRAK, type Sprak, settSprak, tekst, useSprak } from '../tekst';
-import { ProfilKontekst, rensNavn, useProfiler, useProfilene, type Profil } from './profiler';
 import { FLAGG } from './Flagg';
 import { Innlogging, Konto } from './konto';
 import { Logo } from './Logo';
-import { Forbokstav, ProfilVelger } from './ProfilVelger';
+import { Kontoknapp } from './Kontoknapp';
+import { slettHer, useLagring } from './lagring';
 import { brukNyVersjon, useNyVersjon } from './pwa';
+import { type Temavalg, settTema, useTema, useTemavalg } from './tema';
 import { useTittel } from './tittel';
 import { verktoy } from './verktoy';
 
@@ -15,11 +16,12 @@ const Personvern = lazy(() => import('./Personvern'));
 export function Ramme() {
   // Rammen tegnes på nytt når språket byttes, og alt under den med den.
   useSprak();
-  const profilene = useProfilene();
-  const profil = profilene.aktiv.id;
+  // Verktøyene bygges på nytt når fremdriften byttes ut: ved innlogging, utlogging og sletting.
+  const lagring = useLagring();
+  const lagringsnokkel = `${lagring.id}:${lagring.konto ?? ''}:${lagring.runde}`;
   const forside = useLocation().pathname === '/';
   return (
-    <ProfilKontekst.Provider value={profilene}>
+    <>
       <Innlogging />
       <div className="ramme">
         <header className="topp">
@@ -39,7 +41,8 @@ export function Ramme() {
               </NavLink>
             </nav>
             {forside && <Flaggvalg />}
-            <ProfilVelger />
+            <Kontoknapp />
+            <Temaknapp />
             <Link to="/innstillinger" className="ikonknapp" aria-label={tekst.ramme.innstillinger}>
               <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                 <line x1="4" y1="7" x2="20" y2="7" />
@@ -58,7 +61,7 @@ export function Ramme() {
               <Route path="/innstillinger" element={<Innstillinger />} />
               <Route path="/personvern" element={<Personvern />} />
               {verktoy.map((v) => (
-                <Route key={v.id} path={`/${v.id}/*`} element={<v.Komponent key={profil} profil={profil} />} />
+                <Route key={v.id} path={`/${v.id}/*`} element={<v.Komponent key={lagringsnokkel} />} />
               ))}
             </Routes>
           </Suspense>
@@ -71,7 +74,7 @@ export function Ramme() {
         </footer>
       </div>
       <NyVersjon />
-    </ProfilKontekst.Provider>
+    </>
   );
 }
 
@@ -136,18 +139,18 @@ function Hjem() {
 
 function Innstillinger() {
   const t = tekst.innstillinger;
-  const { aktiv } = useProfiler();
+  const lagring = useLagring();
   const fil = useRef<HTMLInputElement>(null);
   const [melding, setMelding] = useState('');
+  const [sletter, setSletter] = useState(false);
   useTittel(tekst.ramme.innstillinger);
 
   const eksporter = async () => {
     const data: Record<string, unknown> = {};
-    for (const v of verktoy) data[v.id] = await v.eksporter(aktiv.id);
+    for (const v of verktoy) data[v.id] = await v.eksporter();
     const lenke = document.createElement('a');
-    lenke.href = URL.createObjectURL(new Blob([JSON.stringify({ versjon: 1, profil: aktiv.navn, data })], { type: 'application/json' }));
-    const filnavn = aktiv.navn.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '');
-    lenke.download = `openchesstools-${filnavn ? `${filnavn}-` : ''}${new Date().toISOString().slice(0, 10)}.json`;
+    lenke.href = URL.createObjectURL(new Blob([JSON.stringify({ versjon: 1, data })], { type: 'application/json' }));
+    lenke.download = `openchesstools-${new Date().toISOString().slice(0, 10)}.json`;
     lenke.click();
     URL.revokeObjectURL(lenke.href);
   };
@@ -156,7 +159,7 @@ function Innstillinger() {
     if (!valgt) return;
     try {
       const { data } = JSON.parse(await valgt.text());
-      for (const v of verktoy) if (data[v.id] !== undefined) await v.importer(aktiv.id, data[v.id]);
+      for (const v of verktoy) if (data[v.id] !== undefined) await v.importer(data[v.id]);
       setMelding(t.importert);
     } catch {
       setMelding(t.importFeil);
@@ -167,14 +170,14 @@ function Innstillinger() {
     <div className="smal">
       <h1 className="tittel">{t.tittel}</h1>
       <Sprakvalg />
-      <Profiler />
+      <Temavalget />
       <Konto />
       <Suspense fallback={null}>
-        {verktoy.map((v) => v.Innstillinger && <v.Innstillinger key={`${v.id}-${aktiv.id}`} profil={aktiv.id} />)}
+        {verktoy.map((v) => v.Innstillinger && <v.Innstillinger key={`${v.id}-${lagring.runde}`} />)}
       </Suspense>
       <section className="kort">
         <h2>{t.sikkerhetskopi}</h2>
-        <p>{t.forklaring(aktiv.navn)}</p>
+        <p>{t.forklaring}</p>
         <div className="knapperad">
           <button type="button" className="knapp" onClick={eksporter}>
             {t.eksporter}
@@ -184,6 +187,35 @@ function Innstillinger() {
           </button>
           <input ref={fil} type="file" accept="application/json" hidden onChange={(e) => importer(e.target.files?.[0])} />
         </div>
+        {/* Uten konto er dette den eneste fremdriften, så den kan slettes her. Med konto er den en kopi. */}
+        {!lagring.konto &&
+          (sletter ? (
+            <div className="bekreft-sletting" role="group" aria-label={t.slettHer}>
+              <p>{t.slettHerSporsmal}</p>
+              <div className="knapperad">
+                <button
+                  type="button"
+                  className="knapp liten fare"
+                  onClick={async () => {
+                    await slettHer();
+                    setSletter(false);
+                    setMelding(t.slettetHer);
+                  }}
+                >
+                  {t.slettHer}
+                </button>
+                <button type="button" className="knapp liten sekundar" autoFocus onClick={() => setSletter(false)}>
+                  {t.avbryt}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="knapperad">
+              <button type="button" className="knapp liten fare-dempet" onClick={() => setSletter(true)}>
+                {t.slettHer}
+              </button>
+            </div>
+          ))}
         <p role="status">{melding}</p>
       </section>
     </div>
@@ -246,154 +278,57 @@ function Sprakvalg() {
   );
 }
 
-function Profiler() {
-  const t = tekst.profiler;
-  const { profiler, aktiv, bytt, lag, slett } = useProfiler();
-  const [nyttNavn, setNyttNavn] = useState('');
-  const [melding, setMelding] = useState('');
-  const overskrift = useRef<HTMLHeadingElement>(null);
+/** Bytter mellom lyst og mørkt tema. Å følge enheten igjen velges i innstillingene. */
+function Temaknapp() {
+  const tema = useTema();
+  const tekstNa = tema === 'mork' ? tekst.ramme.tilLyst : tekst.ramme.tilMorkt;
+  return (
+    <button
+      type="button"
+      className="ikonknapp temaknapp"
+      aria-label={tekstNa}
+      title={tekstNa}
+      onClick={() => settTema(tema === 'mork' ? 'lys' : 'mork')}
+    >
+      {tema === 'mork' ? (
+        // En sol: trykk for lyst.
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+        </svg>
+      ) : (
+        // En måne: trykk for mørkt.
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M20.5 14.1A8.5 8.5 0 1 1 9.9 3.5a6.8 6.8 0 0 0 10.6 10.6z" />
+        </svg>
+      )}
+    </button>
+  );
+}
 
+function Temavalget() {
+  const t = tekst.innstillinger;
+  const valgt = useTemavalg();
   return (
     <section className="kort">
-      <h2 ref={overskrift} tabIndex={-1}>
-        {t.tittel}
-      </h2>
-      <p>{t.forklaring}</p>
-      <ul className="profilrader">
-        {profiler.map((p) => (
-          <ProfilRad
-            key={p.id}
-            profil={p}
-            erAktiv={p.id === aktiv.id}
-            kanSlettes={profiler.length > 1}
-            bruk={() => bytt(p.id)}
-            slett={async () => {
-              await slett(p.id);
-              setMelding(t.slettet(p.navn));
-              // Raden med knappen er borte; fokus til overskriften så tastaturbrukere ikke havner øverst på siden.
-              overskrift.current?.focus();
-            }}
-          />
-        ))}
-      </ul>
-      <form
-        className="nyprofil"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const navn = rensNavn(nyttNavn);
-          if (!navn) return;
-          lag(navn);
-          setNyttNavn('');
-          setMelding(t.laget(navn));
-        }}
+      <h2 id="tema-tittel">{t.tema}</h2>
+      <select
+        className="sprakvalg"
+        value={valgt}
+        aria-labelledby="tema-tittel"
+        aria-describedby="tema-hjelp"
+        onChange={(e) => settTema(e.target.value as Temavalg)}
       >
-        <label className="felt">
-          <span>{t.nyProfil}</span>
-          <input value={nyttNavn} maxLength={40} placeholder={t.navnPlassholder} onChange={(e) => setNyttNavn(e.target.value)} />
-        </label>
-        <button type="submit" className="knapp liten" disabled={!rensNavn(nyttNavn)}>
-          {t.lag}
-        </button>
-      </form>
-      <p role="status">{melding}</p>
+        {(['system', 'lys', 'mork'] as const).map((v) => (
+          <option key={v} value={v}>
+            {t.temaer[v]}
+          </option>
+        ))}
+      </select>
+      <p id="tema-hjelp" className="dempet">
+        {t.temaHjelp}
+      </p>
     </section>
   );
 }
 
-function ProfilRad({
-  profil,
-  erAktiv,
-  kanSlettes,
-  bruk,
-  slett,
-}: {
-  profil: Profil;
-  erAktiv: boolean;
-  kanSlettes: boolean;
-  bruk: () => void;
-  slett: () => Promise<void>;
-}) {
-  const t = tekst.profiler;
-  const { giNyttNavn } = useProfiler();
-  const [navn, setNavn] = useState(profil.navn);
-  const [sletter, setSletter] = useState(false);
-  const endret = rensNavn(navn) !== '' && rensNavn(navn) !== profil.navn;
-  const sporsmalId = useId();
-  const slettKnapp = useRef<HTMLButtonElement>(null);
-  const avbrytKnapp = useRef<HTMLButtonElement>(null);
-  const harSpurt = useRef(false);
-
-  // Spørsmålet erstatter raden, så fokus må følge med: til Avbryt (det trygge valget) når det vises,
-  // og tilbake til Slett når brukeren angrer.
-  useEffect(() => {
-    if (sletter) avbrytKnapp.current?.focus();
-    else if (harSpurt.current) slettKnapp.current?.focus();
-    harSpurt.current = sletter;
-  }, [sletter]);
-
-  if (sletter)
-    return (
-      <li
-        className="profilrad bekreft"
-        role="group"
-        aria-labelledby={sporsmalId}
-        onKeyDown={(e) => {
-          if (e.key === 'Escape') setSletter(false);
-        }}
-      >
-        <p id={sporsmalId}>{t.slettSporsmal(profil.navn)}</p>
-        <div className="knapperad">
-          <button type="button" className="knapp liten fare" onClick={slett}>
-            {t.slettBekreft}
-          </button>
-          <button ref={avbrytKnapp} type="button" className="knapp liten sekundar" onClick={() => setSletter(false)}>
-            {t.avbryt}
-          </button>
-        </div>
-      </li>
-    );
-
-  return (
-    <li className="profilrad">
-      <Forbokstav navn={profil.navn} />
-      <form
-        className="profilrad-navn"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (endret) giNyttNavn(profil.id, navn);
-        }}
-      >
-        <input
-          aria-label={t.giNyttNavn(profil.navn)}
-          value={navn}
-          maxLength={40}
-          onChange={(e) => setNavn(e.target.value)}
-          onBlur={() => (endret ? giNyttNavn(profil.id, navn) : setNavn(profil.navn))}
-        />
-        {endret && (
-          <button type="submit" className="knapp liten sekundar">
-            {t.lagreNavn}
-          </button>
-        )}
-      </form>
-      {erAktiv ? (
-        <span className="merkelapp">{t.aktiv}</span>
-      ) : (
-        <button type="button" className="knapp liten sekundar" onClick={bruk}>
-          {t.brukDenne}
-        </button>
-      )}
-      {kanSlettes && (
-        <button
-          ref={slettKnapp}
-          type="button"
-          className="knapp liten fare-dempet"
-          aria-label={t.slettNavngitt(profil.navn)}
-          onClick={() => setSletter(true)}
-        >
-          {t.slett}
-        </button>
-      )}
-    </li>
-  );
-}

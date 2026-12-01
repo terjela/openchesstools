@@ -51,6 +51,23 @@ export function ventPaKonto(ms = 10_000): Promise<Kontotilstand> {
   });
 }
 
+/** Venter til Clerk melder at ingen er logget inn, for eksempel etter utlogging, eller i høyst `ms` millisekunder. */
+export function ventPaUtlogging(ms = 5_000): Promise<void> {
+  if (!tilstand.konto) return Promise.resolve();
+  return new Promise((ok) => {
+    const ferdig = () => {
+      clearTimeout(tidsfrist);
+      lyttere.delete(sjekk);
+      ok();
+    };
+    const sjekk = () => {
+      if (!tilstand.konto) ferdig();
+    };
+    const tidsfrist = setTimeout(ferdig, ms);
+    lyttere.add(sjekk);
+  });
+}
+
 const abonner = (lytt: () => void) => {
   lyttere.add(lytt);
   return () => lyttere.delete(lytt);
