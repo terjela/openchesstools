@@ -20,6 +20,7 @@ Vi har ingen egen aldersflyt. Personvernerklæringen sier at barn under 13 år t
 - Sletting av fremdrift går rett til serveren og krever nett; uten nett kan man ikke slette. De andre enhetene får slettingen neste gang de henter fra serveren. Svar som en enhet uten nett lagret før slettingen og sender etterpå, blir ikke slettet. Det er sjeldent nok til at vi godtar det, og det sparer oss for slettemerker.
 - All lagring går fortsatt gjennom ett lagringslag per verktøy. Det er der serveren, kopien og utboksen kobles på, så resten av verktøyet ikke vet om profilen er koblet til en konto.
 - Fremdriften lagres fortsatt som hendelser med tidsstempel og unik id, slik at svar fra flere enheter kan slås sammen uten tap, og et svar som sendes to ganger bare lagres én gang.
+- Brukeren kan slette kontoen selv i appen. Da slettes brukeren hos Clerk og treningsdataene på serveren. Kopien på enheten der man sletter, blir en vanlig lokal profil, så man kan gå tilbake til å være uten konto uten å miste noe. Vil man ha bort alt, sletter man profilen også.
 - Vi blir avhengige av Clerk. Flytter vi senere, må brukerne logge inn på nytt, men treningsdataene ligger hos oss og knyttes til en ny id.
 - Eksport og import til fil blir værende, for dem som ikke logger inn.
 - Av valgene synkroniseres bare de som hører til personen: **Nivå** og om **Belønninger** vises. Lyd, å skrive trekk og sist valgte farge hører til enheten og blir der. Profilnavnet og språket (ADR 0009) blir også på enheten.
