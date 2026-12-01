@@ -7,11 +7,17 @@ import { tekst } from '../tekst';
 import { kontohandlinger, useKontotilstand } from './kontotilstand';
 import { profilForKonto, useProfiler } from './profiler';
 
-// Innloggingen er ikke slått på på openchesstools.com ennå: der trengs nøklene for produksjon hos Clerk.
-// Forhåndsvisningene og lokal utvikling har den, med testnøkkelen i .env. Uten innlogging kobles ingen
-// profil til en konto, og alt er lokalt som før.
+// Clerk har én instans for produksjon, som bare virker på openchesstools.com, og én for testing, som
+// forhåndsvisningene og lokal utvikling bruker. Nøklene står i .env. Uten nøkkel finnes ingen innlogging,
+// ingen profil kobles til en konto, og alt er lokalt som før.
 const PA_NETTSTEDET = typeof location !== 'undefined' && /(^|\.)openchesstools\.com$/.test(location.hostname);
-const NOKKEL: string | undefined = PA_NETTSTEDET ? undefined : import.meta.env.VITE_CLERK_PUBLISHABLE_KEY;
+// Innloggingen slås på på openchesstools.com når produksjonen hos Clerk er satt opp (DNS og Google).
+const I_PRODUKSJON = false;
+const NOKKEL: string | undefined = PA_NETTSTEDET
+  ? I_PRODUKSJON
+    ? import.meta.env.VITE_CLERK_PUBLISHABLE_KEY
+    : undefined
+  : import.meta.env.VITE_CLERK_PUBLISHABLE_KEY_TEST;
 const Clerk = lazy(() => import('./clerk'));
 
 // Profilen innloggingen ble startet fra. Den ligger i sessionStorage, så den overlever at Google sender
