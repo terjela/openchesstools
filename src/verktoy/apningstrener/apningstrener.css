@@ -524,10 +524,7 @@
 }
 
 .utfall-utenfor,
-.utfall-bedre {
-  color: var(--obs);
-}
-
+.utfall-bedre,
 .utfall-tvilsomt {
   color: var(--advarsel);
 }
@@ -544,8 +541,8 @@
 }
 
 /*
- * Dommen over brukerens siste trekk. Fargen følger utfallet: grønn for teori, en rolig blå for avvik
- * det er lov å spille, gul for tvilsomt og rød for feil. Har brukeren valgt det samme før, blir den
+ * Dommen over brukerens siste trekk. Fargen følger utfallet: grønn for teori, gul for avvik fra den
+ * beste teorien (samme farge som ?! i trekklisten) og rød for feil. Har brukeren valgt det samme før, blir den
  * dempet og kort.
  */
 .dom {
@@ -562,11 +559,7 @@
 }
 
 .dom-utenfor,
-.dom-bedre {
-  --dom-farge: var(--obs);
-  --dom-flate: var(--obs-svak);
-}
-
+.dom-bedre,
 .dom-tvilsomt {
   --dom-farge: var(--advarsel);
   --dom-flate: var(--advarsel-svak);
