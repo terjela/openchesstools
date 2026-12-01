@@ -365,7 +365,7 @@ export const nb = {
     dybdeForklart: (start: number, steg: number, krav: number) =>
       `Hvor mange av dine egne trekk en linje går fra utgangsstillingen. Den begynner på ${start} og øker med ${steg} for alle linjene når både dekning og mestring er minst 80 %. En linje du kan, går dypere med en gang: når du har klart hver av stillingene dine på den ${krav} ganger på rad uten hjelp, går akkurat den linjen ${steg} trekk til.`,
     opplasingForklart: (grenser: number[]) =>
-      `Hvor sjeldne trekk motstanderen kan spille. På trinn 1 bare trekk som spilles i minst ${prosent(grenser[0])} av partiene på nivået ditt, deretter ned til ${grenser.slice(1).map(prosent).join(', ')}. Det vanligste trekket er alltid med. Vanlige tabber kommer fra første trinn, og oftere enn på nivået, til du kan straffe dem. Neste trinn låses opp når linjene går så dypt dataene rekker, og dekning og mestring er minst 80 %.`,
+      `Hvor sjeldne trekk motstanderen kan spille. På trinn 1 trekk som spilles i minst ${prosent(grenser[0])} av partiene på nivået ditt, deretter ned til ${grenser.slice(1).map(prosent).join(', ')}. Dekker de vanligste trekkene for lite av partiene, tas også trekk som er litt sjeldnere med, ned til tre firedeler av grensen. Det vanligste trekket er alltid med. Vanlige tabber kommer fra første trinn, og oftere enn på nivået, til du kan straffe dem. Neste trinn låses opp når linjene går så dypt dataene rekker, og dekning og mestring er minst 80 %.`,
     rekkeForklart: (krav: number) =>
       `Hvor mange dager på rad du har trent. En dag teller når du har svart på minst ${krav} stillinger. Holder du rekken gående, tjener du opp fridager som dekker en dag du ikke rekker å trene.`,
     belonninger: {
