@@ -16,8 +16,10 @@ Vi har ingen egen aldersflyt. Personvernerklæringen sier at barn under 13 år t
 
 - Clerk lagrer e-postadressen og det Google gir (navn, bilde) hos et amerikansk selskap, under EU–US Data Privacy Framework. Vår egen server lagrer bare Clerks bruker-id og treningsdataene, ikke e-post eller navn. Profilnavnet blir lokalt.
 - Workeren får serverkode og en database for treningsdataene. Den sjekker Clerks token og vet ellers ingenting om innlogging. Synkroniseringen er vår egen logikk; Clerk gjør den ikke.
-- Lokal lagring er fortsatt der appen leser og skriver. All lagring går gjennom ett lagringslag per verktøy, som før, og det er der synkroniseringen kobles på.
-- Fremdriften lagres fortsatt som hendelser med tidsstempel og unik id, slik at hendelser fra flere enheter kan slås sammen uten tap. Det som slettes, for eksempel når en åpning nullstilles, må også kunne nå de andre enhetene.
+- For en profil som er koblet til en konto, er serveren fasit. Den lokale lagringen er en kopi av det som ligger på serveren, pluss en **utboks** med svar som ikke er sendt ennå. Når appen åpnes, byttes kopien ut med det serveren har. Svar lagres lokalt og legges i utboksen, som sendes fortløpende, så treningen fortsetter når nettet faller ut. En enhet sender bare det som ligger i utboksen, aldri hele kopien.
+- Sletting av fremdrift går rett til serveren og krever nett; uten nett kan man ikke slette. De andre enhetene får slettingen neste gang de henter fra serveren. Svar som en enhet uten nett lagret før slettingen og sender etterpå, blir ikke slettet. Det er sjeldent nok til at vi godtar det, og det sparer oss for slettemerker.
+- All lagring går fortsatt gjennom ett lagringslag per verktøy. Det er der serveren, kopien og utboksen kobles på, så resten av verktøyet ikke vet om profilen er koblet til en konto.
+- Fremdriften lagres fortsatt som hendelser med tidsstempel og unik id, slik at svar fra flere enheter kan slås sammen uten tap, og et svar som sendes to ganger bare lagres én gang.
 - Vi blir avhengige av Clerk. Flytter vi senere, må brukerne logge inn på nytt, men treningsdataene ligger hos oss og knyttes til en ny id.
 - Eksport og import til fil blir værende, for dem som ikke logger inn.
 - Når man logger inn på en profil, slås fremdriften i profilen sammen med den som ligger på kontoen, uten å spørre: alle svar og trofeer fra begge beholdes. Det er det man vil nesten hver gang. Logger noen inn på en annens profil, blandes fremdriften for godt; det kan ikke angres.
