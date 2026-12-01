@@ -35,7 +35,7 @@ const NAVN = /^[a-z]{1,40}$/;
 
 const json = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } });
-export const feil = (status: number, melding: string) => json({ feil: melding }, status);
+export const feil = (status: number, melding: string, grunn?: string) => json({ feil: melding, ...(grunn && { grunn }) }, status);
 
 const gyldigId = (id: unknown): id is string => typeof id === 'string' && id.length > 0 && id.length <= 100;
 

@@ -24,35 +24,52 @@ export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
-    // En innlogging fra testinstansen gjelder bare på forhåndsvisningene, og omvendt.
-    const hemmelig = /(^|\.)openchesstools\.com$/.test(url.hostname) ? env.CLERK_SECRET_KEY : env.CLERK_SECRET_KEY_TEST;
-    if (!env.DB || !hemmelig) return feil(503, 'Kontoer er ikke satt opp');
-
-    const token = req.headers.get('Authorization')?.match(/^Bearer (.+)$/)?.[1];
-    if (!token) return feil(401, 'Ikke logget inn');
-    const { data } = await verifyToken(token, { secretKey: hemmelig });
-    // `sub` er kontoens id hos Clerk.
-    const konto = (data as { sub?: unknown } | undefined)?.sub;
-    if (typeof konto !== 'string' || !konto) return feil(401, 'Ikke logget inn');
-
-    const db = env.DB;
-    skjema ??= db
-      .prepare(SKJEMA)
-      .run()
-      .catch((e) => {
-        skjema = null;
-        throw e;
-      });
-    await skjema;
-    const svar = await api(req, db, konto);
-    // Når kontoen slettes, slettes den også hos Clerk, etter dataene. Feiler det, kan brukeren prøve igjen.
-    if (url.pathname === '/api/konto' && req.method === 'DELETE' && svar.ok) {
-      try {
-        await createClerkClient({ secretKey: hemmelig }).users.deleteUser(konto);
-      } catch {
-        return feil(502, 'Kontoen ble ikke slettet hos Clerk');
-      }
+    // En feil her skal stå i loggen hos Cloudflare og i svaret, ikke bare bli en tom 500.
+    try {
+      return await svarPa(req, url, env);
+    } catch (e) {
+      console.error('Feil i API-et:', e);
+      return feil(500, 'Feil på serveren');
     }
-    return svar;
   },
 } satisfies ExportedHandler<Env>;
+
+async function svarPa(req: Request, url: URL, env: Env): Promise<Response> {
+  // En innlogging fra testinstansen gjelder bare på forhåndsvisningene, og omvendt.
+  const hemmelig = /(^|\.)openchesstools\.com$/.test(url.hostname) ? env.CLERK_SECRET_KEY : env.CLERK_SECRET_KEY_TEST;
+  if (!env.DB || !hemmelig) return feil(503, 'Kontoer er ikke satt opp');
+
+  const token = req.headers.get('Authorization')?.match(/^Bearer (.+)$/)?.[1];
+  if (!token) return feil(401, 'Ikke logget inn');
+  const { data, errors } = await verifyToken(token, { secretKey: hemmelig });
+  // `sub` er kontoens id hos Clerk.
+  const konto = (data as { sub?: unknown } | undefined)?.sub;
+  if (typeof konto !== 'string' || !konto) {
+    // Grunnen til at Clerk avviste tokenet, som «jwk-kid-mismatch» når nøkkelen er fra en annen instans.
+    // Den sier ingenting om kontoen, så den kan stå i svaret og gjøre feilen lett å finne.
+    const avvist = (errors ?? []) as { reason?: string; message: string }[];
+    console.warn('Token avvist:', avvist.map((e) => e.message));
+    const grunner = avvist.map((e) => e.reason ?? e.message);
+    return feil(401, 'Ikke logget inn', grunner.join(', ') || undefined);
+  }
+
+  const db = env.DB;
+  skjema ??= db
+    .prepare(SKJEMA)
+    .run()
+    .catch((e) => {
+      skjema = null;
+      throw e;
+    });
+  await skjema;
+  const svar = await api(req, db, konto);
+  // Når kontoen slettes, slettes den også hos Clerk, etter dataene. Feiler det, kan brukeren prøve igjen.
+  if (url.pathname === '/api/konto' && req.method === 'DELETE' && svar.ok) {
+    try {
+      await createClerkClient({ secretKey: hemmelig }).users.deleteUser(konto);
+    } catch {
+      return feil(502, 'Kontoen ble ikke slettet hos Clerk');
+    }
+  }
+  return svar;
+}

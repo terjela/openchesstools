@@ -5,6 +5,8 @@
   "name": "openchesstools",
   "main": "worker/index.ts",
   "compatibility_date": "2026-11-01",
+  // Loggene fra Workeren lagres hos Cloudflare, så feil i API-et kan leses i ettertid under Logs.
+  "observability": { "enabled": true },
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
