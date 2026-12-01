@@ -20,3 +20,4 @@ Vi har ingen egen aldersflyt. Personvernerklæringen sier at barn under 13 år t
 - Fremdriften lagres fortsatt som hendelser med tidsstempel og unik id, slik at hendelser fra flere enheter kan slås sammen uten tap. Det som slettes, for eksempel når en åpning nullstilles, må også kunne nå de andre enhetene.
 - Vi blir avhengige av Clerk. Flytter vi senere, må brukerne logge inn på nytt, men treningsdataene ligger hos oss og knyttes til en ny id.
 - Eksport og import til fil blir værende, for dem som ikke logger inn.
+- Når man logger ut, fjernes profilens data fra nettleseren, etter at det som ikke er lastet opp ennå er sendt. Fremdriften ligger på kontoen og kommer tilbake ved neste innlogging. Er man uten nett og noe ikke er lastet opp, får man vite at det går tapt før man logger ut. På egen enhet trenger man aldri å logge ut, så utlogging er for delte og lånte maskiner, og der skal ingenting bli liggende.
