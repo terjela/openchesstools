@@ -13,8 +13,11 @@ export const REKKEMAL = [3, 7, 14, 30, 50, 100];
 export const KOMBOMAL = [10, 25, 50];
 export const APNINGSMAL = [5, 10, 25];
 export const SVARMAL = [100, 500, 2000];
-/** Så mange ulike tabber brukeren har straffet (se «Straff» i GLOSSARY.md). */
-export const STRAFFEMAL = [1, 10, 50, 100];
+/**
+ * Så mange ulike tabber brukeren har straffet (se «Straff» i GLOSSARY.md). Det første målet er ikke
+ * 1, for vanlige tabber kommer ofte i de første linjene, og da kom trofeene for tett.
+ */
+export const STRAFFEMAL = [3, 10, 50, 100];
 
 /** Rekken bytter figur når den har vart så mange dager. */
 export const FIGURER = [
@@ -43,9 +46,20 @@ export const FORSTE_LINJE = 'linje:forste';
 export const FEILFRI_LINJE = 'linje:feilfri';
 /** Så mange svar må en linje ha for å kunne være feilfri. */
 export const MIN_FEILFRI = 3;
+/**
+ * Så mange svar må en feilfri linje ha for å gi trofeet. Flere enn de første linjene har (START_DYBDE),
+ * så det kommer først når linjene går dypere, og ikke sammen med trofeet for første linje.
+ */
+export const MIN_PLETTFRI = 6;
 export const BEGGE_FARGER = 'farger';
 export const kombotrofe = (n: number) => `kombo:${n}`;
 export const straffetrofe = (n: number) => `straff:${n}`;
+
+/**
+ * Trofeer som ikke deles ut lenger, men som står på hylla hos dem som vant dem (et trofé mistes
+ * aldri), foran trofeet som tok over plassen.
+ */
+export const UTGATTE: Record<string, string> = { 'straff:1': straffetrofe(STRAFFEMAL[0]) };
 
 /** Alle de felles trofeene som finnes, i den rekkefølgen de står på hylla. */
 export const FELLES: string[] = [
@@ -58,6 +72,10 @@ export const FELLES: string[] = [
   ...APNINGSMAL.map((n) => `apninger:${n}`),
   BEGGE_FARGER,
 ];
+
+/** De felles trofeene på hylla: alle som finnes, og de utgåtte som er vunnet. */
+export const fellesPaHylla = (vunnet: (id: string) => boolean) =>
+  FELLES.flatMap((id) => [...Object.keys(UTGATTE).filter((u) => UTGATTE[u] === id && vunnet(u)), id]);
 
 /**
  * Funnene som finnes (se «Funn» i GLOSSARY.md), i den rekkefølgen de står på hylla. `treff` kjenner

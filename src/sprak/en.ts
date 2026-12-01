@@ -95,7 +95,7 @@ export const en: Tekst = {
     ingenTreff: 'No openings match the search.',
     viserForste: (n: number) => `Showing the ${n} most common. Search to find more.`,
     slikTrenerDu:
-      'You play your own moves, and the opponent answers with moves people at your level actually play. Your moves are compared with master games and Stockfish, and positions come back for review, mistakes after only ten minutes.',
+      'You play your own moves, and the opponent answers with moves people at your level actually play. Your moves are compared with master games and Stockfish, and positions come back for review: mistakes later in the same session, the rest after a day and then less and less often.',
     begynnHer: 'A good place to start',
     begynnHerHjelp: 'The most played openings on Lichess, with the colour that chooses them.',
     trenSomFarge: (farge: string) => `Train as ${farge.toLowerCase()}`,
@@ -221,8 +221,8 @@ export const en: Tekst = {
       ].join(' · '),
     tilbakeSnart: (nr: number[]) =>
       nr.length === 1
-        ? `Back for review in ten minutes: the position at move ${nr[0]}.`
-        : `Back for review in ten minutes: the positions at moves ${og(nr.map(String))}.`,
+        ? `Back later in this session: the position at move ${nr[0]}.`
+        : `Back later in this session: the positions at moves ${og(nr.map(String))}.`,
     motstanderSpilte: (trekk: string) => `Last move: ${trekk}.`,
     ingenTelte: 'No new answers count on this line.',
     nyLinjeHjelp: 'Press Enter for a new line.',
@@ -314,8 +314,9 @@ export const en: Tekst = {
       flere: (n: number) => `+ ${n} more`,
       feilfri: 'Flawless line!',
       ikkeVunnet: 'Not won yet',
-      vunnet: (tid: number) =>
-        `Won ${new Date(tid).toLocaleDateString('en', { day: 'numeric', month: 'long', year: 'numeric' })}`,
+      lukk: 'Close',
+      vunnet: 'Won',
+      dato: (tid: number) => new Date(tid).toLocaleDateString('en', { day: 'numeric', month: 'long', year: 'numeric' }),
       hylleRekke: 'Your streak',
       dager: (n: number) => flertall(n, 'day'),
       figurene: 'The figures in the streak',
@@ -340,7 +341,7 @@ export const en: Tekst = {
         const n = Number(verdi);
         if (id === 'linje:forste') return { navn: 'Off you go', krav: 'Finish your first line' };
         if (id === 'linje:feilfri')
-          return { navn: 'Spotless', krav: 'Finish a line of at least three moves without mistakes and without hints' };
+          return { navn: 'Spotless', krav: 'Finish a line of at least six moves without mistakes and without hints' };
         if (slag === 'rekke') return { navn: `${n} days in a row`, krav: `Keep your streak going for ${n} days` };
         if (slag === 'kombo') return { navn: `Combo ×${n}`, krav: `${n} accepted answers in a row without a hint` };
         if (slag === 'straff')

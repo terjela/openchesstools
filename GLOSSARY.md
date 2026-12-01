@@ -141,7 +141,7 @@ _Avoid_: Hint, teori
 ### Fremdrift
 
 **Repetisjon**:
-At en **Stilling** kommer tilbake etter et tidsrom som vokser når brukeren svarer **Godkjent** og nullstilles ved **Feil** eller **Vist svar**. Med **Hint** krymper tidsrommet ett trinn. Et **Godkjent** svar før stillingen har kommet tilbake endrer ikke tidsrommet: bare et svar etter at tidsrommet er ute viser at stillingen sitter over tid.
+At en **Stilling** kommer tilbake etter et tidsrom som vokser når brukeren svarer **Godkjent** og nullstilles ved **Feil** eller **Vist svar**. Med **Hint** krymper tidsrommet ett trinn. En stilling som er nullstilt, kommer ikke tilbake etter en bestemt tid, men senere i samme økt, når brukeren har svart på noen andre stillinger i **Åpningen**, eller i neste økt. Klarer brukeren den da, kommer den igjen dagen etter, og så stadig sjeldnere. Har brukeren bommet på en stilling flere ganger, blir tidsrommene kortere, men aldri under én dag. Et **Godkjent** svar før stillingen har kommet tilbake endrer ikke tidsrommet: bare et svar etter at tidsrommet er ute viser at stillingen sitter over tid.
 _Avoid_: Spaced repetition, drill
 
 **Dekning**:

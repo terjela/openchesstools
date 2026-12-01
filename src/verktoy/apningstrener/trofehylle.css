@@ -79,18 +79,34 @@
 }
 .trofe {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  padding: 16px 12px;
   border: 1px solid var(--linje);
   border-radius: 12px;
   background: var(--flate);
-  text-align: center;
 }
 .trofe.last {
   background: transparent;
   border-style: dashed;
+}
+/* Hele kortet er en knapp som åpner trofeet stort. */
+.trofe-knapp {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  overflow-wrap: anywhere;
+  padding: 16px 12px;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+.trofe:hover {
+  border-color: var(--linje-sterk);
 }
 .trofe .trofemerke {
   margin-bottom: 4px;
@@ -101,6 +117,54 @@
 }
 .trofe.last .trofe-navn {
   color: var(--dempet);
+}
+
+/* ---------------------------------------------------------------- et åpnet trofé */
+
+.trofevisning {
+  width: min(24rem, calc(100% - 32px));
+  max-height: calc(100% - 32px);
+  padding: 24px 24px 20px;
+  border: 1px solid var(--linje);
+  border-radius: 18px;
+  background: var(--flate);
+  color: var(--tekst);
+  box-shadow: 0 18px 50px rgb(0 0 0 / 0.35);
+  text-align: center;
+}
+.trofevisning[open] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.trofevisning::backdrop {
+  background: rgb(0 0 0 / 0.5);
+}
+.trofevisning-bilde {
+  margin-bottom: 8px;
+}
+.trofevisning-foto {
+  display: block;
+  width: min(320px, 70vw);
+  height: auto;
+  border-radius: 50%;
+  border: 6px solid var(--gull);
+  box-shadow: 0 0 0 2px #14201b;
+}
+.trofevisning-navn {
+  font-family: var(--skrift-tittel);
+  font-size: 1.4rem;
+  overflow-wrap: anywhere;
+}
+.trofevisning p {
+  margin: 0;
+}
+.trofevisning-status {
+  font-weight: 600;
+}
+.trofevisning .knapp {
+  margin-top: 12px;
 }
 
 /* ---------------------------------------------------------------- stigene i åpningene */

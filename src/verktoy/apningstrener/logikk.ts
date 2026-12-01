@@ -85,9 +85,22 @@ export const DARLIG_TAP = 100;
 export const OPPLASING = [0.2, 0.1, 0.05, 0.02];
 const MIN_PARTIER_PA_NIVA = 50;
 const DAG = 24 * 60 * 60 * 1000;
-/** Dager til neste repetisjon, per trinn. Trinn 0 er «om ti minutter». */
-export const INTERVALLER = [10 / (24 * 60), 1, 3, 7, 16, 35, 80];
+/**
+ * Dager til neste repetisjon, per trinn. Trinn 0 regnes ikke i tid, men i svar: stillingen kommer
+ * igjen senere i økta (se ETTER_FEIL), eller i neste økt.
+ */
+export const INTERVALLER = [0, 1, 3, 7, 16, 35, 80];
 export const MESTRET_TRINN = 2;
+/** Så mange andre svar i samme åpning og farge før en stilling på trinn 0 kommer igjen i økta. */
+export const ETTER_FEIL = 8;
+/** Så lang pause mellom svarene at det regnes som en ny økt, og stillinger på trinn 0 er klare. */
+export const OKTPAUSE = 60 * 60 * 1000;
+/**
+ * Tidsrommene krymper for en stilling brukeren har bommet på flere ganger: med denne faktoren for
+ * hver bom utover den første, høyst BOM_MAKS ganger, og aldri under én dag.
+ */
+export const BOM_FAKTOR = 0.5;
+export const BOM_MAKS = 2;
 
 export const epd = (pos: Chess) => makeFen(pos.toSetup()).split(' ').slice(0, 4).join(' ');
 export const rensSan = (san: string) => san.replace(/[+#?!]/g, '');
@@ -267,9 +280,10 @@ export function velgMottrekk(kandidater: Andel[], tilfeldig: () => number = Math
  * `godkjent`: det siste trekket brukeren fikk godkjent i stillingen, også om siste svar var feil.
  * `paRad`: hvor mange av de siste svarene i stillingen som var godkjent uten hjelp, på rad. Her
  * teller også svar før stillingen har forfalt, så det sier om brukeren har klart den i det siste,
- * ikke om den sitter over tid.
+ * ikke om den sitter over tid. `bom`: hvor mange ganger stillingen er svart feil eller har fått vist
+ * svaret.
  */
-export type Repetisjon = { trinn: number; forfall: number; siste: Svar; godkjent?: string; paRad: number };
+export type Repetisjon = { trinn: number; forfall: number; siste: Svar; godkjent?: string; paRad: number; bom: number };
 
 /** Nøkkelen en stilling har i repetisjonene. */
 export const nokkel = (s: Pick<Svar, 'farge' | 'epd'>) => `${s.farge} ${s.epd}`;
@@ -284,21 +298,62 @@ function nyttTrinn(s: Svar, forrige: number): number {
   return Math.min(forrige + 1, INTERVALLER.length - 1);
 }
 
-/** Regner ut repetisjonstilstanden for hver stilling ved å spille av alle svar i rekkefølge. */
-export function repetisjoner(svar: Svar[]): Map<string, Repetisjon> {
+/** Tidsrommet etter et svar på et trinn over 0, kortere for en stilling brukeren har bommet på flere ganger. */
+function intervall(trinn: number, bom: number): number {
+  const faktor = BOM_FAKTOR ** Math.min(Math.max(bom - 1, 0), BOM_MAKS);
+  return Math.max(INTERVALLER[1], INTERVALLER[trinn] * faktor) * DAG;
+}
+
+/**
+ * Regner ut repetisjonstilstanden for hver stilling ved å spille av alle svar i rekkefølge.
+ *
+ * En stilling på trinn 0 (ny feil, vist svar, bytte til teorien) kommer igjen når brukeren har gitt
+ * ETTER_FEIL andre svar i samme åpning og farge, eller i neste økt: etter OKTPAUSE, eller når svaret
+ * ble gitt før `oktStart`. Uten `oktStart` er alle stillinger på trinn 0 klare, som når man ser på
+ * åpningene utenfor en økt.
+ */
+export function repetisjoner(svar: Svar[], oktStart = Infinity): Map<string, Repetisjon> {
   const kart = new Map<string, Repetisjon>();
+  // Svar så langt i hver åpning og farge, og for hver stilling på trinn 0: når den havnet der, og
+  // hvor mange svar det da var i åpningen.
+  const antall = new Map<string, number>();
+  const feil = new Map<string, { tid: number; antall: number }>();
+  const gruppe = (s: Pick<Svar, 'farge' | 'apning'>) => `${s.farge} ${s.apning}`;
+  /** Om en stilling på trinn 0 er klar igjen ved tiden `na`: nok svar siden, eller en ny økt. */
+  const klarIgjen = (r: Repetisjon, na: number) => {
+    const f = feil.get(nokkel(r.siste))!;
+    return (
+      (antall.get(gruppe(r.siste)) ?? 0) - f.antall >= ETTER_FEIL ||
+      na - f.tid >= OKTPAUSE ||
+      (f.tid < oktStart && na >= oktStart)
+    );
+  };
+
   for (const s of [...svar].sort((a, b) => a.tid - b.tid)) {
-    const forrige = kart.get(nokkel(s));
+    const k = nokkel(s);
+    const forrige = kart.get(k);
     const godkjent = erGodkjent(s.utfall) ? s.trekk : forrige?.godkjent;
     const trinn = nyttTrinn(s, forrige?.trinn ?? 0);
     const paRad = erGodkjent(s.utfall) && !s.hjelp && !s.byttet ? (forrige?.paRad ?? 0) + 1 : 0;
+    const bom = (forrige?.bom ?? 0) + (!erGodkjent(s.utfall) || s.hjelp === 'svar' ? 1 : 0);
     // Et godkjent svar før stillingen har forfalt sier ikke at den sitter over tid: trinn og forfall
     // står. Ellers ville samme stilling to ganger på rad i én økt telle som mestret.
-    if (forrige && s.tid < forrige.forfall && trinn > forrige.trinn) {
-      kart.set(nokkel(s), { ...forrige, siste: s, godkjent, paRad });
-      continue;
+    const forTidlig = forrige && (forrige.trinn === 0 ? !klarIgjen(forrige, s.tid) : s.tid < forrige.forfall);
+    if (forrige && forTidlig && trinn > forrige.trinn) {
+      kart.set(k, { ...forrige, siste: s, godkjent, paRad });
+    } else {
+      kart.set(k, { trinn, forfall: trinn ? s.tid + intervall(trinn, bom) : s.tid, siste: s, godkjent, paRad, bom });
+      if (!trinn) feil.set(k, { tid: s.tid, antall: (antall.get(gruppe(s)) ?? 0) + 1 });
     }
-    kart.set(nokkel(s), { trinn, forfall: s.tid + INTERVALLER[trinn] * DAG, siste: s, godkjent, paRad });
+    antall.set(gruppe(s), (antall.get(gruppe(s)) ?? 0) + 1);
+  }
+
+  // Stillingene på trinn 0 forfaller med en gang de er klare igjen, ellers når pausen er over.
+  for (const r of kart.values()) {
+    if (r.trinn) continue;
+    const f = feil.get(nokkel(r.siste))!;
+    const klar = (antall.get(gruppe(r.siste)) ?? 0) - f.antall >= ETTER_FEIL || f.tid < oktStart;
+    r.forfall = klar ? f.tid : f.tid + OKTPAUSE;
   }
   return kart;
 }
@@ -313,7 +368,7 @@ export function forfalte(rep: Map<string, Repetisjon>, apning: string, farge: Fa
 /**
  * Repetisjonene i en åpning med én farge: hvor mange stillinger som er klare nå, og når den neste
  * av de andre forfaller (null når det ikke er noen). Alle stillinger brukeren har svart på
- * repeteres, ikke bare feilene; en feil kommer tilbake etter INTERVALLER[0].
+ * repeteres, ikke bare feilene; en feil kommer tilbake senere i økta (se `repetisjoner`).
  */
 export function repetisjonsstatus(
   rep: Map<string, Repetisjon>,

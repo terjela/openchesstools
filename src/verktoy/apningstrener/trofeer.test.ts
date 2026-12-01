@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { type Farge, type Svar, type Utfall, DAGSKRAV } from './logikk';
 import { BILDEKRAV, bildeFor, bildestillinger, bildetittel, fraBilder, funnI } from './trofeer';
-import { apningstrofe, bildenavn, figur, fraMilepaeler, fraSvar, gradFor, nesteFigur, nye, stiger } from './trofeer';
+import { apningstrofe, bildenavn, figur, fraMilepaeler, fellesPaHylla, fraSvar, gradFor, nesteFigur, nye, stiger } from './trofeer';
 
 const dag = (n: number) => new Date(2026, 9, n, 12).getTime();
 let lopenr = 0;
@@ -144,8 +144,18 @@ it('lager bildenavn av åpningsfamilien', () => {
 it('teller ulike tabber som er straffet, ikke samme tabbe flere ganger', () => {
   const straff = (e: string): Svar => ({ ...svar('a', 'hvit', dag(1)), epd: e, straff: true });
   const samme = Array.from({ length: 12 }, () => straff('samme'));
-  expect(fraSvar(samme, dag(1))).toContain('straff:1');
-  expect(fraSvar(samme, dag(1))).not.toContain('straff:10');
+  expect(fraSvar(samme, dag(1))).not.toContain('straff:3');
+  const tre = Array.from({ length: 3 }, (_, i) => straff(`tabbe${i}`));
+  expect(fraSvar(tre, dag(1))).toContain('straff:3');
+  expect(fraSvar(tre, dag(1))).not.toContain('straff:10');
   const ulike = Array.from({ length: 10 }, (_, i) => straff(`tabbe${i}`));
   expect(fraSvar(ulike, dag(1))).toContain('straff:10');
+});
+
+it('viser et utgått trofé på hylla bare hos den som vant det, foran det som tok over', () => {
+  const uten = fellesPaHylla(() => false);
+  expect(uten).not.toContain('straff:1');
+  const med = fellesPaHylla((id) => id === 'straff:1');
+  expect(med.indexOf('straff:1')).toBe(med.indexOf('straff:3') - 1);
+  expect(med.length).toBe(uten.length + 1);
 });

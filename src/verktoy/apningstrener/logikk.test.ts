@@ -34,7 +34,8 @@ import {
   vurderTrekk,
   anbefalinger,
   repetisjonsstatus,
-  INTERVALLER,
+  ETTER_FEIL,
+  OKTPAUSE,
 } from './logikk';
 import { tolkTrekk } from './logikk';
 
@@ -258,11 +259,47 @@ describe('repetisjon', () => {
   });
 
   it('skiller stillingene som er klare nå fra når den neste forfaller', () => {
-    const rep = repetisjoner([svar('p', 0, 'riktig'), svar('q', DAG / 2, 'feil')]);
-    // Rett etter feilen: ingenting klart, feilen kommer om ti minutter.
-    expect(repetisjonsstatus(rep, 'a', 'hvit', DAG / 2)).toEqual({ klare: 0, neste: DAG / 2 + INTERVALLER[0] * DAG });
-    expect(repetisjonsstatus(rep, 'a', 'hvit', 2 * DAG)).toEqual({ klare: 2, neste: null });
-    expect(repetisjonsstatus(rep, 'a', 'sort', 2 * DAG)).toEqual({ klare: 0, neste: null });
+    const svarene = [svar('p', 0, 'riktig'), svar('q', DAG / 2, 'feil')];
+    // I økta, rett etter feilen: ingenting klart, og feilen venter på flere svar eller en pause.
+    const iOkta = repetisjoner(svarene, DAG / 2 - 1);
+    expect(repetisjonsstatus(iOkta, 'a', 'hvit', DAG / 2)).toEqual({ klare: 0, neste: DAG / 2 + OKTPAUSE });
+    // Utenfor økta er feilen klar med en gang.
+    expect(repetisjonsstatus(repetisjoner(svarene), 'a', 'hvit', DAG / 2)).toEqual({ klare: 1, neste: DAG });
+    expect(repetisjonsstatus(iOkta, 'a', 'hvit', 2 * DAG)).toEqual({ klare: 2, neste: null });
+    expect(repetisjonsstatus(iOkta, 'a', 'sort', 2 * DAG)).toEqual({ klare: 0, neste: null });
+  });
+
+  it('lar en feil komme igjen etter noen andre svar i økta, ikke etter en tid', () => {
+    const andre = (n: number, fra: number) => Array.from({ length: n }, (_, i) => svar(`x${i}`, fra + i + 1, 'riktig'));
+    const start = 0;
+    const forFa = repetisjoner([svar('p', 1, 'feil'), ...andre(ETTER_FEIL - 1, 1)], start);
+    expect(forfalte(forFa, 'a', 'hvit', 100).map((r) => r.siste.epd)).not.toContain('p');
+    const nok = repetisjoner([svar('p', 1, 'feil'), ...andre(ETTER_FEIL, 1)], start);
+    expect(forfalte(nok, 'a', 'hvit', 100).map((r) => r.siste.epd)).toContain('p');
+    // Svar i en annen åpning teller ikke.
+    const annen = andre(ETTER_FEIL, 1).map((s) => ({ ...s, apning: 'b' }));
+    expect(forfalte(repetisjoner([svar('p', 1, 'feil'), ...annen], start), 'a', 'hvit', 100)).toEqual([]);
+    // Etter en lang pause er feilen klar uansett.
+    expect(forfalte(repetisjoner([svar('p', 1, 'feil')], start), 'a', 'hvit', 1 + OKTPAUSE)).toHaveLength(1);
+  });
+
+  it('går ikke opp et trinn når feilen svares riktig før den er klar igjen', () => {
+    const tidlig = repetisjoner([svar('p', 0, 'feil'), svar('p', 60_000, 'riktig')], 0);
+    expect(tidlig.get('hvit p')).toMatchObject({ trinn: 0 });
+    const andre = Array.from({ length: ETTER_FEIL }, (_, i) => svar(`x${i}`, 1 + i, 'riktig'));
+    const klar = repetisjoner([svar('p', 0, 'feil'), ...andre, svar('p', 60_000, 'riktig')], 0);
+    expect(klar.get('hvit p')).toMatchObject({ trinn: 1, forfall: 60_000 + DAG });
+  });
+
+  it('gir kortere tidsrom til en stilling brukeren har bommet på flere ganger', () => {
+    // Bommet én gang: tidsrommene som vanlig.
+    const en = repetisjoner([svar('p', 0, 'feil'), svar('p', DAG, 'riktig'), svar('p', 2 * DAG, 'riktig')]);
+    expect(en.get('hvit p')).toMatchObject({ trinn: 2, bom: 1, forfall: 2 * DAG + 3 * DAG });
+    // Bommet to ganger: halvparten, men aldri under en dag.
+    const to = repetisjoner([svar('p', 0, 'feil'), svar('p', DAG, 'feil'), svar('p', 2 * DAG, 'riktig'), svar('p', 3 * DAG, 'riktig')]);
+    expect(to.get('hvit p')).toMatchObject({ trinn: 2, bom: 2, forfall: 3 * DAG + 1.5 * DAG });
+    const toForste = repetisjoner([svar('p', 0, 'feil'), svar('p', DAG, 'feil'), svar('p', 2 * DAG, 'riktig')]);
+    expect(toForste.get('hvit p')!.forfall).toBe(3 * DAG);
   });
 });
 
