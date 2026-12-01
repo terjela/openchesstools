@@ -61,6 +61,18 @@ export const nb = {
     slettet: (navn: string) => `${navn} er slettet.`,
     laget: (navn: string) => `${navn} er laget og tatt i bruk.`,
   },
+  konto: {
+    tittel: 'Konto',
+    forklaring:
+      'Logg inn for å ha fremdriften i denne profilen på flere enheter, og for at den ikke skal gå tapt. Alt virker også uten.',
+    loggInn: 'Logg inn',
+    loggInnIgjen: 'Logg inn igjen',
+    loggUt: 'Logg ut',
+    innlogget: (hvem: string) => `Logget inn som ${hvem}.`,
+    utlopt: 'Innloggingen har gått ut. Logg inn igjen for å synkronisere. Du kan trene videre så lenge.',
+    annenInnlogget: (profil: string) =>
+      `Bare én profil i denne nettleseren kan være logget inn om gangen, og nå er det ${profil}. Logg ut der først.`,
+  },
   innstillinger: {
     tittel: 'Innstillinger',
     sprak: 'Språk',

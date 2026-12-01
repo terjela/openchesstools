@@ -3,6 +3,7 @@ import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { SPRAK, type Sprak, settSprak, tekst, useSprak } from '../tekst';
 import { ProfilKontekst, rensNavn, useProfiler, useProfilene, type Profil } from './profiler';
 import { FLAGG } from './Flagg';
+import { Innlogging, Konto } from './konto';
 import { Logo } from './Logo';
 import { Forbokstav, ProfilVelger } from './ProfilVelger';
 import { useTittel } from './tittel';
@@ -16,6 +17,7 @@ export function Ramme() {
   const forside = useLocation().pathname === '/';
   return (
     <ProfilKontekst.Provider value={profilene}>
+      <Innlogging />
       <div className="ramme">
         <header className="topp">
           <div className="topp-inn">
@@ -145,6 +147,7 @@ function Innstillinger() {
       <h1 className="tittel">{t.tittel}</h1>
       <Sprakvalg />
       <Profiler />
+      <Konto />
       <Suspense fallback={null}>
         {verktoy.map((v) => v.Innstillinger && <v.Innstillinger key={`${v.id}-${aktiv.id}`} profil={aktiv.id} />)}
       </Suspense>

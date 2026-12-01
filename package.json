@@ -17,6 +17,8 @@
     "navn": "node scripts/bygg-apningsnavn.mjs"
   },
   "dependencies": {
+    "@clerk/localizations": "^4.28.0",
+    "@clerk/react": "^6.19.7",
     "chessground": "^9.2.1",
     "chessops": "^0.15.1",
     "react": "^19.3.1",
