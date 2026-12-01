@@ -1558,7 +1558,13 @@ function Okt() {
   const domHer = melding !== null && sti.length === melding.stiFor.length;
   const domTrekk = melding ? nummerert(data.start.length + melding.stiFor.length, melding.trekk) : '';
   // Teori der Stockfish mener andre teoritrekk er klart bedre, får eget merke i stedet for «Riktig».
-  const domEtikettUtfall = melding?.avvik?.slag === 'bedre' ? 'bedre' : (melding?.utfall ?? 'ukjent');
+  // Et godt trekk der stillingen ikke har teori, skal ikke se ut som om det finnes bedre teori.
+  const domEtikettUtfall =
+    melding?.avvik?.slag === 'bedre'
+      ? 'bedre'
+      : melding?.utfall === 'utenfor' && melding.utenTeori
+        ? 'utenTeori'
+        : (melding?.utfall ?? 'ukjent');
   // Utenfor teorien står trekket ditt nederst i teorilisten, så du ser hvor sjelden det er.
   const visteAlternativer =
     melding?.avvik?.slag === 'utenfor' && !melding.alternativer.some((a) => a.s === melding.trekk)
