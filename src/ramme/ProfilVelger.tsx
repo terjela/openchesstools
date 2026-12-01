@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { tekst } from '../tekst';
+import { Konto } from './konto';
 import { rensNavn, useProfiler } from './profiler';
 
 const t = tekst.profiler;
@@ -112,6 +113,7 @@ export function ProfilVelger() {
               {t.lag}
             </button>
           </form>
+          <Konto kompakt />
           <Link to="/innstillinger" className="profilpanel-lenke" onClick={lukk}>
             {t.administrer}
           </Link>

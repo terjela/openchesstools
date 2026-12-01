@@ -62,6 +62,18 @@ export const en: Tekst = {
     slettet: (navn: string) => `${navn} has been deleted.`,
     laget: (navn: string) => `${navn} has been created and is now in use.`,
   },
+  konto: {
+    tittel: 'Account',
+    forklaring:
+      'Sign in to have the progress in this profile on all your devices, and to make sure it is not lost. Everything works without it too.',
+    loggInn: 'Sign in',
+    loggInnIgjen: 'Sign in again',
+    loggUt: 'Sign out',
+    innlogget: (hvem: string) => `Signed in as ${hvem}.`,
+    utlopt: 'Your sign-in has expired. Sign in again to sync. You can keep training meanwhile.',
+    annenInnlogget: (profil: string) =>
+      `Only one profile in this browser can be signed in at a time, and right now it is ${profil}. Sign out there first.`,
+  },
   innstillinger: {
     tittel: 'Settings',
     sprak: 'Language',
@@ -119,6 +131,7 @@ export const en: Tekst = {
     ingenRepetisjon: 'Nothing to review yet',
     pagaende: 'Continue where you left off',
     slettTittel: 'Delete progress',
+    slettKreverNett: 'The progress was not deleted. When the profile is signed in, it is deleted on the server, so you need to be online.',
     slettEn: (variant: string, farge: string) =>
       `Delete your progress in ${variant} as ${farge.toLowerCase()}? All your answers there will be deleted, and this cannot be undone.`,
     slettAlle: (familie: string) =>

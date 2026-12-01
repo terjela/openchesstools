@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded by ADR 0010
 ---
 
 # Fremdrift lagres lokalt, uten backend, men klar for kontoer senere

@@ -1,13 +1,26 @@
-// Cloudflare Workers med statiske filer: nettstedet er bare innholdet i dist.
+// Cloudflare Workers med statiske filer: nettstedet er innholdet i dist, og Workeren i worker/ tar bare
+// /api/*, for kontoene (docs/adr/0010-frivillig-konto-med-clerk.md).
 // «name» må være det samme som navnet på Workeren i Cloudflare.
 {
   "name": "openchesstools",
+  "main": "worker/index.ts",
   "compatibility_date": "2026-11-01",
   "assets": {
     "directory": "./dist",
+    "binding": "ASSETS",
+    // Alt annet enn API-et serveres rett fra filene, uten å gå innom Workeren.
+    "run_worker_first": ["/api/*"],
     // Adresser som /apningstrener/... finnes ikke som filer; appen tar dem (BrowserRouter).
     "not_found_handling": "single-page-application"
   },
+  // Treningsdataene til dem som logger inn (worker/api.ts). Tabellen lages av Workeren selv.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "openchesstools",
+      "database_id": "350cfead-2797-40f6-b240-9f1c41130133"
+    }
+  ],
   // Andre grener enn main får en forhåndsvisning med `wrangler preview`, som krever denne blokken.
   // Den kan være tom: assets og innstillingene over gjelder også for forhåndsvisningene.
   "previews": {}

@@ -642,6 +642,19 @@ select.sprakvalg {
   font-weight: 600;
 }
 
+.profilpanel-konto {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--linje);
+}
+
+.profilpanel-konto p {
+  margin: 0;
+  font-size: 14px;
+}
+
 .profilrad {
   display: flex;
   flex-wrap: wrap;

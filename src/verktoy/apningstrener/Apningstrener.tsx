@@ -6,7 +6,7 @@ import { makeSan, parseSan } from 'chessops/san';
 import { makeSquare, parseSquare, parseUci } from 'chessops/util';
 import { Brett } from '../../brett/Brett';
 import { prosent, tekst } from '../../tekst';
-import { alleSvar, alleTrofeer, hentValg, lagreSvar, lagreTrofeer, lagreValg, slettSvar } from './lager';
+import { alleSvar, alleTrofeer, hentValg, lagreSvar, lagreTrofeer, lagreValg, slettSvar, synkroniser } from './lager';
 import {
   type Apning,
   type Apningsinfo,
@@ -159,18 +159,33 @@ function Velg({ profil }: { profil: string }) {
     hentOversikt()
       .then(setOversikt)
       .catch(() => setOversikt('mangler'));
-    Promise.all([alleSvar(profil), alleTrofeer(profil)]).then(async ([s, trofeer]) => {
-      setSvar(s);
-      setSvarHentet(true);
-      // Trofeer profilen alt har fortjent, deles ut i det stille, så tallet stemmer.
-      const vunnet = nye(
-        trofeer.map((x) => x.id),
-        fraSvar(s, Date.now()),
-        Date.now(),
-      );
-      setAntallTrofeer(trofeer.length + vunnet.length);
-      await lagreTrofeer(profil, vunnet);
-    });
+    let avbrutt = false;
+    const last = () =>
+      Promise.all([alleSvar(profil), alleTrofeer(profil)]).then(async ([s, trofeer]) => {
+        if (avbrutt) return;
+        setSvar(s);
+        setSvarHentet(true);
+        // Trofeer profilen alt har fortjent, deles ut i det stille, så tallet stemmer.
+        const vunnet = nye(
+          trofeer.map((x) => x.id),
+          fraSvar(s, Date.now()),
+          Date.now(),
+        );
+        setAntallTrofeer(trofeer.length + vunnet.length);
+        await lagreTrofeer(profil, vunnet);
+      });
+    // Det som ligger her, vises med en gang. Er profilen koblet til en konto, hentes det på nytt når kopien
+    // er byttet ut med det kontoen har (ADR 0010).
+    void last()
+      .then(() => synkroniser(profil))
+      .then((byttet) => {
+        if (!byttet || avbrutt) return;
+        setValg(hentValg(profil));
+        return last();
+      });
+    return () => {
+      avbrutt = true;
+    };
   }, [profil]);
 
   // Brettet for å sette opp stillingen er lukket til brukeren åpner det, eller har trekk i adressen.
@@ -227,10 +242,18 @@ function Velg({ profil }: { profil: string }) {
 
   // `alle`: hele familien slettes, ellers bare den ene raden.
   const [sletter, setSletter] = useState<{ familie: string; rader: Pagaende[]; alle: boolean } | null>(null);
+  // Er profilen logget inn, slettes fremdriften på serveren, og det krever nett.
+  // Spørsmålet slettingen feilet for; et nytt spørsmål begynner uten feilmelding.
+  const [kunneIkkeSlette, setKunneIkkeSlette] = useState<typeof sletter>(null);
   const bekreftSlett = async () => {
     if (!sletter) return;
     const ider = new Set(sletter.rader.flatMap((r) => r.ider));
-    await slettSvar(profil, [...ider]);
+    try {
+      await slettSvar(profil, [...ider]);
+    } catch {
+      setKunneIkkeSlette(sletter);
+      return;
+    }
     setSvar((s) => s.filter((x) => !ider.has(x.id)));
     setSletter(null);
   };
@@ -388,6 +411,7 @@ function Velg({ profil }: { profil: string }) {
                         ? t.slettAlle(t.apningsnavn(g.familie))
                         : t.slettEn(t.apningsnavn(nyttNavn(sletter.rader[0].navn, g.familie) ?? g.familie), t[sletter.rader[0].farge])}
                     </p>
+                    {kunneIkkeSlette === sletter && <p role="alert">{t.slettKreverNett}</p>}
                     <div className="knapperad">
                       <button type="button" className="knapp fare liten" onClick={bekreftSlett}>
                         {t.slett}
@@ -911,11 +935,21 @@ function Okt({ profil }: { profil: string }) {
         setApning(info ? lagApning(info, lager) : 'mangler');
       })
       .catch(() => setApning('mangler'));
-    alleSvar(profil).then(setSvar);
-    alleTrofeer(profil).then((vunnet) => {
-      harTrofe.current = new Set(vunnet.map((x) => x.id));
-      setTrofeer(vunnet);
-    });
+    let avbrutt = false;
+    const last = () => {
+      alleSvar(profil).then((s) => !avbrutt && setSvar(s));
+      alleTrofeer(profil).then((vunnet) => {
+        if (avbrutt) return;
+        harTrofe.current = new Set(vunnet.map((x) => x.id));
+        setTrofeer(vunnet);
+      });
+    };
+    last();
+    // Som i oversikten: på nytt når kopien er byttet ut med det kontoen har.
+    void synkroniser(profil).then((byttet) => byttet && last());
+    return () => {
+      avbrutt = true;
+    };
   }, [id, profil]);
   useEffect(() => {
     hentNavn().then(setNavneliste);

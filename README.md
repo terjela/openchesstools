@@ -29,6 +29,17 @@ Cloudflare (Workers med statiske filer, se `wrangler.jsonc`) bygger og publisere
 - Deploy-kommando: `npx wrangler deploy` (andre grener: `npx wrangler versions upload`)
 - Node-versjon: `.node-version`
 
+## Kontoer
+
+Innlogging er frivillig og gjøres med Clerk (ADR 0010). Treningsdataene til dem som logger inn, ligger i en D1-database bak Workeren i `worker/`, som bare tar `/api/*`.
+
+- Den offentlige nøkkelen til Clerk står i `.env`.
+- Den hemmelige nøkkelen er hemmeligheten `CLERK_SECRET_KEY` på Workeren i Cloudflare, aldri i git.
+- Databasen er koblet til Workeren som `DB` i `wrangler.jsonc`. Tabellen lages av Workeren selv.
+- Mangler en av dem, svarer API-et at kontoer ikke er satt opp, og appen virker lokalt som før.
+
+`npm run dev` har ikke Workeren. For å prøve API-et lokalt: `npm run build`, så `npx wrangler dev`.
+
 ## Feil og ønsker
 
 Legg dem inn som [issues](../../issues). Velg mal for feil eller ønske.
