@@ -5,6 +5,8 @@ import { makeFen } from 'chessops/fen';
 import { makeSan, parseSan } from 'chessops/san';
 import { makeSquare, parseSquare, parseUci } from 'chessops/util';
 import { Brett } from '../../brett/Brett';
+import { Vurderingsstolpe } from '../../brett/Vurderingsstolpe';
+import { type Vurdering, fraHvit } from '../../brett/vurdering';
 import { prosent, tekst } from '../../tekst';
 import { alleSvar, alleTrofeer, hentValg, lagreSvar, lagreTrofeer, lagreValg, slettSvar, synkroniser } from './lager';
 import {
@@ -56,7 +58,7 @@ import { useId, useSyncExternalStore } from 'react';
 import { type Hjelp, DYBDE_STEG, LINJE_KLART, linjedybde, nokkel, tolkTrekk } from './logikk';
 import { erStraff, mottrekkEtterBehov, tabberEtterBehov, tabbestorrelse, velgTabbe } from './logikk';
 import type { Role } from 'chessops/types';
-import { analyser, vurderStilling } from './motor';
+import { type Linje, analyser, kjentVurdering, vurderingAv, vurderStilling } from './motor';
 import { hentStillingslager } from './stillingslager';
 import { type Feiring, Feiringskort, Kombo, Konfetti, Rekkestripe, hentBilder } from './Belonninger';
 import { spillLyd } from './lyd';
@@ -851,11 +853,42 @@ function useUtenHover() {
   );
 }
 
+/** Så lenge ventes det før en stilling som ikke er søkt fra før, søkes for å vise vurderingen. */
+const VURDERING_VENT = 250;
+
+/**
+ * Stockfish sin vurdering av stillingen, sett fra hvit, til visning. En stilling som ikke er søkt fra
+ * før, søkes først når den har stått litt, så det å holde over trekk ikke fyller køen foran søkene
+ * treneren selv trenger. Til svaret kommer, står den forrige vurderingen, merket som `gammel`, så
+ * stolpen ikke hopper til midten for hvert trekk. `fen` er null når ingenting skal vurderes.
+ */
+function useVurdering(fen: string | null): { vurdering: Vurdering | null; gammel: boolean } {
+  const [svar, setSvar] = useState<{ fen: string; vurdering: Vurdering | null } | null>(null);
+  useEffect(() => {
+    if (!fen) return;
+    let avbrutt = false;
+    const hvit = fen.split(' ')[1] === 'w';
+    const vis = (v: Promise<Linje>) =>
+      v.then(
+        (l) => !avbrutt && setSvar({ fen, vurdering: fraHvit(l, hvit) }),
+        () => !avbrutt && setSvar({ fen, vurdering: null }),
+      );
+    const kjent = kjentVurdering(fen);
+    if (kjent) vis(kjent);
+    const venter = kjent ? undefined : setTimeout(() => vis(vurderingAv(fen)), VURDERING_VENT);
+    return () => {
+      avbrutt = true;
+      clearTimeout(venter);
+    };
+  }, [fen]);
+  return { vurdering: svar?.vurdering ?? null, gammel: svar?.fen !== fen };
+}
+
 function Okt() {
   const { id = '', farge: fargeParam } = useParams();
   const farge: Farge = fargeParam === 'sort' ? 'sort' : 'hvit';
   const bruker = farge === 'hvit' ? 'white' : 'black';
-  const [{ niva, skrivTrekk, belonninger, lyd }] = useState(() => hentValg());
+  const [{ niva, skrivTrekk, belonninger, lyd, visVurdering }] = useState(() => hentValg());
   // Trekkene fra åpningens startstilling til en utgangsstilling brukeren har satt opp selv.
   const [params] = useSearchParams();
   const fraParam = params.get('fra') ?? '';
@@ -1455,6 +1488,22 @@ function Okt() {
         siste && 'from' in siste ? ([makeSquare(siste.from), makeSquare(siste.to)] as [string, string]) : undefined,
     };
   }, [data, pos, alle]);
+  // Stolpen ved brettet viser vurderingen av stillingen på brettet. Mens brukeren skal svare, står den
+  // på vurderingen før motstanderens siste trekk: ellers ville et hopp i stolpen røpe at motstanderen
+  // gjorde en tabbe, og det skal brukeren finne selv. Vurderingen etter mottrekket kommer med svaret.
+  const stolpeFen =
+    !visVurdering || !visning ? null : fase === 'din' && !forhandsviser && forMottrekket ? forMottrekket : visning.fen;
+  const stolpe = useVurdering(stolpeFen);
+  // Tallet ved dommen: vurderingen etter brukerens trekk.
+  const domFen = useMemo(() => {
+    if (!visVurdering || !data || !melding) return null;
+    try {
+      return makeFen(spill([...data.start, ...melding.stiFor, melding.trekk]).toSetup());
+    } catch {
+      return null;
+    }
+  }, [visVurdering, data, melding]);
+  const dom = useVurdering(domFen);
   // Pilene er tydeligere jo oftere trekket spilles, målt mot det vanligste, så et trekk som spilles
   // langt oftere enn de andre skiller seg ut. Uten andeler å gå etter (forslag fra Stockfish dypt i
   // teorien) blir alle pilene like.
@@ -1618,7 +1667,14 @@ function Okt() {
         ref={flateRef}
         style={flateTopp === null ? undefined : ({ '--brett-topp': `${flateTopp}px` } as CSSProperties)}
       >
-        <div className="okt-brett">
+        <div className={`okt-brett${visVurdering ? ' med-stolpe' : ''}`}>
+          {visVurdering && (
+            <Vurderingsstolpe
+              vurdering={stolpe.vurdering}
+              nederst={bruker}
+              gammel={stolpe.gammel || stolpeFen !== visning.fen}
+            />
+          )}
           {belonninger && blink > 0 && <span key={blink} className="brett-blink" aria-hidden="true" />}
           <Brett
             fen={visning.fen}
@@ -1659,6 +1715,9 @@ function Okt() {
                     {melding.avvik ? t.avvik[melding.avvik.slag] : t.utfall[domEtikettUtfall]}
                   </span>
                   {melding.straffet && <span className="utfall utfall-straffet">{t.straffetMerke}</span>}
+                  {dom.vurdering && !dom.gammel && (
+                    <span className="dom-vurdering notasjon">{t.vurderingDom(tekst.brett.vurdering(dom.vurdering))}</span>
+                  )}
                 </p>
                 {melding.avvik?.vant ? (
                   // Tydelig, men ikke masete: har brukeren valgt det samme før, holder én linje.

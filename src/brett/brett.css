@@ -109,3 +109,81 @@
 .brett .orientation-black coords coord:nth-child(odd) {
   color: var(--koord-pa-lys);
 }
+
+/*
+ * Vurderingsstolpen ved siden av brettet. Den hvite delen vokser fra hvits side av brettet; --hvit er
+ * hvor stor del av stolpen den er, fra 0 til 1. Fargene er faste, ikke fra temaet: hvit og sort er brikkefargene.
+ */
+.vurderingsstolpe {
+  --hvit: 0.5;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #3a3a3a;
+  /* Kanten skiller den hvite delen fra en lys bakgrunn. */
+  box-shadow:
+    0 0 0 1px var(--linje-sterk),
+    0 1px 2px rgba(20, 32, 27, 0.16);
+}
+
+.vurderingsstolpe-hvit {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: calc(var(--hvit) * 100%);
+  background: #f4f4f1;
+  transition: height 0.4s ease;
+}
+
+.vurderingsstolpe.snudd .vurderingsstolpe-hvit {
+  inset: 0 0 auto 0;
+}
+
+/* Midten markeres, så det synes om stillingen er lik. */
+.vurderingsstolpe::after {
+  content: '';
+  position: absolute;
+  inset: 50% 0 auto 0;
+  height: 1px;
+  background: rgba(128, 128, 128, 0.7);
+}
+
+.vurderingsstolpe-tall {
+  position: absolute;
+  inset: auto 0 2px 0;
+  z-index: 1;
+  font-family: var(--skrift-notasjon);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  letter-spacing: -0.04em;
+}
+
+.vurderingsstolpe-tall.hos-hvit {
+  color: #3a3a3a;
+}
+
+.vurderingsstolpe-tall.hos-sort {
+  inset: 2px 0 auto 0;
+  color: #f4f4f1;
+}
+
+.vurderingsstolpe.snudd .vurderingsstolpe-tall.hos-hvit {
+  inset: 2px 0 auto 0;
+}
+
+.vurderingsstolpe.snudd .vurderingsstolpe-tall.hos-sort {
+  inset: auto 0 2px 0;
+}
+
+.vurderingsstolpe.gammel .vurderingsstolpe-tall {
+  opacity: 0.45;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vurderingsstolpe-hvit {
+    transition: none;
+  }
+}

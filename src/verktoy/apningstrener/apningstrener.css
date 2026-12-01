@@ -1025,3 +1025,28 @@
   margin: 0 0 8px;
   color: var(--dempet);
 }
+
+/* Vurderingsstolpen står til venstre for brettet, like høy som det. */
+.okt-brett.med-stolpe {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 6px;
+}
+
+.okt-brett.med-stolpe > .brett,
+.okt-brett.med-stolpe > .brett-blink {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.okt-brett.med-stolpe > .vurderingsstolpe {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+/* Stockfish sin vurdering etter trekket, til høyre i dommen. */
+.dom-vurdering {
+  margin-left: auto;
+  color: var(--dempet);
+  font-size: 14px;
+}

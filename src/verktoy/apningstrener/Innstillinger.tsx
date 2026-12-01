@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { tekst } from '../../tekst';
 import { type Valg, hentValg, lagreValg } from './lager';
 
-type Bryter = 'skrivTrekk' | 'belonninger' | 'lyd';
+type Bryter = 'skrivTrekk' | 'belonninger' | 'lyd' | 'visVurdering';
 
 /** Åpningstrenerens egne valg, vist på innstillingssiden i rammen. */
 export default function Innstillinger() {
@@ -11,6 +11,7 @@ export default function Innstillinger() {
   const brytere: { felt: Bryter; navn: string; hjelp: string }[] = [
     { felt: 'belonninger', navn: t.belonninger.valg, hjelp: t.belonninger.valgHjelp },
     { felt: 'lyd', navn: t.belonninger.lydValg, hjelp: t.belonninger.lydValgHjelp },
+    { felt: 'visVurdering', navn: t.visVurderingValg, hjelp: t.visVurderingValgHjelp },
     { felt: 'skrivTrekk', navn: t.skrivTrekkValg, hjelp: t.skrivTrekkValgHjelp },
   ];
   return (

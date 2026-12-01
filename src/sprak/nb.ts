@@ -2,6 +2,7 @@
 // de samme feltene, og TypeScript sier fra når et felt mangler.
 
 import { norskApningsnavn } from './apningsnavn-nb';
+import type { Vurdering } from '../brett/vurdering';
 
 const prosent = (andel: number) => `${Math.round(andel * 100)} %`;
 const opplisting = (ord: string) => (liste: string[]) =>
@@ -9,6 +10,15 @@ const opplisting = (ord: string) => (liste: string[]) =>
 const og = opplisting('og');
 const eller = opplisting('eller');
 const bonder = (cp: number) => (cp / 100).toLocaleString('nb', { maximumFractionDigits: 1, signDisplay: 'always' });
+// Stockfish sin vurdering sett fra hvit: +0,3, −1,2, #3 for matt om tre trekk, og 1–0 når stillingen er matt.
+const tall = (cp: number, fortegn: 'exceptZero' | 'never') =>
+  (cp / 100).toLocaleString('nb', { minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: fortegn });
+const vurdering = (v: Vurdering, kort = false) =>
+  v.matt === 0
+    ? v.cp > 0 ? '1–0' : '0–1'
+    : v.matt !== undefined
+      ? `#${(kort ? Math.abs(v.matt) : v.matt).toLocaleString('nb')}`
+      : tall(v.cp, kort ? 'never' : 'exceptZero');
 const NORSKE_BRIKKER: Record<string, string> = { N: 'S', B: 'L', R: 'T', Q: 'D' };
 
 export const nb = {
@@ -138,6 +148,14 @@ export const nb = {
     importer: 'Hent inn fra fil',
     importert: 'Kopien er hentet inn.',
     importFeil: 'Filen kunne ikke leses.',
+  },
+  brett: {
+    /** Vurderingen sett fra hvit, med fortegn: +0,3 betyr at hvit står bedre. */
+    vurdering: (v: Vurdering) => vurdering(v),
+    /** Uten fortegn, til stolpen, der tallet står i enden til den som står best. */
+    vurderingKort: (v: Vurdering) => vurdering(v, true),
+    vurderingsstolpe: (v: string) => `Stockfish: ${v}, sett fra hvit`,
+    vurderingVenter: 'Stockfish vurderer stillingen …',
   },
   apningstrener: {
     /** Et trekk i SAN slik brukeren ser det: med norske brikkebokstaver (S, L, T, D, K). */
@@ -288,6 +306,10 @@ export const nb = {
     skrivTrekk: 'Skriv trekket',
     skrivTrekkValg: 'Vis et felt for å skrive trekk',
     skrivTrekkValgHjelp: 'For deg som vil skrive trekkene, for eksempel Sf3, i stedet for å flytte brikkene.',
+    visVurderingValg: 'Vis Stockfish sin vurdering',
+    visVurderingValgHjelp:
+      'En stolpe ved brettet viser hvem som står best, og tallet står ved dommen over trekket ditt. +0,5 betyr at hvit står en halv bonde bedre, −0,5 at sort gjør det. Mens du skal svare, står stolpen på stillingen før motstanderens trekk, så den ikke røper en tabbe.',
+    vurderingDom: (v: string) => `Stockfish ${v}`,
     skrivTrekkHjelp: 'For eksempel Sf3, Lc4, exd5 eller 0-0. Brikker: K, D, T, L, S. Engelske bokstaver går også.',
     spillTrekket: 'Spill',
     forstarIkke: (tekst: string) => `Forstår ikke «${tekst}», eller trekket er ikke lovlig her.`,
