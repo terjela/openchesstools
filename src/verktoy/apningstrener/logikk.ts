@@ -81,8 +81,15 @@ export const TEORI_ANDEL = 0.05;
 export const MIN_MESTERPARTIER = 20;
 /** Et trekk er dårlig når det taper minst så mange centibønder mot det beste. */
 export const DARLIG_TAP = 100;
-/** Minste andel et mottrekk må ha på hvert opplåsingstrinn. */
+/**
+ * Grensen for mottrekk på hvert opplåsingstrinn. Et trekk med minst denne andelen er alltid med. Et
+ * sjeldnere trekk er også med når de vanligere trekkene til sammen dekker mindre enn 1 − grensen av
+ * partiene, så lenge det har minst GULV av grensen. Ellers faller et trekk på 19 % helt bort når de
+ * to vanligste har 75 %, selv om det spilles i nesten hvert femte parti. Et lavere gulv gir langt
+ * flere stillinger å lære før neste trinn, fordi trekkene ofte er jevnt fordelt lenger inn i partiet.
+ */
 export const OPPLASING = [0.2, 0.1, 0.05, 0.02];
+export const GULV = 0.75;
 const MIN_PARTIER_PA_NIVA = 50;
 const DAG = 24 * 60 * 60 * 1000;
 /**
@@ -259,13 +266,18 @@ export function motstanderensTrekk(stilling: Stillingsdata, niva: number): Andel
 }
 
 /**
- * Mottrekkene systemet kan velge mellom på et opplåsingstrinn. Det vanligste er alltid med, og
- * listen er tom bare når motstanderen verken har statistikk eller teori å følge.
+ * Mottrekkene systemet kan velge mellom på et opplåsingstrinn (se OPPLASING). Det vanligste er
+ * alltid med, og listen er tom bare når motstanderen verken har statistikk eller teori å følge.
  */
 export function mottrekk(stilling: Stillingsdata, niva: number, trinn: number): Andel[] {
   const alle = motstanderensTrekk(stilling, niva);
   const grense = OPPLASING[Math.min(trinn, OPPLASING.length - 1)];
-  const apne = alle.filter((a) => a.andel >= grense);
+  let dekket = 0;
+  const apne = alle.filter((a) => {
+    const med = a.andel >= grense || (dekket < 1 - grense - 1e-9 && a.andel >= grense * GULV);
+    dekket += a.andel;
+    return med;
+  });
   return apne.length ? apne : alle.slice(0, 1);
 }
 

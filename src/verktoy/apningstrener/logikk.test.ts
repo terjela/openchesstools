@@ -173,6 +173,23 @@ describe('mottrekk', () => {
     expect(mottrekk(stilling, 1, 3).map((a) => a.trekk.s)).toEqual(['Nf3', 'Qh5', 'a3']);
   });
 
+  it('tar med et trekk under grensen når de vanligere ikke dekker nok av partiene', () => {
+    // Som 3.Nc3 i Caro-Kann på 1200–1599: 3.e5 og 3.exd5 dekker 75 %, og 3.Nc3 har 19 %.
+    const caro: Stillingsdata = {
+      t: [0, 1000, 0, 0],
+      m: [trekk('e5', 500), trekk('exd5', 250), trekk('Nc3', 190), trekk('f3', 30), trekk('Nd2', 30)],
+    };
+    expect(mottrekk(caro, 1, 0).map((a) => a.trekk.s)).toEqual(['e5', 'exd5', 'Nc3']);
+    // Dekker de vanligere nok, eller er trekket under tre firedeler av grensen, er det ikke med.
+    const dekket: Stillingsdata = { t: [0, 1000, 0, 0], m: [trekk('e5', 600), trekk('exd5', 220), trekk('Nc3', 180)] };
+    expect(mottrekk(dekket, 1, 0).map((a) => a.trekk.s)).toEqual(['e5', 'exd5']);
+    const smatt: Stillingsdata = { t: [0, 1000, 0, 0], m: [trekk('e5', 600), trekk('d4', 140), trekk('Nf3', 140), trekk('c4', 120)] };
+    expect(mottrekk(smatt, 1, 0).map((a) => a.trekk.s)).toEqual(['e5']);
+    // På senere trinn følger gulvet grensen: 3/4 av 10 % er 7,5 %.
+    const trinn1: Stillingsdata = { t: [0, 1000, 0, 0], m: [trekk('e5', 800), trekk('d4', 80), trekk('Nf3', 70), trekk('c4', 50)] };
+    expect(mottrekk(trinn1, 1, 1).map((a) => a.trekk.s)).toEqual(['e5', 'd4']);
+  });
+
   it('bruker alle nivåer når valgt nivå har for få partier', () => {
     expect(mottrekk(stilling, 3, 0).map((a) => a.trekk.s)).toEqual(['Nf3', 'Qh5']);
   });
