@@ -60,7 +60,7 @@ import { analyser, vurderStilling } from './motor';
 import { hentStillingslager } from './stillingslager';
 import { type Feiring, Feiringskort, Kombo, Konfetti, Rekkestripe, hentBilder } from './Belonninger';
 import { spillLyd } from './lyd';
-import { type Trofe, FEILFRI_LINJE, FORSTE_LINJE, KOMBOMAL, MIN_FEILFRI, fraBilder, funnI, figur, fraMilepaeler, fraSvar, kombotrofe, nye } from './trofeer';
+import { type Trofe, FEILFRI_LINJE, FORSTE_LINJE, KOMBOMAL, MIN_FEILFRI, MIN_PLETTFRI, fraBilder, funnI, figur, fraMilepaeler, fraSvar, kombotrofe, nye } from './trofeer';
 import './apningstrener.css';
 
 const Trofehylle = lazy(() => import('./Trofehylle'));
@@ -939,7 +939,9 @@ function Okt({ profil }: { profil: string }) {
     () => (data && utgang.length ? { ...data, start: [...data.start, ...utgang] } : data),
     [data, utgang],
   );
-  const rep = useMemo(() => repetisjoner(svar ?? []), [svar]);
+  // En feil kommer igjen senere i økta, etter noen andre svar; feil fra før økta er klare med en gang.
+  const [oktStart] = useState(() => Date.now());
+  const rep = useMemo(() => repetisjoner(svar ?? [], oktStart), [svar, oktStart]);
   // Hvor sjeldne mottrekk som er låst opp, og hvor dypt linjene går. Begge øker når det som er
   // låst opp sitter.
   const paeler = useMemo(
@@ -1467,7 +1469,7 @@ function Okt({ profil }: { profil: string }) {
   // En ferdig linje er verdt en lyd, og de to trofeene for linjer.
   useEffect(() => {
     if (fase !== 'slutt' || !linjelogg.some((s) => s.utfall)) return;
-    delUt([FORSTE_LINJE, ...(erFeilfri(linjelogg) ? [FEILFRI_LINJE] : [])]);
+    delUt([FORSTE_LINJE, ...(erFeilfri(linjelogg) && linjelogg.length >= MIN_PLETTFRI ? [FEILFRI_LINJE] : [])]);
     if (lyd) spillLyd('linje');
     // Bare når linjen slutter: loggen endrer seg ikke etter det.
     // eslint-disable-next-line react-hooks/exhaustive-deps

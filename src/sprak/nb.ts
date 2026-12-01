@@ -95,7 +95,7 @@ export const nb = {
     ingenTreff: 'Ingen åpninger passer til søket.',
     viserForste: (n: number) => `Viser de ${n} vanligste. Søk for å finne flere.`,
     slikTrenerDu:
-      'Du spiller trekkene dine selv, og motstanderen svarer med trekk folk på ditt nivå faktisk spiller. Trekkene dine sammenlignes med mesterpartier og Stockfish, og stillingene kommer tilbake til repetisjon, feilene allerede etter ti minutter.',
+      'Du spiller trekkene dine selv, og motstanderen svarer med trekk folk på ditt nivå faktisk spiller. Trekkene dine sammenlignes med mesterpartier og Stockfish, og stillingene kommer tilbake til repetisjon: feilene senere i samme økt, resten etter en dag og så stadig sjeldnere.',
     begynnHer: 'Et godt sted å begynne',
     begynnHerHjelp: 'De mest spilte åpningene på Lichess, med fargen som velger dem.',
     trenSomFarge: (farge: string) => `Tren som ${farge.toLowerCase()}`,
@@ -224,8 +224,8 @@ export const nb = {
       ].join(' · '),
     tilbakeSnart: (nr: number[]) =>
       nr.length === 1
-        ? `Til repetisjon om ti minutter: stillingen ved trekk ${nr[0]}.`
-        : `Til repetisjon om ti minutter: stillingene ved trekk ${nr.slice(0, -1).join(', ')} og ${nr[nr.length - 1]}.`,
+        ? `Kommer igjen senere i økta: stillingen ved trekk ${nr[0]}.`
+        : `Kommer igjen senere i økta: stillingene ved trekk ${nr.slice(0, -1).join(', ')} og ${nr[nr.length - 1]}.`,
     motstanderSpilte: (trekk: string) => `Siste trekk: ${trekk}.`,
     ingenTelte: 'Ingen nye svar teller på denne linjen.',
     nyLinjeHjelp: 'Trykk Enter for ny linje.',
@@ -317,7 +317,9 @@ export const nb = {
       flere: (n: number) => `+ ${n} til`,
       feilfri: 'Feilfri linje!',
       ikkeVunnet: 'Ikke vunnet ennå',
-      vunnet: (tid: number) => `Vunnet ${new Date(tid).toLocaleDateString('nb', { day: 'numeric', month: 'long', year: 'numeric' })}`,
+      lukk: 'Lukk',
+      vunnet: 'Vunnet',
+      dato: (tid: number) => new Date(tid).toLocaleDateString('nb', { day: 'numeric', month: 'long', year: 'numeric' }),
       hylleRekke: 'Rekken din',
       dager: (n: number) => (n === 1 ? '1 dag' : `${n} dager`),
       figurene: 'Figurene i rekken',
@@ -342,7 +344,7 @@ export const nb = {
         const [slag, verdi] = id.split(':');
         const n = Number(verdi);
         if (id === 'linje:forste') return { navn: 'I gang', krav: 'Fullfør din første linje' };
-        if (id === 'linje:feilfri') return { navn: 'Plettfri', krav: 'Fullfør en linje på minst tre trekk uten feil og uten hint' };
+        if (id === 'linje:feilfri') return { navn: 'Plettfri', krav: 'Fullfør en linje på minst seks trekk uten feil og uten hint' };
         if (slag === 'rekke') return { navn: `${n} dager på rad`, krav: `Hold rekken gående i ${n} dager` };
         if (slag === 'kombo') return { navn: `Kombo ×${n}`, krav: `${n} godkjente svar på rad uten hint` };
         if (slag === 'straff')

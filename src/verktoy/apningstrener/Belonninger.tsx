@@ -236,7 +236,7 @@ function useBilder(): ReadonlySet<string> {
 }
 
 /** Adressen til bildet et trofé har, eller null når det ikke finnes noe bilde av det. */
-function useTrofebilde(id: string, apningsnavn?: string): string | null {
+export function useTrofebilde(id: string, apningsnavn?: string): string | null {
   const bilder = useBilder();
   const funn = funnFor(id);
   const onsket = funn

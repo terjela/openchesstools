@@ -1,7 +1,7 @@
 // Trofé-hylla: rekken, de felles trofeene og stigen i hver åpning, på en egen side.
 // Reglene ligger i trofeer.ts; tegningene i Belonninger.tsx.
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { tekst } from '../../tekst';
 import { useTittel } from '../../ramme/tittel';
@@ -17,8 +17,8 @@ import {
   rekkestatus,
   repetisjoner,
 } from './logikk';
-import { ALLE_FUNN, BILDEKRAV, bildeFor, bildestillinger, bildetittel, bildetrofe, fraBilder, type Stige, type Trofe, FELLES, FIGURER, apningstrofe, fraMilepaeler, fraSvar, gradFor, nye, stiger } from './trofeer';
-import { Brikkefigur, Rekkestripe, Trofemerke, hentBilder, trofetekst } from './Belonninger';
+import { ALLE_FUNN, BILDEKRAV, bildeFor, bildestillinger, bildetittel, bildetrofe, fraBilder, type Stige, type Trofe, FIGURER, apningstrofe, fraMilepaeler, fellesPaHylla, fraSvar, gradFor, nye, stiger } from './trofeer';
+import { Brikkefigur, Rekkestripe, Trofemerke, hentBilder, trofetekst, useTrofebilde } from './Belonninger';
 import { hentStillingslager } from './stillingslager';
 import './trofehylle.css';
 
@@ -66,6 +66,75 @@ function toppen(stige: Stige, trofeer: Trofe[]): string {
     if (!best || tr.tid > best.tid || (tr.tid === best.tid && p > best.plass)) best = { id: tr.id, tid: tr.tid, plass: p };
   }
   return best?.id ?? `apning:${stige.farge}:ferdig:${stige.apning}`;
+}
+
+/** Et trofé slik det vises på hylla og når det åpnes. `status`: det som står under når det ikke er vunnet. */
+type Visning = { id: string; navn: string; krav: string; tid?: number; status: string; storrelse: number };
+
+/** Et trofé i nettet på hylla. Det er en knapp som åpner trofeet stort. */
+function Trofekort({ v, onApne }: { v: Visning; onApne: (v: Visning) => void }) {
+  const last = v.tid === undefined;
+  return (
+    <li className={`trofe${last ? ' last' : ''}`}>
+      <button type="button" className="trofe-knapp" onClick={() => onApne(v)} aria-haspopup="dialog">
+        <Trofemerke id={v.id} storrelse={v.storrelse} last={last} />
+        <span className="trofe-navn">{v.navn}</span>
+        {last ? (
+          <span className="dempet">
+            <span className="kun-skjermleser">{t.ikkeVunnet}. </span>
+            {v.status}
+          </span>
+        ) : (
+          <span className="dempet">
+            <span className="kun-skjermleser">{t.vunnet} </span>
+            {t.dato(v.tid!)}
+          </span>
+        )}
+      </button>
+    </li>
+  );
+}
+
+/**
+ * Et åpnet trofé: bildet stort, hva som skal til, og når det ble vunnet. Lukkes med knappen, Escape
+ * eller klikk utenfor. Bildet vises ikke før trofeet er vunnet, som på hylla.
+ */
+function Trofevisning({ v, onLukk }: { v: Visning; onLukk: () => void }) {
+  const vindu = useRef<HTMLDialogElement>(null);
+  const last = v.tid === undefined;
+  const foto = useTrofebilde(v.id);
+  useEffect(() => {
+    const d = vindu.current;
+    if (d && !d.open) d.showModal();
+  }, []);
+  const lukk = () => vindu.current?.close();
+  return (
+    <dialog
+      ref={vindu}
+      className="trofevisning"
+      aria-labelledby="trofevisning-navn"
+      onClose={onLukk}
+      onClick={(e) => e.target === e.currentTarget && lukk()}
+    >
+      <div className="trofevisning-bilde">
+        {foto && !last ? (
+          <img className="trofevisning-foto" src={foto} alt="" width={320} height={320} />
+        ) : (
+          <Trofemerke id={v.id} storrelse={200} last={last} />
+        )}
+      </div>
+      <h2 id="trofevisning-navn" className="trofevisning-navn">
+        {v.navn}
+      </h2>
+      <p className="dempet">{v.krav}</p>
+      <p className="trofevisning-status">
+        {last ? (v.status === v.krav ? t.ikkeVunnet : `${t.ikkeVunnet} · ${v.status}`) : t.dato(v.tid!)}
+      </p>
+      <button type="button" className="knapp" onClick={lukk} autoFocus>
+        {t.lukk}
+      </button>
+    </dialog>
+  );
 }
 
 export default function Trofehylle({ profil }: { profil: string }) {
@@ -162,7 +231,9 @@ export default function Trofehylle({ profil }: { profil: string }) {
   const vunne = useMemo(() => new Map(trofeer.map((x) => [x.id, x.tid])), [trofeer]);
   const stigene = useMemo(() => stiger(trofeer), [trofeer]);
   const navn = useMemo(() => new Map(apninger.map((a) => [a.id, a.navn])), [apninger]);
-  const antallFelles = FELLES.filter((id) => vunne.has(id)).length;
+  const felles = fellesPaHylla((id) => vunne.has(id));
+  const antallFelles = felles.filter((id) => vunne.has(id)).length;
+  const [apnet, setApnet] = useState<Visning | null>(null);
   // Åpningsbildene som finnes, de mest spilte først, med hvor langt brukeren har kommet mot hvert.
   const apningsbilder = useMemo(() => {
     const per = new Map<string, { bilde: string; tittel: string; partier: number }>();
@@ -231,18 +302,18 @@ export default function Trofehylle({ profil }: { profil: string }) {
               <p className="dempet hylle-hjelp">{t.hylleBilderHjelp(BILDEKRAV)}</p>
               <ul className="trofenett">
                 {apningsbilder.map((b) => (
-                  <li key={b.bilde} className={`trofe${b.tid === undefined ? ' last' : ''}`}>
-                    <Trofemerke id={bildetrofe(b.bilde)} storrelse={96} last={b.tid === undefined} />
-                    <span className="trofe-navn">{tekst.apningstrener.apningsnavn(b.tittel)}</span>
-                    {b.tid === undefined ? (
-                      <span className="dempet">
-                        <span className="kun-skjermleser">{t.ikkeVunnet}. </span>
-                        {t.telt(Math.min(b.sitter, BILDEKRAV), BILDEKRAV)}
-                      </span>
-                    ) : (
-                      <span className="dempet">{t.vunnet(b.tid)}</span>
-                    )}
-                  </li>
+                  <Trofekort
+                    key={b.bilde}
+                    onApne={setApnet}
+                    v={{
+                      id: bildetrofe(b.bilde),
+                      navn: tekst.apningstrener.apningsnavn(b.tittel),
+                      krav: t.bildeKrav(BILDEKRAV),
+                      tid: b.tid,
+                      status: t.telt(Math.min(b.sitter, BILDEKRAV), BILDEKRAV),
+                      storrelse: 96,
+                    }}
+                  />
                 ))}
               </ul>
             </section>
@@ -250,26 +321,12 @@ export default function Trofehylle({ profil }: { profil: string }) {
 
           <section aria-labelledby="hylle-felles">
             <h2 id="hylle-felles" className="seksjonstittel">
-              {t.hylleFelles} <span className="hylle-telt">{t.telt(antallFelles, FELLES.length)}</span>
+              {t.hylleFelles} <span className="hylle-telt">{t.telt(antallFelles, felles.length)}</span>
             </h2>
             <ul className="trofenett">
-              {FELLES.map((id) => {
-                const tid = vunne.get(id);
-                const { navn: trofenavn, krav } = trofetekst(id);
-                return (
-                  <li key={id} className={`trofe${tid === undefined ? ' last' : ''}`}>
-                    <Trofemerke id={id} storrelse={64} last={tid === undefined} />
-                    <span className="trofe-navn">{trofenavn}</span>
-                    {tid === undefined ? (
-                      <span className="dempet">
-                        <span className="kun-skjermleser">{t.ikkeVunnet}. </span>
-                        {krav}
-                      </span>
-                    ) : (
-                      <span className="dempet">{t.vunnet(tid)}</span>
-                    )}
-                  </li>
-                );
+              {felles.map((id) => {
+                const { navn, krav } = trofetekst(id);
+                return <Trofekort key={id} onApne={setApnet} v={{ id, navn, krav, tid: vunne.get(id), status: krav, storrelse: 64 }} />;
               })}
             </ul>
           </section>
@@ -282,22 +339,8 @@ export default function Trofehylle({ profil }: { profil: string }) {
             <p className="dempet hylle-hjelp">{t.hylleFunnHjelp}</p>
             <ul className="trofenett">
               {ALLE_FUNN.map((id) => {
-                const tid = vunne.get(id);
-                const { navn: funnnavn, krav } = trofetekst(id);
-                return (
-                  <li key={id} className={`trofe${tid === undefined ? ' last' : ''}`}>
-                    <Trofemerke id={id} storrelse={96} last={tid === undefined} />
-                    <span className="trofe-navn">{funnnavn}</span>
-                    {tid === undefined ? (
-                      <span className="dempet">
-                        <span className="kun-skjermleser">{t.ikkeVunnet}. </span>
-                        {krav}
-                      </span>
-                    ) : (
-                      <span className="dempet">{t.vunnet(tid)}</span>
-                    )}
-                  </li>
-                );
+                const { navn, krav } = trofetekst(id);
+                return <Trofekort key={id} onApne={setApnet} v={{ id, navn, krav, tid: vunne.get(id), status: krav, storrelse: 96 }} />;
               })}
             </ul>
           </section>
@@ -339,6 +382,7 @@ export default function Trofehylle({ profil }: { profil: string }) {
           </section>
         </>
       )}
+      {apnet && <Trofevisning key={apnet.id} v={apnet} onLukk={() => setApnet(null)} />}
     </div>
   );
 }
