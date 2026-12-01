@@ -90,7 +90,7 @@ export const en: Tekst = {
     lesMer: 'Read about privacy',
     sistEndret: 'Last changed 1 December 2026.',
     ingress:
-      'Openchesstools is a free hobby project run by a private individual. All tools can be used without an account. If you sign in, as little as possible is stored, and nothing is used for advertising, sold or shared with others.',
+      'Openchesstools is a free hobby project run by a private individual, Terje, who is responsible for the data. All tools can be used without an account. If you sign in, as little as possible is stored, and nothing is used for advertising, sold or shared with others.',
     deler: [
       {
         tittel: 'Without signing in',
@@ -135,7 +135,7 @@ export const en: Tekst = {
     ],
     kontakt: 'Contact',
     kontaktTekst:
-      'If you have questions about privacy, you can send an email. The address is shown only when you press the button, so it is not so easily collected automatically.',
+      'If you have questions about privacy, you can send an email to Terje. The address is shown only when you press the button, so it is not so easily collected automatically.',
     visAdresse: 'Show the email address',
   },
   innstillinger: {

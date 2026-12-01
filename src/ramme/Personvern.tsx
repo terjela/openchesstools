@@ -3,8 +3,8 @@ import { tekst } from '../tekst';
 import { useTittel } from './tittel';
 
 // Adressen settes sammen først når brukeren ber om den, så den ikke står i sidens kildekode og ikke så lett
-// samles inn automatisk. Den videresendes til den som driver nettstedet, uten at navnet vises noe sted.
-const ADRESSE = ['personvern', 'openchesstools.com'];
+// samles inn automatisk. Den videresendes til den som driver nettstedet.
+const ADRESSE = ['terje', 'openchesstools.com'];
 
 /** Personvernerklæringen (docs/adr/0010-frivillig-konto-med-clerk.md). */
 export default function Personvern() {

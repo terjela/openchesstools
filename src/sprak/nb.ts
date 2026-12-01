@@ -90,7 +90,7 @@ export const nb = {
     lesMer: 'Les om personvern',
     sistEndret: 'Sist endret 1. desember 2026.',
     ingress:
-      'Openchesstools er et gratis hobbyprosjekt som drives av en privatperson. Alle verktøyene kan brukes uten konto. Logger du inn, lagres så lite som mulig, og ingenting brukes til reklame, selges eller deles med andre.',
+      'Openchesstools er et gratis hobbyprosjekt som drives av en privatperson, Terje, som er ansvarlig for opplysningene. Alle verktøyene kan brukes uten konto. Logger du inn, lagres så lite som mulig, og ingenting brukes til reklame, selges eller deles med andre.',
     deler: [
       {
         tittel: 'Uten innlogging',
@@ -135,7 +135,7 @@ export const nb = {
     ],
     kontakt: 'Kontakt',
     kontaktTekst:
-      'Har du spørsmål om personvern, kan du sende e-post. Adressen vises først når du trykker på knappen, så den ikke så lett samles inn automatisk.',
+      'Har du spørsmål om personvern, kan du sende e-post til Terje. Adressen vises først når du trykker på knappen, så den ikke så lett samles inn automatisk.',
     visAdresse: 'Vis e-postadressen',
   },
   innstillinger: {
