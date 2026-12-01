@@ -29,6 +29,10 @@ Cloudflare (Workers med statiske filer, se `wrangler.jsonc`) bygger og publisere
 - Deploy-kommando: `npx wrangler deploy` (andre grener: `npx wrangler versions upload`)
 - Node-versjon: `.node-version`
 
+## App og uten nett
+
+Nettstedet er en PWA: det kan installeres som en app og virker uten nett etter første besøk (ADR 0011). Service workeren er `src/ramme/sw.js`, og byggingen legger inn listen over filene (`vite.config.ts`). Den er bare med i det bygde nettstedet, ikke i `npm run dev`; prøv den med `npm run build` og `npm run preview`. Ikonene i `public/ikoner/` lages med `node scripts/lag-ikoner.mjs`.
+
 ## Kontoer
 
 Innlogging er frivillig og gjøres med Clerk (ADR 0010). Treningsdataene til dem som logger inn, ligger i en D1-database bak Workeren i `worker/`, som bare tar `/api/*`.

@@ -1,0 +1,19 @@
+{
+  "id": "/",
+  "name": "Openchesstools",
+  "short_name": "Openchesstools",
+  "description": "Verktøy for å bli bedre i sjakk.",
+  "lang": "nb",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f3f5f2",
+  "theme_color": "#ffffff",
+  "categories": ["education", "games"],
+  "icons": [
+    { "src": "/favicon.svg", "type": "image/svg+xml", "sizes": "any", "purpose": "any" },
+    { "src": "/ikoner/ikon-192.png", "type": "image/png", "sizes": "192x192", "purpose": "any" },
+    { "src": "/ikoner/ikon-512.png", "type": "image/png", "sizes": "512x512", "purpose": "any" },
+    { "src": "/ikoner/maskerbar-512.png", "type": "image/png", "sizes": "512x512", "purpose": "maskable" }
+  ]
+}
