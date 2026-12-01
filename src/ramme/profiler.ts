@@ -87,7 +87,10 @@ export type Profilene = {
   /** Kobler profilen til kontoen, eller fra den uten `konto`. */
   koble: (id: string, konto?: string) => void;
   giNyttNavn: (id: string, navn: string) => void;
-  /** Sletter profilen og alt verktøyene har lagret for den. Den siste profilen kan ikke slettes. */
+  /**
+   * Sletter profilen og alt verktøyene har lagret for den her. Er det den siste profilen, kommer en ny,
+   * tom profil i stedet; det skjer når den siste profilen logges ut.
+   */
   slett: (id: string) => Promise<void>;
 };
 
@@ -149,8 +152,8 @@ export function useProfilene(): Profilene {
   );
   const slett = useCallback(
     async (id: string) => {
-      if (profiler.length < 2) return;
       const igjen = profiler.filter((p) => p.id !== id);
+      if (!igjen.length) igjen.push({ id: lagId(), navn: tekst.profiler.standardnavn });
       // Byttes det bort fra profilen først, slipper verktøyet den før dataene slettes.
       sett(igjen, aktiv.id === id ? igjen[0].id : aktiv.id);
       await Promise.all(verktoy.map((v) => v.slett(id)));

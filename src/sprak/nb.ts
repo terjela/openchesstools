@@ -21,13 +21,13 @@ export const nb = {
   ramme: {
     alleVerktoy: 'Alle verktøy',
     innstillinger: 'Innstillinger',
-    bunntekst: 'Fri programvare under GPL-3.0. Profilene og dataene deres lagres bare i denne nettleseren.',
+    bunntekst: 'Fri programvare under GPL-3.0. Uten innlogging lagres profilene og dataene deres bare i denne nettleseren.',
   },
   hjem: {
     stikktittel: 'Åpen verktøykasse',
     tittel: 'Verktøy for å bli bedre i sjakk.',
     ingress:
-      'Foreløpig finnes ett verktøy her: en åpningstrener der du øver på åpninger slik de faktisk spilles. Flere verktøy er planlagt. Ingen konto, og dataene dine blir liggende i nettleseren din.',
+      'Foreløpig finnes ett verktøy her: en åpningstrener der du øver på åpninger slik de faktisk spilles. Flere verktøy er planlagt. Du trenger ingen konto: uten innlogging blir dataene dine liggende i nettleseren din.',
     start: 'Start åpningstreneren',
     verktoy: 'Verktøy',
     tilgjengelig: 'Tilgjengelig nå',
@@ -48,7 +48,7 @@ export const nb = {
     administrer: 'Administrer profiler',
     tittel: 'Profiler',
     forklaring:
-      'Hver profil har sin egen fremdrift og sine egne valg. Profilene har ikke passord og ligger bare i denne nettleseren, så alle som bruker den kan bytte mellom dem.',
+      'Hver profil har sin egen fremdrift og sine egne valg. Profilene har ikke passord og ligger i denne nettleseren, så alle som bruker den kan bytte mellom dem.',
     aktiv: 'I bruk',
     brukDenne: 'Bruk',
     giNyttNavn: (navn: string) => `Nytt navn på ${navn}`,
@@ -72,6 +72,17 @@ export const nb = {
     utlopt: 'Innloggingen har gått ut. Logg inn igjen for å synkronisere. Du kan trene videre så lenge.',
     annenInnlogget: (profil: string) =>
       `Bare én profil i denne nettleseren kan være logget inn om gangen, og nå er det ${profil}. Logg ut der først.`,
+    utloggingForklaring:
+      'Når du logger ut, fjernes profilen og fremdriften fra denne nettleseren. Den ligger på kontoen og kommer tilbake når du logger inn igjen.',
+    usendt:
+      'Noe av fremdriften er ikke kommet frem til kontoen ennå, kanskje fordi du er uten nett. Logger du ut nå, går det tapt.',
+    loggUtLikevel: 'Logg ut likevel',
+    avbryt: 'Avbryt',
+    slettKonto: 'Slett kontoen',
+    slettKontoSporsmal:
+      'Slette kontoen og alt den har lagret? Fremdriften blir liggende i denne nettleseren som en vanlig profil, men forsvinner fra de andre enhetene. Det kan ikke angres.',
+    slettKontoFeil: 'Kontoen ble ikke slettet. Prøv igjen når du er på nett.',
+    kontoSlettet: 'Kontoen er slettet. Profilen er nå bare i denne nettleseren.',
   },
   innstillinger: {
     tittel: 'Innstillinger',
@@ -79,7 +90,7 @@ export const nb = {
     sprakHjelp: 'Gjelder hele verktøykassen i denne nettleseren. Åpningene får norske navn der det finnes et vanlig brukt navn.',
     sikkerhetskopi: 'Sikkerhetskopi',
     forklaring: (profil: string) =>
-      `Fremdriften ligger bare i denne nettleseren. Lagre en kopi til fil før du bytter maskin eller tømmer nettleserdata. Kopien gjelder profilen ${profil}, og en kopi som hentes inn legges til den.`,
+      `Uten innlogging ligger fremdriften bare i denne nettleseren. Lagre en kopi til fil før du bytter maskin eller tømmer nettleserdata. Kopien gjelder profilen ${profil}, og en kopi som hentes inn legges til den.`,
     eksporter: 'Lagre kopi til fil',
     importer: 'Hent inn fra fil',
     importert: 'Kopien er hentet inn.',

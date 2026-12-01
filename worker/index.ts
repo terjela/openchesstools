@@ -2,7 +2,7 @@
 // (se `run_worker_first` i wrangler.jsonc). Den sjekker Clerks token og vet ellers ingenting om innlogging
 // (docs/adr/0010-frivillig-konto-med-clerk.md).
 
-import { verifyToken } from '@clerk/backend';
+import { createClerkClient, verifyToken } from '@clerk/backend';
 import { api, feil, SKJEMA } from './api';
 
 type Env = {
@@ -44,6 +44,15 @@ export default {
         throw e;
       });
     await skjema;
-    return api(req, db, konto);
+    const svar = await api(req, db, konto);
+    // Når kontoen slettes, slettes den også hos Clerk, etter dataene. Feiler det, kan brukeren prøve igjen.
+    if (url.pathname === '/api/konto' && req.method === 'DELETE' && svar.ok) {
+      try {
+        await createClerkClient({ secretKey: hemmelig }).users.deleteUser(konto);
+      } catch {
+        return feil(502, 'Kontoen ble ikke slettet hos Clerk');
+      }
+    }
+    return svar;
   },
 } satisfies ExportedHandler<Env>;

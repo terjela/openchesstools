@@ -22,13 +22,13 @@ export const en: Tekst = {
   ramme: {
     alleVerktoy: 'All tools',
     innstillinger: 'Settings',
-    bunntekst: 'Free software under GPL-3.0. Profiles and their data are stored only in this browser.',
+    bunntekst: 'Free software under GPL-3.0. Without signing in, profiles and their data are stored only in this browser.',
   },
   hjem: {
     stikktittel: 'Open toolbox',
     tittel: 'Tools for getting better at chess.',
     ingress:
-      'For now there is one tool here: an opening trainer where you practise openings the way they are actually played. More tools are planned. No account, and your data stays in your browser.',
+      'For now there is one tool here: an opening trainer where you practise openings the way they are actually played. More tools are planned. You need no account: without signing in, your data stays in your browser.',
     start: 'Start the opening trainer',
     verktoy: 'Tools',
     tilgjengelig: 'Available now',
@@ -49,7 +49,7 @@ export const en: Tekst = {
     administrer: 'Manage profiles',
     tittel: 'Profiles',
     forklaring:
-      'Each profile has its own progress and its own settings. Profiles have no password and live only in this browser, so anyone using it can switch between them.',
+      'Each profile has its own progress and its own settings. Profiles have no password and live in this browser, so anyone using it can switch between them.',
     aktiv: 'In use',
     brukDenne: 'Use',
     giNyttNavn: (navn: string) => `New name for ${navn}`,
@@ -73,6 +73,16 @@ export const en: Tekst = {
     utlopt: 'Your sign-in has expired. Sign in again to sync. You can keep training meanwhile.',
     annenInnlogget: (profil: string) =>
       `Only one profile in this browser can be signed in at a time, and right now it is ${profil}. Sign out there first.`,
+    utloggingForklaring:
+      'When you sign out, the profile and its progress are removed from this browser. They stay in your account and come back when you sign in again.',
+    usendt: 'Some of your progress has not reached your account yet, perhaps because you are offline. If you sign out now, it will be lost.',
+    loggUtLikevel: 'Sign out anyway',
+    avbryt: 'Cancel',
+    slettKonto: 'Delete account',
+    slettKontoSporsmal:
+      'Delete your account and everything it has stored? Your progress stays in this browser as an ordinary profile, but disappears from your other devices. This cannot be undone.',
+    slettKontoFeil: 'The account was not deleted. Try again when you are online.',
+    kontoSlettet: 'Your account is deleted. The profile is now only in this browser.',
   },
   innstillinger: {
     tittel: 'Settings',
@@ -80,7 +90,7 @@ export const en: Tekst = {
     sprakHjelp: 'Applies to the whole toolbox in this browser.',
     sikkerhetskopi: 'Backup',
     forklaring: (profil: string) =>
-      `Your progress is stored only in this browser. Save a copy to a file before you switch computers or clear your browser data. The copy is for the profile ${profil}, and a copy you load is added to it.`,
+      `Without signing in, your progress is stored only in this browser. Save a copy to a file before you switch computers or clear your browser data. The copy is for the profile ${profil}, and a copy you load is added to it.`,
     eksporter: 'Save copy to file',
     importer: 'Load from file',
     importert: 'The copy has been loaded.',
