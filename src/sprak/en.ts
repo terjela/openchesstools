@@ -23,6 +23,8 @@ export const en: Tekst = {
     alleVerktoy: 'All tools',
     innstillinger: 'Settings',
     bunntekst: 'Free software under GPL-3.0. Without signing in, profiles and their data are stored only in this browser.',
+    nyVersjon: 'A new version of Openchesstools is ready.',
+    lastInnPaNytt: 'Reload',
   },
   hjem: {
     stikktittel: 'Open toolbox',

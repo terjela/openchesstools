@@ -22,6 +22,8 @@ export const nb = {
     alleVerktoy: 'Alle verktøy',
     innstillinger: 'Innstillinger',
     bunntekst: 'Fri programvare under GPL-3.0. Uten innlogging lagres profilene og dataene deres bare i denne nettleseren.',
+    nyVersjon: 'En ny versjon av Openchesstools er klar.',
+    lastInnPaNytt: 'Last inn på nytt',
   },
   hjem: {
     stikktittel: 'Åpen verktøykasse',

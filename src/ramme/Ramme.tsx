@@ -6,6 +6,7 @@ import { FLAGG } from './Flagg';
 import { Innlogging, Konto } from './konto';
 import { Logo } from './Logo';
 import { Forbokstav, ProfilVelger } from './ProfilVelger';
+import { brukNyVersjon, useNyVersjon } from './pwa';
 import { useTittel } from './tittel';
 import { verktoy } from './verktoy';
 
@@ -69,7 +70,22 @@ export function Ramme() {
           </div>
         </footer>
       </div>
+      <NyVersjon />
     </ProfilKontekst.Provider>
+  );
+}
+
+/** Sier fra når en ny versjon er lastet ned (pwa.ts). Den tas ikke i bruk av seg selv, så ingen mister en økt. */
+function NyVersjon() {
+  const ny = useNyVersjon();
+  if (!ny) return null;
+  return (
+    <div className="ny-versjon" role="status">
+      <span>{tekst.ramme.nyVersjon}</span>
+      <button type="button" className="knapp liten" onClick={brukNyVersjon}>
+        {tekst.ramme.lastInnPaNytt}
+      </button>
+    </div>
   );
 }
 
