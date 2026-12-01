@@ -41,17 +41,18 @@ async function svarPa(req: Request, url: URL, env: Env): Promise<Response> {
 
   const token = req.headers.get('Authorization')?.match(/^Bearer (.+)$/)?.[1];
   if (!token) return feil(401, 'Ikke logget inn');
-  const { data, errors } = await verifyToken(token, { secretKey: hemmelig });
-  // `sub` er kontoens id hos Clerk.
-  const konto = (data as { sub?: unknown } | undefined)?.sub;
-  if (typeof konto !== 'string' || !konto) {
-    // Grunnen til at Clerk avviste tokenet, som «jwk-kid-mismatch» når nøkkelen er fra en annen instans.
-    // Den sier ingenting om kontoen, så den kan stå i svaret og gjøre feilen lett å finne.
-    const avvist = (errors ?? []) as { reason?: string; message: string }[];
-    console.warn('Token avvist:', avvist.map((e) => e.message));
-    const grunner = avvist.map((e) => e.reason ?? e.message);
-    return feil(401, 'Ikke logget inn', grunner.join(', ') || undefined);
+  // `verifyToken` gir innholdet i tokenet, eller kaster når Clerk avviser det. `sub` er kontoens id hos Clerk.
+  let konto: unknown;
+  try {
+    konto = (await verifyToken(token, { secretKey: hemmelig })).sub;
+  } catch (e) {
+    // Grunnen, som «jwk-kid-mismatch» når nøkkelen er fra en annen instans, sier ingenting om kontoen.
+    // Den kan stå i svaret og gjøre feilen lett å finne.
+    const { reason, message } = e as { reason?: string; message?: string };
+    console.warn('Token avvist:', message ?? e);
+    return feil(401, 'Ikke logget inn', reason ?? 'ukjent');
   }
+  if (typeof konto !== 'string' || !konto) return feil(401, 'Ikke logget inn', 'mangler-sub');
 
   const db = env.DB;
   skjema ??= db
