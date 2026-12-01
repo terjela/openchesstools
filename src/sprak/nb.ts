@@ -24,6 +24,8 @@ export const nb = {
     bunntekst: 'Fri programvare under GPL-3.0. Uten innlogging lagres profilene og dataene deres bare i denne nettleseren.',
     nyVersjon: 'En ny versjon av Openchesstools er klar.',
     lastInnPaNytt: 'Last inn på nytt',
+    tilMorkt: 'Bytt til mørkt tema',
+    tilLyst: 'Bytt til lyst tema',
   },
   hjem: {
     stikktittel: 'Åpen verktøykasse',
@@ -144,6 +146,9 @@ export const nb = {
     tittel: 'Innstillinger',
     sprak: 'Språk',
     sprakHjelp: 'Gjelder hele verktøykassen i denne nettleseren. Åpningene får norske navn der det finnes et vanlig brukt navn.',
+    tema: 'Tema',
+    temaHjelp: 'Gjelder hele verktøykassen i denne nettleseren. På større skjermer kan du også bytte med knappen øverst på siden.',
+    temaer: { system: 'Som på enheten', lys: 'Lyst', mork: 'Mørkt' },
     sikkerhetskopi: 'Sikkerhetskopi',
     forklaring: (profil: string) =>
       `Uten innlogging ligger fremdriften bare i denne nettleseren. Lagre en kopi til fil før du bytter maskin eller tømmer nettleserdata. Kopien gjelder profilen ${profil}, og en kopi som hentes inn legges til den.`,

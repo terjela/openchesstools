@@ -25,6 +25,8 @@ export const en: Tekst = {
     bunntekst: 'Free software under GPL-3.0. Without signing in, profiles and their data are stored only in this browser.',
     nyVersjon: 'A new version of Openchesstools is ready.',
     lastInnPaNytt: 'Reload',
+    tilMorkt: 'Switch to dark theme',
+    tilLyst: 'Switch to light theme',
   },
   hjem: {
     stikktittel: 'Open toolbox',
@@ -144,6 +146,9 @@ export const en: Tekst = {
     tittel: 'Settings',
     sprak: 'Language',
     sprakHjelp: 'Applies to the whole toolbox in this browser.',
+    tema: 'Theme',
+    temaHjelp: 'Applies to the whole toolbox in this browser. On larger screens you can also switch with the button at the top of the page.',
+    temaer: { system: 'Same as device', lys: 'Light', mork: 'Dark' },
     sikkerhetskopi: 'Backup',
     forklaring: (profil: string) =>
       `Without signing in, your progress is stored only in this browser. Save a copy to a file before you switch computers or clear your browser data. The copy is for the profile ${profil}, and a copy you load is added to it.`,

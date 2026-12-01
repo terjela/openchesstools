@@ -7,6 +7,7 @@ import { Innlogging, Konto } from './konto';
 import { Logo } from './Logo';
 import { Forbokstav, ProfilVelger } from './ProfilVelger';
 import { brukNyVersjon, useNyVersjon } from './pwa';
+import { type Temavalg, settTema, useTema, useTemavalg } from './tema';
 import { useTittel } from './tittel';
 import { verktoy } from './verktoy';
 
@@ -40,6 +41,7 @@ export function Ramme() {
             </nav>
             {forside && <Flaggvalg />}
             <ProfilVelger />
+            <Temaknapp />
             <Link to="/innstillinger" className="ikonknapp" aria-label={tekst.ramme.innstillinger}>
               <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                 <line x1="4" y1="7" x2="20" y2="7" />
@@ -167,6 +169,7 @@ function Innstillinger() {
     <div className="smal">
       <h1 className="tittel">{t.tittel}</h1>
       <Sprakvalg />
+      <Temavalget />
       <Profiler />
       <Konto />
       <Suspense fallback={null}>
@@ -241,6 +244,60 @@ function Sprakvalg() {
       </select>
       <p id="sprak-hjelp" className="dempet">
         {t.sprakHjelp}
+      </p>
+    </section>
+  );
+}
+
+/** Bytter mellom lyst og mørkt tema. Å følge enheten igjen velges i innstillingene. */
+function Temaknapp() {
+  const tema = useTema();
+  const tekstNa = tema === 'mork' ? tekst.ramme.tilLyst : tekst.ramme.tilMorkt;
+  return (
+    <button
+      type="button"
+      className="ikonknapp temaknapp"
+      aria-label={tekstNa}
+      title={tekstNa}
+      onClick={() => settTema(tema === 'mork' ? 'lys' : 'mork')}
+    >
+      {tema === 'mork' ? (
+        // En sol: trykk for lyst.
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+        </svg>
+      ) : (
+        // En måne: trykk for mørkt.
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M20.5 14.1A8.5 8.5 0 1 1 9.9 3.5a6.8 6.8 0 0 0 10.6 10.6z" />
+        </svg>
+      )}
+    </button>
+  );
+}
+
+function Temavalget() {
+  const t = tekst.innstillinger;
+  const valgt = useTemavalg();
+  return (
+    <section className="kort">
+      <h2 id="tema-tittel">{t.tema}</h2>
+      <select
+        className="sprakvalg"
+        value={valgt}
+        aria-labelledby="tema-tittel"
+        aria-describedby="tema-hjelp"
+        onChange={(e) => settTema(e.target.value as Temavalg)}
+      >
+        {(['system', 'lys', 'mork'] as const).map((v) => (
+          <option key={v} value={v}>
+            {t.temaer[v]}
+          </option>
+        ))}
+      </select>
+      <p id="tema-hjelp" className="dempet">
+        {t.temaHjelp}
       </p>
     </section>
   );
