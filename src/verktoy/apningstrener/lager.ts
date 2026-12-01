@@ -178,8 +178,8 @@ export async function slett() {
  * Bare `niva` og `belonninger` hører til personen og synkroniseres med kontoen. De andre hører til
  * enheten (ADR 0010).
  */
-export type Valg = { niva: number; farge: Farge; skrivTrekk: boolean; belonninger: boolean; lyd: boolean };
-const STANDARDVALG: Valg = { niva: 1, farge: 'hvit', skrivTrekk: false, belonninger: true, lyd: true };
+export type Valg = { niva: number; farge: Farge; skrivTrekk: boolean; belonninger: boolean; lyd: boolean; visVurdering: boolean };
+const STANDARDVALG: Valg = { niva: 1, farge: 'hvit', skrivTrekk: false, belonninger: true, lyd: true, visVurdering: true };
 
 export function hentValg(lager = lagringsId()): Valg {
   try {

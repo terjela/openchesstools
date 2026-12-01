@@ -1,6 +1,7 @@
 // All tekst i grensesnittet på engelsk. Feltene er de samme som i nb.ts.
 
 import type { Tekst } from './nb';
+import type { Vurdering } from '../brett/vurdering';
 
 const prosent = (andel: number) => `${Math.round(andel * 100)}%`;
 const opplisting = (ord: string) => (liste: string[]) =>
@@ -12,6 +13,15 @@ const opplisting = (ord: string) => (liste: string[]) =>
 const og = opplisting('and');
 const eller = opplisting('or');
 const bonder = (cp: number) => (cp / 100).toLocaleString('en', { maximumFractionDigits: 1, signDisplay: 'always' });
+// Stockfish sin vurdering sett fra hvit: +0,3, −1,2, #3 for matt om tre trekk, og 1–0 når stillingen er matt.
+const tall = (cp: number, fortegn: 'exceptZero' | 'never') =>
+  (cp / 100).toLocaleString('en', { minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: fortegn });
+const vurdering = (v: Vurdering, kort = false) =>
+  v.matt === 0
+    ? v.cp > 0 ? '1–0' : '0–1'
+    : v.matt !== undefined
+      ? `#${(kort ? Math.abs(v.matt) : v.matt).toLocaleString('en')}`
+      : tall(v.cp, kort ? 'never' : 'exceptZero');
 const flertall = (n: number, en: string, flere = `${en}s`) => `${n.toLocaleString('en')} ${n === 1 ? en : flere}`;
 
 export const en: Tekst = {
@@ -137,6 +147,12 @@ export const en: Tekst = {
     importer: 'Load from file',
     importert: 'The copy has been loaded.',
     importFeil: 'The file could not be read.',
+  },
+  brett: {
+    vurdering: (v: Vurdering) => vurdering(v),
+    vurderingKort: (v: Vurdering) => vurdering(v, true),
+    vurderingsstolpe: (v: string) => `Stockfish: ${v}, from White's side`,
+    vurderingVenter: 'Stockfish is evaluating the position …',
   },
   apningstrener: {
     // Lichess skriver trekkene med engelske brikkebokstaver, og navnene på engelsk.
@@ -283,6 +299,10 @@ export const en: Tekst = {
     skrivTrekk: 'Type the move',
     skrivTrekkValg: 'Show a field for typing moves',
     skrivTrekkValgHjelp: 'For those who would rather type moves, such as Nf3, than move the pieces.',
+    visVurderingValg: 'Show the Stockfish evaluation',
+    visVurderingValgHjelp:
+      "A bar next to the board shows who stands better, and the number is shown with the verdict on your move. +0.5 means White is half a pawn better, −0.5 that Black is. While it is your move, the bar stays on the position before your opponent's move, so it does not give away a blunder.",
+    vurderingDom: (v: string) => `Stockfish ${v}`,
     skrivTrekkHjelp: 'For example Nf3, Bc4, exd5 or O-O. Pieces: K, Q, R, B, N.',
     spillTrekket: 'Play',
     forstarIkke: (tekst: string) => `Cannot understand “${tekst}”, or the move is not legal here.`,
