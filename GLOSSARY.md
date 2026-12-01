@@ -127,7 +127,7 @@ Et **Riktig** svar eller et svar **Utenfor teorien**, uten **Hint**, rett etter 
 _Avoid_: Motstøt, refutasjon
 
 **Avvik**:
-Et **Godkjent** trekk som ikke er den beste **Teorien**: **Utenfor teorien** i en stilling med teori, **Tvilsomt**, eller **Riktig** der Stockfish mener et annet teoritrekk er klart bedre. Brukeren ser det tydelig, med teorien å vurdere i stedet, men trekket er lov og teller like mye. Spilte brukeren det samme trekket sist i stillingen, er det et bevisst valg, og avviket nevnes bare kort.
+Et **Godkjent** trekk som ikke er den beste **Teorien**: **Utenfor teorien** i en stilling med teori, **Tvilsomt**, eller **Riktig** der Stockfish mener et annet teoritrekk er klart bedre. Brukeren ser det tydelig, med teorien å vurdere i stedet, men trekket er lov og teller like mye. I trekklisten skrives alle avvik `?!`. Spilte brukeren det samme trekket sist i stillingen, er det et bevisst valg, og avviket nevnes bare kort.
 
 **Gå tilbake**:
 At brukeren går tilbake til en tidligere **Stilling** på **Linjen** der brukeren var i trekket, for å prøve et annet trekk. Trekkene etter den tas bort, og motstanderen svarer på nytt. Har brukeren allerede svart i en stilling på linjen, teller ikke et nytt svar der; stillinger brukeren havner i for første gang teller som vanlig. Man kan ikke gå tilbake forbi stillingen linjen begynte i.

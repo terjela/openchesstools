@@ -231,6 +231,7 @@ export const en: Tekst = {
     kilde: (kilde: string) => `Statistics from ${kilde}.`,
     bytt: 'Change opening',
     dinTur: (farge: string) => `${farge} to move. What do you play?`,
+    dinTurEtter: (trekk: string, farge: string) => `After ${trekk}, ${farge.toLowerCase()} to move. What do you play?`,
     repeterer: 'Review',
     oppgave: 'Practising',
     motstanderTenker: 'The opponent is moving …',
@@ -253,6 +254,7 @@ export const en: Tekst = {
       utenfor: 'Out of theory',
       bedre: 'There is better theory',
       tvilsomt: 'Dubious theory move',
+      avvik: 'Not the best theory',
     },
     trekk: 'Moves',
     utfall: {
@@ -281,8 +283,6 @@ export const en: Tekst = {
       'Hover over a move to see it on the board, and click to play it instead of yours. With the keyboard: Tab to a move to see it, Enter to play it.',
     velgTeoriBeroring: 'Tap a move to see it on the board, and tap again to play it instead of yours.',
     trykkIgjen: 'Tap again to play the move',
-    trekketDitt: 'Your move',
-    forrigeTrekk: 'Your previous move',
     medHint: 'You used a hint, so the position goes one step down in review instead of up.',
     medSvar: 'You saw the answer, so the position comes back shortly, as if you had not remembered it.',
     nyttValg: (forrige: string, nytt: string) =>
@@ -310,7 +310,6 @@ export const en: Tekst = {
       nr.length === 1
         ? `Back later in this session: the position at move ${nr[0]}.`
         : `Back later in this session: the positions at moves ${og(nr.map(String))}.`,
-    motstanderSpilte: (trekk: string) => `Last move: ${trekk}.`,
     ingenTelte: 'No new answers count on this line.',
     nyLinjeHjelp: 'Press Enter for a new line.',
     riktig: (trekk: string, andel: number) => `${trekk} is theory: it is played in ${prosent(andel)} of master games here.`,

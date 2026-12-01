@@ -235,6 +235,7 @@ export const nb = {
     kilde: (kilde: string) => `Statistikk fra ${kilde}.`,
     bytt: 'Bytt åpning',
     dinTur: (farge: string) => `${farge} i trekket. Hva spiller du?`,
+    dinTurEtter: (trekk: string, farge: string) => `Etter ${trekk} er ${farge.toLowerCase()} i trekket. Hva spiller du?`,
     repeterer: 'Repetisjon',
     oppgave: 'Øver nå',
     motstanderTenker: 'Motstanderen trekker …',
@@ -258,6 +259,7 @@ export const nb = {
       utenfor: 'Utenfor teorien',
       bedre: 'Det finnes bedre teori',
       tvilsomt: 'Tvilsomt teoritrekk',
+      avvik: 'Ikke den beste teorien',
     },
     trekk: 'Trekk',
     utfall: {
@@ -286,8 +288,6 @@ export const nb = {
     velgTeori: 'Hold over et trekk for å se det på brettet, og klikk for å spille det i stedet for ditt. Med tastaturet: Tab til et trekk for å se det, Enter for å spille det.',
     velgTeoriBeroring: 'Trykk på et trekk for å se det på brettet, og trykk en gang til for å spille det i stedet for ditt.',
     trykkIgjen: 'Trykk igjen for å spille trekket',
-    trekketDitt: 'Trekket ditt',
-    forrigeTrekk: 'Ditt forrige trekk',
     medHint: 'Du brukte hint, så stillingen går ett trinn ned i repetisjonen i stedet for opp.',
     medSvar: 'Du så svaret, så stillingen kommer tilbake om litt, som om du ikke husket den.',
     nyttValg: (forrige: string, nytt: string) =>
@@ -315,7 +315,6 @@ export const nb = {
       nr.length === 1
         ? `Kommer igjen senere i økta: stillingen ved trekk ${nr[0]}.`
         : `Kommer igjen senere i økta: stillingene ved trekk ${nr.slice(0, -1).join(', ')} og ${nr[nr.length - 1]}.`,
-    motstanderSpilte: (trekk: string) => `Siste trekk: ${trekk}.`,
     ingenTelte: 'Ingen nye svar teller på denne linjen.',
     nyLinjeHjelp: 'Trykk Enter for ny linje.',
     riktig: (trekk: string, andel: number) => `${trekk} er teori: det spilles i ${prosent(andel)} av mesterpartiene her.`,

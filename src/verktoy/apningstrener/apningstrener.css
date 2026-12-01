@@ -543,80 +543,69 @@
   vertical-align: 0.1em;
 }
 
-.utfall .avvik-ikon {
-  width: 1.1em;
-  height: 1.1em;
-  margin-right: 6px;
-  vertical-align: -0.17em;
-}
-
 /*
- * Et godkjent trekk som ikke er den beste teorien. Synlig nok til at man ikke overser det, men i en
- * rolig farge: det er lov å spille en sidelinje. Har brukeren valgt det samme før, blir den én linje.
+ * Dommen over brukerens siste trekk. Fargen følger utfallet: grønn for teori, en rolig blå for avvik
+ * det er lov å spille, gul for tvilsomt og rød for feil. Har brukeren valgt det samme før, blir den
+ * dempet og kort.
  */
-.avvik {
-  --avvik-farge: var(--obs);
-  --avvik-flate: var(--obs-svak);
-  display: flex;
-  gap: 12px;
-  align-items: flex-start;
-  padding: 12px 14px;
-  border-radius: 8px;
-  border-left: 4px solid var(--avvik-farge);
-  background: var(--avvik-flate);
-}
-
-.avvik-tvilsomt {
-  --avvik-farge: var(--advarsel);
-  --avvik-flate: var(--advarsel-svak);
-}
-
-.avvik > .avvik-ikon {
-  flex: none;
-  width: 30px;
-  height: 30px;
-  color: var(--avvik-farge);
-}
-
-.avvik-innhold {
+.dom {
+  --dom-farge: var(--aksent);
+  --dom-flate: var(--aksent-svak);
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  min-width: 0;
+  gap: 4px;
+  margin-bottom: 8px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  border-left: 4px solid var(--dom-farge);
+  background: var(--dom-flate);
 }
 
-.avvik-tittel {
-  font-family: var(--skrift-tittel);
-  font-weight: 600;
-  font-size: 18px;
-  color: var(--avvik-farge);
+.dom-utenfor,
+.dom-bedre {
+  --dom-farge: var(--obs);
+  --dom-flate: var(--obs-svak);
 }
 
-.avvik-innhold .dempet {
-  font-size: 14px;
+.dom-tvilsomt {
+  --dom-farge: var(--advarsel);
+  --dom-flate: var(--advarsel-svak);
 }
 
-.avvik.vant {
-  align-items: center;
-  padding: 8px 12px;
-  border-left-width: 3px;
-  background: none;
+.dom-feil {
+  --dom-farge: var(--feil);
+  --dom-flate: color-mix(in srgb, var(--feil) 10%, transparent);
+}
+
+.dom-ukjent {
+  --dom-farge: var(--linje-sterk);
+  --dom-flate: none;
+}
+
+.dom.vant {
+  --dom-flate: none;
   border: 1px solid var(--linje);
-  border-left: 3px solid var(--avvik-farge);
+  border-left: 3px solid var(--dom-farge);
 }
 
-.avvik.vant > .avvik-ikon {
-  width: 22px;
-  height: 22px;
+.dom-topp {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
 }
 
-.avvik.vant .avvik-tittel {
-  font-size: 15px;
+.dom-trekk {
+  font-size: 18px;
+  font-weight: 600;
 }
 
-.avvik.vant .avvik-innhold p:not(.avvik-tittel) {
+.dom .utfall:not(.utfall-straffet) {
+  color: var(--dom-farge);
+}
+
+.dom-frivillig {
   font-size: 14px;
-  color: var(--dempet);
 }
 
 .alternativ-trekk {
@@ -774,8 +763,8 @@
 }
 
 /*
- * Merket ved brukerens trekk: grønn prikk for teorien, hul prikk der det ikke finnes teori, og de samme
- * ikonene og fargene som dommen bruker for avvik.
+ * Merket ved brukerens trekk: grønn prikk for den beste teorien, hul prikk der det ikke finnes teori,
+ * og ?! for avvik fra den beste teorien, som i sjakknotasjon.
  */
 .trekkmerke-ikon {
   display: inline-flex;
@@ -796,12 +785,10 @@
   color: var(--dempet);
 }
 
-.trekkmerke-utenfor,
-.trekkmerke-bedre {
-  color: var(--obs);
-}
-
-.trekkmerke-tvilsomt {
+.trekkmerke-avvik {
+  vertical-align: baseline;
+  font-weight: 700;
+  letter-spacing: -0.05em;
   color: var(--advarsel);
 }
 
@@ -975,6 +962,10 @@
 
 .okt-dom .utfall {
   font-size: 17px;
+}
+
+.okt-dom .utfall-straffet {
+  font-size: 14px;
 }
 
 .okt-dom .linjetall {
