@@ -558,10 +558,13 @@ function Gren({
               <span className="notasjon">{a.start.map(t.san).join(' ')}</span>
               <span className="dempet">{t.partier(a.partier)}</span>
               <span className="fargevalg" role="group" aria-label={t.trenSom(t.apningsnavn(a.navn))}>
-                <Link to={`${a.id}/hvit`} className="knapp liten farge-hvit">
+                {/* Like knapper for begge farger, med brikkefargen som prikk, som i kortene øverst. */}
+                <Link to={`${a.id}/hvit`} className="knapp liten sekundar">
+                  <span className="fargeprikk hvit" aria-hidden="true" />
                   {t.hvit}
                 </Link>
-                <Link to={`${a.id}/sort`} className="knapp liten farge-sort">
+                <Link to={`${a.id}/sort`} className="knapp liten sekundar">
+                  <span className="fargeprikk sort" aria-hidden="true" />
                   {t.sort}
                 </Link>
               </span>
@@ -787,8 +790,8 @@ const erFeilfri = (logg: Linjesvar[]) =>
 /** Hjelpen brukeren har bedt om i stillingen hen er i trekket i nå. */
 type Hjelpvisning = { grad: Hjelp; trekk: string } | 'henter' | 'ingen';
 
-/** Trekket med nummer, slik det står i trekklisten: «4. De2» eller «4… Lc5». `i`: plassen i alle trekkene fra begynnelsen. */
-const nummerert = (i: number, san: string) => `${Math.floor(i / 2) + 1}${i % 2 === 0 ? '.' : '…'} ${t.san(san)}`;
+/** Trekket med nummer, slik det står i trekklisten: «4. De2» eller «4…Lc5». `i`: plassen i alle trekkene fra begynnelsen. */
+const nummerert = (i: number, san: string) => `${Math.floor(i / 2) + 1}${i % 2 === 0 ? '. ' : '…'}${t.san(san)}`;
 
 /** Merkene som hører sammen i forklaringen under trekklisten: alle avvikene skrives `?!`. */
 const merkegruppe = (merke: Trekkmerke) => (merke === 'teori' || merke === 'ingen' ? merke : 'avvik');
@@ -893,7 +896,8 @@ function Okt() {
   const [params] = useSearchParams();
   const fraParam = params.get('fra') ?? '';
 
-  const [apning, setApning] = useState<Apning | null | 'mangler'>(null);
+  /** «mangler»: åpningene kunne ikke hentes. «ukjent»: åpningen i adressen finnes ikke. */
+  const [apning, setApning] = useState<Apning | null | 'mangler' | 'ukjent'>(null);
   const [svar, setSvar] = useState<Svar[] | null>(null);
   const [navneliste, setNavneliste] = useState<Navneliste>({});
   const [sti, setSti] = useState<string[]>([]);
@@ -965,7 +969,7 @@ function Okt() {
       .then(([oversikt, lager]) => {
         setNavnene(new Map(oversikt.apninger.map((a) => [a.id, a.navn])));
         const info = oversikt.apninger.find((a) => a.id === id);
-        setApning(info ? lagApning(info, lager) : 'mangler');
+        setApning(info ? lagApning(info, lager) : 'ukjent');
       })
       .catch(() => setApning('mangler'));
     let avbrutt = false;
@@ -988,7 +992,7 @@ function Okt() {
     hentNavn().then(setNavneliste);
   }, []);
 
-  const data = apning && apning !== 'mangler' ? apning : null;
+  const data = typeof apning === 'object' ? apning : null;
   useTittel(data && t.apningsnavn(data.navn), t.navn);
   const utgang = useMemo(() => {
     const fra = fraParam.split(' ').filter(Boolean);
@@ -1301,7 +1305,9 @@ function Okt() {
         : straff
           ? [t.straffet(mottrekket)]
           : [t.tabbe(mottrekket, tabbe), ...(utfall === 'feil' ? [t.finnStraffen] : [])]),
-      ...(telte && brukt ? [brukt === 'hint' ? t.medHint : t.medSvar] : []),
+      // Med hint går stillingen ett trinn ned bare når svaret ble godkjent; et feil svar begynner på nytt uansett.
+      ...(telte && brukt === 'svar' ? [t.medSvar] : []),
+      ...(telte && brukt === 'hint' && utfall && erGodkjent(utfall) ? [t.medHint] : []),
       ...(telte && utfall && erGodkjent(utfall) && forrigeValg && forrigeValg !== san
         ? [t.nyttValg(t.san(forrigeValg), t.san(san))]
         : []),
@@ -1595,6 +1601,7 @@ function Okt() {
   const [flateRef, flateTopp] = useToppavstand(Boolean(data && svar));
 
   if (apning === 'mangler') return <p className="smal">{t.manglerData}</p>;
+  if (apning === 'ukjent') return <p className="smal">{t.ukjentApning}</p>;
   if (!data || !pos || !visning || !status || !svar) return <p className="smal">{t.laster}</p>;
 
   const trekkliste = [...data.start, ...sti];
@@ -1633,7 +1640,7 @@ function Okt() {
   const kanFaHjelp = fase === 'din' && !nyttForsok && hjelpetrekk?.grad !== 'svar' && hjelp !== 'henter';
   // Oppsummeringen av linjen: svarene som telte, og stillingene som kommer tilbake med en gang.
   const telte = linjelogg.filter((s) => s.utfall);
-  const antallRiktige = telte.filter((s) => s.utfall !== 'feil' && !s.hjelp).length;
+  const antallGodkjent = telte.filter((s) => s.utfall !== 'feil' && !s.hjelp).length;
   const antallMedHjelp = telte.filter((s) => s.utfall !== 'feil' && s.hjelp).length;
   const antallFeil = telte.filter((s) => s.utfall === 'feil').length;
   const dager = rekken.dager;
@@ -1752,21 +1759,26 @@ function Okt() {
                   {t.linjenFerdig}
                   {belonninger && plettfri && <span className="feilfri"> {b.feilfri}</span>}
                 </h2>
-                <p className="linjetall">{telte.length ? t.linjeTall(antallRiktige, antallMedHjelp, antallFeil) : t.ingenTelte}</p>
+                <p className="linjetall">{telte.length ? t.linjeTall(antallGodkjent, antallMedHjelp, antallFeil) : t.ingenTelte}</p>
                 {snart.length > 0 && <p>{t.tilbakeSnart(snart)}</p>}
                 <p className="dempet">{sluttGrunn === 'dybde' ? t.sluttDybde(linjensDybde, LINJE_KLART, DYBDE_STEG) : t.slutt}</p>
               </>
             ) : (
               // Hva brukeren skal gjøre nå. Trekket det skal svares på, står her i stedet for på en egen linje.
+              // Etiketten vises bare når stillingen er en repetisjon.
               <p className="oppgave">
-                <span className="liten-tittel">{repeterer ? t.repeterer : t.oppgave}</span>{' '}
+                {repeterer && (
+                  <>
+                    <span className="liten-tittel">{t.repeterer}</span>{' '}
+                  </>
+                )}
                 {fase === 'din'
                   ? nyttForsok
                     ? t.provIgjen
                     : besvart.has(epd(pos))
                       ? t.provAnnet
                       : sisteTrekk && !domHer
-                        ? t.dinTurEtter(sisteTrekk, t[farge])
+                        ? t.dinTurEtter(sisteTrekk)
                         : t.dinTur(t[farge])
                   : fase === 'vurderer'
                     ? t.vurderer
@@ -2004,7 +2016,9 @@ function Okt() {
             <Maler navn={t.dekning} hjelp={t.dekningHjelp} verdi={status.dekning} />
             <Maler navn={t.mestring} hjelp={t.mestringHjelp} verdi={status.mestring} />
             <p className="dempet">
-              {t.dybde(dybde)} · {t.opplasing(trinn, OPPLASING.length)} · {t.rekke(dager)}
+              {t.dybde(dybde)} · {t.opplasing(trinn, OPPLASING.length)}
+              {/* Med belønninger på står rekken allerede i rekkestripen øverst i kortet ved brettet. */}
+              {!belonninger && ` · ${t.rekke(dager)}`}
             </p>
             {/* Forklaringene står i en utvidbar del, så de kan leses med berøring og tastatur, ikke bare som verktøytips. */}
             <details className="forklaringer">

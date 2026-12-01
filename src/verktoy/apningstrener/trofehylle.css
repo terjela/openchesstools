@@ -53,7 +53,8 @@
 .figurstige .figur-navn {
   font-size: 14px;
   font-weight: 600;
-  overflow-wrap: anywhere;
+  hyphens: auto;
+  overflow-wrap: break-word;
 }
 .figurstige li:not(.nadd) .figur-navn {
   color: var(--dempet);
@@ -95,7 +96,11 @@
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  overflow-wrap: anywhere;
+  /* Lange sammensatte navn (Kongespringeråpning) deles med bindestrek. Der nettleseren mangler
+     orddeling for språket, brytes ordet heller enn å flyte ut av kortet. */
+  hyphens: auto;
+  hyphenate-limit-chars: 6 3 3;
+  overflow-wrap: break-word;
   padding: 16px 12px;
   border: 0;
   border-radius: inherit;
@@ -114,6 +119,21 @@
 .trofe-navn {
   font-family: var(--skrift-tittel);
   font-weight: 600;
+}
+/* På store skjermer er kortene så brede at de lengste navnene (Kongespringeråpning) står på én linje. */
+@media (min-width: 641px) {
+  .trofenett {
+    grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
+  }
+}
+/* To kort i bredden på mobil: litt mindre luft og skrift, så de fleste navnene får plass uten å deles. */
+@media (max-width: 480px) {
+  .trofe-knapp {
+    padding-inline: 8px;
+  }
+  .trofe-navn {
+    font-size: 15px;
+  }
 }
 .trofe.last .trofe-navn {
   color: var(--dempet);
@@ -155,7 +175,9 @@
 .trofevisning-navn {
   font-family: var(--skrift-tittel);
   font-size: 1.4rem;
-  overflow-wrap: anywhere;
+  hyphens: auto;
+  hyphenate-limit-chars: 6 3 3;
+  overflow-wrap: break-word;
 }
 .trofevisning p {
   margin: 0;
@@ -186,7 +208,9 @@
 }
 .stigekort h3 {
   font-size: 17px;
-  overflow-wrap: anywhere;
+  hyphens: auto;
+  hyphenate-limit-chars: 6 3 3;
+  overflow-wrap: break-word;
 }
 .stigekort .knapp {
   flex: none;

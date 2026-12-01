@@ -109,30 +109,33 @@
   padding: 0 14px;
 }
 
+/* «Hvit» og «Sort» i listen er like tunge: begge med kant, og fargen står bare i prikken foran. */
+.fargevalg .knapp:hover {
+  border-color: var(--aksent);
+  background: var(--aksent-svak);
+  color: var(--aksent-svak-tekst);
+}
+
 /*
- * Knappene som velger farge, ser ut som fargen de velger: hvit og sort, i begge fargetemaer. Kanten
- * holder den hvite synlig på lys flate og den sorte på mørk.
+ * Fargeveksleren viser fargen den velger: hvit og sort, i begge fargetemaer. Kanten holder den hvite
+ * synlig på lys flate og den sorte på mørk.
  */
-.knapp.farge-hvit,
 .fargeveksler .farge-hvit span {
   background: #ffffff;
   color: #14201b;
   border-color: var(--linje-sterk);
 }
 
-.knapp.farge-sort,
 .fargeveksler .farge-sort span {
   background: #161a18;
   color: #ffffff;
   border-color: var(--linje-sterk);
 }
 
-.knapp.farge-hvit:hover,
 .fargeveksler .farge-hvit:hover span {
   background: #e8ece8;
 }
 
-.knapp.farge-sort:hover,
 .fargeveksler .farge-sort:hover span {
   background: #2c3430;
 }
@@ -158,14 +161,15 @@
   margin-right: 8px;
 }
 
-/* En liten brikkefarge foran «Tren som hvit». */
+/* En liten brikkefarge foran «Tren som hvit» og foran «Hvit» og «Sort» i listen. */
 .fargeprikk {
   flex: none;
   width: 12px;
   height: 12px;
   margin-right: 8px;
   border-radius: 50%;
-  border: 1px solid var(--linje-sterk);
+  /* Mørk nok til at den hvite synes på lys flate, og lys nok til at den sorte synes på mørk. */
+  border: 1px solid var(--dempet);
 }
 
 .fargeprikk.hvit {
@@ -253,7 +257,9 @@
 
 .pagaende-navn {
   font-weight: 600;
-  overflow-wrap: anywhere;
+  hyphens: auto;
+  hyphenate-limit-chars: 6 3 3;
+  overflow-wrap: break-word;
 }
 
 .pagaende-pil {
