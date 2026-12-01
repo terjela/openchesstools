@@ -14,6 +14,11 @@ export type Verktoy = {
   importer: (profil: string, data: unknown) => Promise<void>;
   /** Sletter alt verktøyet har lagret for profilen. */
   slett: (profil: string) => Promise<void>;
+  /**
+   * Sender det som venter på å komme frem til kontoen profilen er koblet til, for eksempel før utlogging.
+   * Gir true når alt har kommet frem (docs/adr/0010-frivillig-konto-med-clerk.md).
+   */
+  send: (profil: string) => Promise<boolean>;
 };
 
 /** Alle verktøy i verktøykassen. Et nytt verktøy legges til her og trenger ingen andre endringer i rammen. */
@@ -32,5 +37,6 @@ export const verktoy: Verktoy[] = [
     eksporter: async (profil) => (await import('../verktoy/apningstrener/lager')).eksporter(profil),
     importer: async (profil, data) => (await import('../verktoy/apningstrener/lager')).importer(profil, data),
     slett: async (profil) => (await import('../verktoy/apningstrener/lager')).slett(profil),
+    send: async (profil) => (await import('../verktoy/apningstrener/lager')).sendAlt(profil),
   },
 ];

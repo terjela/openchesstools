@@ -232,6 +232,13 @@ function planleggSending(profil: string, ms = 1000) {
   );
 }
 
+/** Sender utboksen nå, for eksempel før utlogging. Gir true når alt har kommet frem. */
+export function sendAlt(profil: string) {
+  clearTimeout(tidtakere.get(profil));
+  tidtakere.delete(profil);
+  return iKo(profil, () => tomUtboks(profil));
+}
+
 if (typeof window !== 'undefined')
   window.addEventListener('online', () => {
     for (const profil of ventende) planleggSending(profil, 0);

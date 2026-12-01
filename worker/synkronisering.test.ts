@@ -171,6 +171,20 @@ describe('synkronisering med kontoen', () => {
     expect((await paServeren('ola')).svar).toBeUndefined();
   });
 
+  it('sier fra før utlogging når noe ikke er kommet frem', async () => {
+    verden.kontoer.set(profil, 'ola');
+    const lager = await apneAppen();
+    expect(await lager.synkroniser(profil)).toBe(true);
+    verden.nett = false;
+    await lager.lagreSvar(profil, lagSvar('a'));
+    expect(await lager.sendAlt(profil)).toBe(false);
+    verden.nett = true;
+    expect(await lager.sendAlt(profil)).toBe(true);
+    expect(ider((await paServeren('ola')).svar)).toEqual(['a']);
+    // Utboksen er tom, så alt er trygt på kontoen.
+    expect(await lager.sendAlt(profil)).toBe(true);
+  });
+
   it('beholder kopien når kontoen ikke kan nås', async () => {
     verden.kontoer.set(profil, 'ola');
     const lager = await apneAppen();

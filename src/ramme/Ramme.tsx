@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useId, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react';
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { SPRAK, type Sprak, settSprak, tekst, useSprak } from '../tekst';
 import { ProfilKontekst, rensNavn, useProfiler, useProfilene, type Profil } from './profiler';
@@ -8,6 +8,8 @@ import { Logo } from './Logo';
 import { Forbokstav, ProfilVelger } from './ProfilVelger';
 import { useTittel } from './tittel';
 import { verktoy } from './verktoy';
+
+const Personvern = lazy(() => import('./Personvern'));
 
 export function Ramme() {
   // Rammen tegnes på nytt når språket byttes, og alt under den med den.
@@ -53,6 +55,7 @@ export function Ramme() {
             <Routes>
               <Route path="/" element={<Hjem />} />
               <Route path="/innstillinger" element={<Innstillinger />} />
+              <Route path="/personvern" element={<Personvern />} />
               {verktoy.map((v) => (
                 <Route key={v.id} path={`/${v.id}/*`} element={<v.Komponent key={profil} profil={profil} />} />
               ))}
@@ -61,7 +64,9 @@ export function Ramme() {
         </main>
 
         <footer className="bunn">
-          <div className="bunn-inn">{tekst.ramme.bunntekst}</div>
+          <div className="bunn-inn">
+            {tekst.ramme.bunntekst} <Link to="/personvern">{tekst.personvern.lenke}</Link>
+          </div>
         </footer>
       </div>
     </ProfilKontekst.Provider>

@@ -22,13 +22,13 @@ export const en: Tekst = {
   ramme: {
     alleVerktoy: 'All tools',
     innstillinger: 'Settings',
-    bunntekst: 'Free software under GPL-3.0. Profiles and their data are stored only in this browser.',
+    bunntekst: 'Free software under GPL-3.0. Without signing in, profiles and their data are stored only in this browser.',
   },
   hjem: {
     stikktittel: 'Open toolbox',
     tittel: 'Tools for getting better at chess.',
     ingress:
-      'For now there is one tool here: an opening trainer where you practise openings the way they are actually played. More tools are planned. No account, and your data stays in your browser.',
+      'For now there is one tool here: an opening trainer where you practise openings the way they are actually played. More tools are planned. You need no account: without signing in, your data stays in your browser.',
     start: 'Start the opening trainer',
     verktoy: 'Tools',
     tilgjengelig: 'Available now',
@@ -49,7 +49,7 @@ export const en: Tekst = {
     administrer: 'Manage profiles',
     tittel: 'Profiles',
     forklaring:
-      'Each profile has its own progress and its own settings. Profiles have no password and live only in this browser, so anyone using it can switch between them.',
+      'Each profile has its own progress and its own settings. Profiles have no password and live in this browser, so anyone using it can switch between them.',
     aktiv: 'In use',
     brukDenne: 'Use',
     giNyttNavn: (navn: string) => `New name for ${navn}`,
@@ -73,6 +73,70 @@ export const en: Tekst = {
     utlopt: 'Your sign-in has expired. Sign in again to sync. You can keep training meanwhile.',
     annenInnlogget: (profil: string) =>
       `Only one profile in this browser can be signed in at a time, and right now it is ${profil}. Sign out there first.`,
+    utloggingForklaring:
+      'When you sign out, the profile and its progress are removed from this browser. They stay in your account and come back when you sign in again.',
+    usendt: 'Some of your progress has not reached your account yet, perhaps because you are offline. If you sign out now, it will be lost.',
+    loggUtLikevel: 'Sign out anyway',
+    avbryt: 'Cancel',
+    slettKonto: 'Delete account',
+    slettKontoSporsmal:
+      'Delete your account and everything it has stored? Your progress stays in this browser as an ordinary profile, but disappears from your other devices. This cannot be undone.',
+    slettKontoFeil: 'The account was not deleted. Try again when you are online.',
+    kontoSlettet: 'Your account is deleted. The profile is now only in this browser.',
+  },
+  personvern: {
+    tittel: 'Privacy',
+    lenke: 'Privacy',
+    lesMer: 'Read about privacy',
+    sistEndret: 'Last changed 1 December 2026.',
+    ingress:
+      'Openchesstools is a free hobby project run by a private individual, Terje, who is responsible for the data. All tools can be used without an account. If you sign in, as little as possible is stored, and nothing is used for advertising, sold or shared with others.',
+    deler: [
+      {
+        tittel: 'Without signing in',
+        avsnitt: [
+          'Your profiles, progress and settings are stored only in your browser and are never sent to us. You delete them by deleting the profile under Settings, or by clearing your browser data.',
+          'We use no analytics and no cookies for tracking.',
+        ],
+      },
+      {
+        tittel: 'When you sign in',
+        avsnitt: [
+          'Signing in is handled by Clerk (Clerk, Inc. in the USA). Clerk stores your email address, and if you sign in with Google, also the name and profile picture Google provides. Clerk uses cookies to keep you signed in. The data is transferred to the USA under the EU–US Data Privacy Framework.',
+          'Our own server stores only the Clerk id of your account and your training data: your answers, trophies and your settings for level and rewards. We do not store your email address or name, and the profile name stays in your browser.',
+          'The purpose is to give you the same progress on several devices, and to make sure it is not lost. The basis is that you asked for this yourself by creating an account.',
+        ],
+      },
+      {
+        tittel: 'Who processes the data',
+        avsnitt: [
+          'The website and server are run on Cloudflare, which also stores the training data. Cloudflare processes technical data, such as your IP address, to deliver the pages.',
+          'The fonts on the website are loaded from Google Fonts, so your browser contacts Google when a page loads.',
+          'No other users can see what your account has stored.',
+        ],
+      },
+      {
+        tittel: 'How long',
+        avsnitt: [
+          'The data is kept for as long as you have the account. You can delete the account yourself under Settings. The training data on the server and the account at Clerk are then deleted, and the progress in your browser becomes an ordinary profile without an account.',
+          'When you sign out, the profile and its progress are removed from the browser. They remain in your account.',
+        ],
+      },
+      {
+        tittel: 'Your rights',
+        avsnitt: [
+          'You can ask for access to, correction of and deletion of the data about you. You can do most of it yourself: under Settings you can save a copy of your progress to a file and delete your account. You can also complain to the Norwegian Data Protection Authority (datatilsynet.no).',
+        ],
+      },
+      {
+        tittel: 'Children',
+        avsnitt: ['Children under 13 need consent from a parent or guardian to create an account. Without an account, anyone can use the tools.'],
+      },
+    ],
+    kontakt: 'Contact',
+    kontaktTekst:
+      'If you have questions about privacy, you can send an email to Terje. The address is shown only when you press the button, so it is not so easily collected automatically.',
+    visAdresse: 'Show the email address',
   },
   innstillinger: {
     tittel: 'Settings',
@@ -80,7 +144,7 @@ export const en: Tekst = {
     sprakHjelp: 'Applies to the whole toolbox in this browser.',
     sikkerhetskopi: 'Backup',
     forklaring: (profil: string) =>
-      `Your progress is stored only in this browser. Save a copy to a file before you switch computers or clear your browser data. The copy is for the profile ${profil}, and a copy you load is added to it.`,
+      `Without signing in, your progress is stored only in this browser. Save a copy to a file before you switch computers or clear your browser data. The copy is for the profile ${profil}, and a copy you load is added to it.`,
     eksporter: 'Save copy to file',
     importer: 'Load from file',
     importert: 'The copy has been loaded.',

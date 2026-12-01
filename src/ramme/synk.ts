@@ -41,6 +41,11 @@ export async function sendRader(konto: string, verktoy: string, samling: string,
     await kall(konto, `data/${verktoy}/${samling}`, { method: 'POST', body: JSON.stringify({ rader: bit }) });
 }
 
+/** Sletter kontoen hos Clerk og alt den har lagret på serveren. */
+export async function slettKonto(konto: string) {
+  await kall(konto, 'konto', { method: 'DELETE' });
+}
+
 export async function slettRader(konto: string, verktoy: string, samling: string, ider: string[]) {
   for (const bit of biter(ider))
     await kall(konto, `data/${verktoy}/${samling}/slett`, { method: 'POST', body: JSON.stringify({ ider: bit }) });
