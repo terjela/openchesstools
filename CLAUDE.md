@@ -1,4 +1,4 @@
-# Open Chess Tools
+# Openchesstools
 
 Se `GLOSSARY.md` for ordene i prosjektet og `docs/adr/` for beslutningene. Teksten i appen og i commits er på norsk.
 

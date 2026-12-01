@@ -1,4 +1,4 @@
-# Open Chess Tools
+# Openchesstools
 
 En verktøykasse med selvstendige verktøy for å bli bedre i sjakk. Laget for eget bruk, delt fritt med andre.
 

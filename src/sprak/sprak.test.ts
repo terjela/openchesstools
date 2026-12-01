@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { norskApningsnavn } from './apningsnavn-nb';
 import { en } from './en';
 import { nb } from './nb';
+import { nettleserSprak } from '../tekst';
 
 describe('norske åpningsnavn', () => {
   it('bruker etablerte norske navn på familier og varianter', () => {
@@ -37,6 +38,15 @@ describe('språkene', () => {
   it('viser trekk med brikkebokstavene på språket', () => {
     expect(nb.apningstrener.san('Nf3')).toBe('Sf3');
     expect(en.apningstrener.san('Nf3')).toBe('Nf3');
+  });
+
+  it('velger språket etter nettleseren', () => {
+    expect(nettleserSprak(['nb-NO', 'en'])).toBe('nb');
+    expect(nettleserSprak(['nn'])).toBe('nb');
+    expect(nettleserSprak(['de-DE', 'no'])).toBe('nb');
+    expect(nettleserSprak(['en-GB', 'nb'])).toBe('en');
+    expect(nettleserSprak(['de-DE', 'fr'])).toBe('en');
+    expect(nettleserSprak([])).toBe('en');
   });
 
   it('har engelske navn uendret på engelsk', () => {

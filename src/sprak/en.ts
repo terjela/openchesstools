@@ -18,7 +18,7 @@ export const en: Tekst = {
   kode: 'en',
   sprakNavn: 'English',
   prosent,
-  navn: 'Chess Tools',
+  navn: 'Openchesstools',
   ramme: {
     alleVerktoy: 'All tools',
     innstillinger: 'Settings',
