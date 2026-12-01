@@ -131,6 +131,7 @@ export const nb = {
     ingenRepetisjon: 'Ingenting å repetere ennå',
     pagaende: 'Fortsett der du slapp',
     slettTittel: 'Slett fremdrift',
+    slettKreverNett: 'Fremdriften ble ikke slettet. Når profilen er logget inn, slettes den på serveren, og da må du være på nett.',
     slettEn: (variant: string, farge: string) =>
       `Slette fremdriften i ${variant} som ${farge.toLowerCase()}? Alle svarene der slettes, og det kan ikke angres.`,
     slettAlle: (familie: string) =>

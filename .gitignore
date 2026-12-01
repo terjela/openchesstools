@@ -28,3 +28,6 @@ public/stockfish
 # Bygges med «npm run data» (ADR 0006, 0008); for store til å ligge i git.
 public/data/stillinger.bin
 public/data/tekster.json
+
+# Lokal tilstand fra «wrangler dev».
+.wrangler

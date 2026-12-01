@@ -26,7 +26,11 @@ function Melding() {
   useEffect(() => {
     meldKonto(
       { lastet: isLoaded, konto, navn, fornavn },
-      { loggInn: () => clerk.openSignIn({ withSignUp: true }), loggUt: () => clerk.signOut() },
+      {
+        loggInn: () => clerk.openSignIn({ withSignUp: true }),
+        loggUt: () => clerk.signOut(),
+        token: async () => (await clerk.session?.getToken()) ?? null,
+      },
     );
   }, [isLoaded, konto, navn, fornavn, clerk]);
 

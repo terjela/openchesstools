@@ -131,6 +131,7 @@ export const en: Tekst = {
     ingenRepetisjon: 'Nothing to review yet',
     pagaende: 'Continue where you left off',
     slettTittel: 'Delete progress',
+    slettKreverNett: 'The progress was not deleted. When the profile is signed in, it is deleted on the server, so you need to be online.',
     slettEn: (variant: string, farge: string) =>
       `Delete your progress in ${variant} as ${farge.toLowerCase()}? All your answers there will be deleted, and this cannot be undone.`,
     slettAlle: (familie: string) =>

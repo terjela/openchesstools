@@ -16,6 +16,8 @@ Vi har ingen egen aldersflyt. Personvernerklæringen sier at barn under 13 år t
 
 - Clerk lagrer e-postadressen og det Google gir (navn, bilde) hos et amerikansk selskap, under EU–US Data Privacy Framework. Vår egen server lagrer bare Clerks bruker-id og treningsdataene, ikke e-post eller navn. Profilnavnet blir lokalt.
 - Workeren får serverkode og en database for treningsdataene. Den sjekker Clerks token og vet ellers ingenting om innlogging. Synkroniseringen er vår egen logikk; Clerk gjør den ikke.
+- Serveren vet ikke hva verktøyene lagrer. Den har rader med id, tidspunkt og data, i samlinger hos hvert verktøy, for hver konto. Hvert verktøy bestemmer selv hva som skal i hvilken samling, så et nytt verktøy trenger ingen endringer på serveren.
+- Forhåndsvisningene av andre grener bruker den samme databasen som openchesstools.com. Testnøklene og nøklene for produksjon hos Clerk gir forskjellige kontoer, så dataene blandes ikke.
 - All lagring går fortsatt gjennom ett lagringslag per verktøy. Det er der serveren, kopien og utboksen kobles på, så resten av verktøyet ikke vet om profilen er koblet til en konto.
 - Fremdriften lagres fortsatt som hendelser med tidsstempel og unik id, slik at svar fra flere enheter kan slås sammen uten tap, og et svar som sendes to ganger bare lagres én gang.
 - For en profil som er koblet til en konto, er serveren fasit. Den lokale lagringen er en kopi av det som ligger på serveren, pluss en **utboks** med svar som ikke er sendt ennå. Når appen åpnes, byttes kopien ut med det serveren har. Svar lagres lokalt og legges i utboksen, som sendes fortløpende, så treningen fortsetter når nettet faller ut. En enhet sender bare det som ligger i utboksen, aldri hele kopien.

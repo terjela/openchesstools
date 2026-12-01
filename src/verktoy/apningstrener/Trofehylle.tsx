@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { tekst } from '../../tekst';
 import { useTittel } from '../../ramme/tittel';
-import { alleSvar, alleTrofeer, hentValg, lagreTrofeer } from './lager';
+import { alleSvar, alleTrofeer, hentValg, lagreTrofeer, synkroniser } from './lager';
 import {
   type Apningsinfo,
   type Farge,
@@ -152,7 +152,7 @@ export default function Trofehylle({ profil }: { profil: string }) {
     );
     hentBilder().then((b) => !avbrutt && setBildene(b));
 
-    (async () => {
+    const last = async () => {
       let alle: Svar[] = [];
       let har: Trofe[] = [];
       try {
@@ -218,7 +218,14 @@ export default function Trofehylle({ profil }: { profil: string }) {
       } catch {
         // Som over.
       }
-    })();
+    };
+    // Det som ligger her, vises med en gang. Er profilen koblet til en konto, hentes det på nytt når kopien
+    // er byttet ut med det kontoen har (ADR 0010).
+    void last()
+      .then(() => synkroniser(profil))
+      .then((byttet) => {
+        if (byttet && !avbrutt) return last();
+      });
 
     return () => {
       avbrutt = true;

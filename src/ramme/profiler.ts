@@ -29,6 +29,9 @@ const lesProfiler = (): Profil[] => {
   return [{ id: STANDARD, navn: tekst.profiler.standardnavn }];
 };
 
+/** Kontoen profilen er koblet til, for verktøyenes lagringslag, som ikke har profilene fra rammen. */
+export const kontoFor = (profil: string) => lesProfiler().find((p) => p.id === profil)?.konto;
+
 const lesAktiv = (profiler: Profil[]) => {
   let id: string | null = null;
   try {
