@@ -156,6 +156,44 @@ a {
   font-weight: 600;
 }
 
+.flaggvalg {
+  display: flex;
+  gap: 2px;
+}
+
+.flaggknapp {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.flaggknapp .flagg {
+  display: block;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.12);
+  opacity: 0.5;
+  filter: saturate(0.4);
+  transition: opacity 0.15s, filter 0.15s;
+}
+
+.flaggknapp:hover .flagg,
+.flaggknapp[aria-pressed='true'] .flagg {
+  opacity: 1;
+  filter: none;
+}
+
+.flaggknapp[aria-pressed='true'] {
+  border-color: var(--linje);
+  background: var(--aksent-svak);
+}
+
 .ikonknapp {
   width: 44px;
   height: 44px;
@@ -736,9 +774,15 @@ select.sprakvalg {
     display: none;
   }
 
-  .topp .ikonknapp {
+  .topp .ikonknapp,
+  .flaggknapp {
     flex: none;
     width: 40px;
     height: 40px;
+  }
+
+  .flaggvalg {
+    flex: none;
+    gap: 0;
   }
 }

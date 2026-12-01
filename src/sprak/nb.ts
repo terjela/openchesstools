@@ -17,7 +17,7 @@ export const nb = {
   /** Navnet på språket, på språket selv. */
   sprakNavn: 'Norsk',
   prosent,
-  navn: 'Sjakkverktøy',
+  navn: 'Openchesstools',
   ramme: {
     alleVerktoy: 'Alle verktøy',
     innstillinger: 'Innstillinger',

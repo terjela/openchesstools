@@ -15,20 +15,19 @@ const NOKKEL = 'sjakkverktoy.sprak';
 
 const erSprak = (s: unknown): s is Sprak => typeof s === 'string' && s in SPRAK;
 
-/**
- * Språket som er lagret. Ellers norsk for den som har brukt verktøykassen før det fantes språkvalg
- * (den var bare på norsk), og for norske nettlesere. Alle andre får engelsk.
- */
-function startsprak(): Sprak {
+/** Språket brukeren selv har valgt, om noe. */
+function lagretSprak(): Sprak | undefined {
   try {
     const lagret = localStorage.getItem(NOKKEL);
     if (erSprak(lagret)) return lagret;
-    for (let i = 0; i < localStorage.length; i++)
-      if (/^(sjakkverktoy|apningstrener)\./.test(localStorage.key(i) ?? '')) return 'nb';
   } catch {
-    // Uten lagring velges språket fra nettleseren.
+    // Uten lagring er ingenting valgt.
   }
-  const onsket = typeof navigator === 'undefined' ? ['nb'] : (navigator.languages ?? [navigator.language]);
+  return undefined;
+}
+
+/** Det første språket i nettleserens liste som vi har. Norske nettlesere får norsk, alle andre engelsk. */
+export function nettleserSprak(onsket: readonly string[]): Sprak {
   for (const kode of onsket) {
     const sprak = kode.toLowerCase().split('-')[0];
     if (sprak === 'nb' || sprak === 'nn' || sprak === 'no') return 'nb';
@@ -36,6 +35,12 @@ function startsprak(): Sprak {
   }
   return 'en';
 }
+
+const nettleserensSprak = () =>
+  nettleserSprak(typeof navigator === 'undefined' ? ['nb'] : (navigator.languages ?? [navigator.language]));
+
+/** Språket brukeren har valgt. Har brukeren ikke valgt, følger språket nettleseren. */
+const startsprak = (): Sprak => lagretSprak() ?? nettleserensSprak();
 
 type Tre = { [nokkel: string]: unknown };
 const erTre = (v: unknown): v is Tre => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -81,11 +86,18 @@ export function settSprak(sprak: Sprak) {
   bruk(sprak);
 }
 
-// Byttes språket i en annen fane, følger denne fanen med.
-if (typeof window !== 'undefined')
+// Byttes språket i en annen fane, følger denne fanen med. Har brukeren ikke valgt, følger siden
+// nettleseren også når språket der endres.
+if (typeof window !== 'undefined') {
   window.addEventListener('storage', (e) => {
     if (e.key === NOKKEL && erSprak(e.newValue) && e.newValue !== valgt) bruk(e.newValue);
   });
+  window.addEventListener('languagechange', () => {
+    if (lagretSprak()) return;
+    const sprak = nettleserensSprak();
+    if (sprak !== valgt) bruk(sprak);
+  });
+}
 
 const abonner = (lytt: () => void) => {
   lyttere.add(lytt);

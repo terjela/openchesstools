@@ -1,7 +1,8 @@
 import { Suspense, useEffect, useId, useRef, useState } from 'react';
-import { Link, NavLink, Route, Routes } from 'react-router-dom';
+import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { SPRAK, type Sprak, settSprak, tekst, useSprak } from '../tekst';
 import { ProfilKontekst, rensNavn, useProfiler, useProfilene, type Profil } from './profiler';
+import { FLAGG } from './Flagg';
 import { Logo } from './Logo';
 import { Forbokstav, ProfilVelger } from './ProfilVelger';
 import { useTittel } from './tittel';
@@ -12,6 +13,7 @@ export function Ramme() {
   useSprak();
   const profilene = useProfilene();
   const profil = profilene.aktiv.id;
+  const forside = useLocation().pathname === '/';
   return (
     <ProfilKontekst.Provider value={profilene}>
       <div className="ramme">
@@ -31,6 +33,7 @@ export function Ramme() {
                 {tekst.ramme.alleVerktoy}
               </NavLink>
             </nav>
+            {forside && <Flaggvalg />}
             <ProfilVelger />
             <Link to="/innstillinger" className="ikonknapp" aria-label={tekst.ramme.innstillinger}>
               <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
@@ -121,7 +124,7 @@ function Innstillinger() {
     const lenke = document.createElement('a');
     lenke.href = URL.createObjectURL(new Blob([JSON.stringify({ versjon: 1, profil: aktiv.navn, data })], { type: 'application/json' }));
     const filnavn = aktiv.navn.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '');
-    lenke.download = `sjakkverktoy-${filnavn ? `${filnavn}-` : ''}${new Date().toISOString().slice(0, 10)}.json`;
+    lenke.download = `openchesstools-${filnavn ? `${filnavn}-` : ''}${new Date().toISOString().slice(0, 10)}.json`;
     lenke.click();
     URL.revokeObjectURL(lenke.href);
   };
@@ -159,6 +162,32 @@ function Innstillinger() {
         </div>
         <p role="status">{melding}</p>
       </section>
+    </div>
+  );
+}
+
+/** Språkvalget i toppen av forsiden: ett flagg per språk, så den som ikke forstår språket som er valgt, finner frem. */
+function Flaggvalg() {
+  const valgt = useSprak();
+  return (
+    <div className="flaggvalg" role="group" aria-label={valgt === 'en' ? 'Language' : `${tekst.innstillinger.sprak} · Language`}>
+      {(Object.entries(SPRAK) as [Sprak, (typeof SPRAK)[Sprak]][]).map(([kode, s]) => {
+        const Flagg = FLAGG[kode];
+        return (
+          <button
+            key={kode}
+            type="button"
+            className="flaggknapp"
+            lang={s.kode}
+            aria-label={s.sprakNavn}
+            title={s.sprakNavn}
+            aria-pressed={kode === valgt}
+            onClick={() => settSprak(kode)}
+          >
+            <Flagg />
+          </button>
+        );
+      })}
     </div>
   );
 }
