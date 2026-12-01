@@ -3,6 +3,7 @@
 // så bare én profil kan være logget inn om gangen. Uten nøkkel finnes ingen innlogging, og alt er lokalt.
 
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { tekst } from '../tekst';
 import { kontohandlinger, useKontotilstand } from './kontotilstand';
 import { profilForKonto, useProfiler } from './profiler';
@@ -208,6 +209,11 @@ export function Konto({ kompakt = false }: { kompakt?: boolean }) {
     innhold = (
       <>
         <p className={kompakt ? 'dempet' : undefined}>{aktiv.konto ? t.utlopt : t.forklaring}</p>
+        {!kompakt && (
+          <p>
+            <Link to="/personvern">{tekst.personvern.lesMer}</Link>
+          </p>
+        )}
         <div className="knapperad">
           <button type="button" className={knappklasse('sekundar')} onClick={loggInn}>
             {aktiv.konto ? t.loggInnIgjen : t.loggInn}

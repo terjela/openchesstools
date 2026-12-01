@@ -84,6 +84,60 @@ export const en: Tekst = {
     slettKontoFeil: 'The account was not deleted. Try again when you are online.',
     kontoSlettet: 'Your account is deleted. The profile is now only in this browser.',
   },
+  personvern: {
+    tittel: 'Privacy',
+    lenke: 'Privacy',
+    lesMer: 'Read about privacy',
+    sistEndret: 'Last changed 1 December 2026.',
+    ingress:
+      'Openchesstools is a free hobby project run by a private individual. All tools can be used without an account. If you sign in, as little as possible is stored, and nothing is used for advertising, sold or shared with others.',
+    deler: [
+      {
+        tittel: 'Without signing in',
+        avsnitt: [
+          'Your profiles, progress and settings are stored only in your browser and are never sent to us. You delete them by deleting the profile under Settings, or by clearing your browser data.',
+          'We use no analytics and no cookies for tracking.',
+        ],
+      },
+      {
+        tittel: 'When you sign in',
+        avsnitt: [
+          'Signing in is handled by Clerk (Clerk, Inc. in the USA). Clerk stores your email address, and if you sign in with Google, also the name and profile picture Google provides. Clerk uses cookies to keep you signed in. The data is transferred to the USA under the EU–US Data Privacy Framework.',
+          'Our own server stores only the Clerk id of your account and your training data: your answers, trophies and your settings for level and rewards. We do not store your email address or name, and the profile name stays in your browser.',
+          'The purpose is to give you the same progress on several devices, and to make sure it is not lost. The basis is that you asked for this yourself by creating an account.',
+        ],
+      },
+      {
+        tittel: 'Who processes the data',
+        avsnitt: [
+          'The website and server are run on Cloudflare, which also stores the training data. Cloudflare processes technical data, such as your IP address, to deliver the pages.',
+          'The fonts on the website are loaded from Google Fonts, so your browser contacts Google when a page loads.',
+          'No other users can see what your account has stored.',
+        ],
+      },
+      {
+        tittel: 'How long',
+        avsnitt: [
+          'The data is kept for as long as you have the account. You can delete the account yourself under Settings. The training data on the server and the account at Clerk are then deleted, and the progress in your browser becomes an ordinary profile without an account.',
+          'When you sign out, the profile and its progress are removed from the browser. They remain in your account.',
+        ],
+      },
+      {
+        tittel: 'Your rights',
+        avsnitt: [
+          'You can ask for access to, correction of and deletion of the data about you. You can do most of it yourself: under Settings you can save a copy of your progress to a file and delete your account. You can also complain to the Norwegian Data Protection Authority (datatilsynet.no).',
+        ],
+      },
+      {
+        tittel: 'Children',
+        avsnitt: ['Children under 13 need consent from a parent or guardian to create an account. Without an account, anyone can use the tools.'],
+      },
+    ],
+    kontakt: 'Contact',
+    kontaktTekst:
+      'If you have questions about privacy, you can send an email. The address is shown only when you press the button, so it is not so easily collected automatically.',
+    visAdresse: 'Show the email address',
+  },
   innstillinger: {
     tittel: 'Settings',
     sprak: 'Language',

@@ -799,3 +799,14 @@ select.sprakvalg {
     gap: 0;
   }
 }
+
+/* Personvernerklæringen: vanlig løpende tekst, del for del. */
+.personvern section h2 {
+  margin: 0 0 8px;
+  font-size: 20px;
+}
+
+.personvern section p {
+  margin: 0 0 12px;
+  line-height: 1.6;
+}

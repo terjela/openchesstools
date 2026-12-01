@@ -84,6 +84,60 @@ export const nb = {
     slettKontoFeil: 'Kontoen ble ikke slettet. Prøv igjen når du er på nett.',
     kontoSlettet: 'Kontoen er slettet. Profilen er nå bare i denne nettleseren.',
   },
+  personvern: {
+    tittel: 'Personvern',
+    lenke: 'Personvern',
+    lesMer: 'Les om personvern',
+    sistEndret: 'Sist endret 1. desember 2026.',
+    ingress:
+      'Openchesstools er et gratis hobbyprosjekt som drives av en privatperson. Alle verktøyene kan brukes uten konto. Logger du inn, lagres så lite som mulig, og ingenting brukes til reklame, selges eller deles med andre.',
+    deler: [
+      {
+        tittel: 'Uten innlogging',
+        avsnitt: [
+          'Profilene, fremdriften og valgene dine lagres bare i nettleseren din og sendes aldri til oss. Du sletter dem ved å slette profilen under Innstillinger, eller ved å tømme nettleserdataene.',
+          'Vi bruker ingen analyseverktøy og ingen informasjonskapsler (cookies) til sporing.',
+        ],
+      },
+      {
+        tittel: 'Når du logger inn',
+        avsnitt: [
+          'Innloggingen gjøres av Clerk (Clerk, Inc. i USA). Clerk lagrer e-postadressen din, og logger du inn med Google, også navnet og profilbildet Google gir. Clerk bruker informasjonskapsler for å holde deg innlogget. Opplysningene overføres til USA under EU–US Data Privacy Framework.',
+          'Vår egen server lagrer bare Clerks id for kontoen din og treningsdataene: svarene dine, trofeene og valgene for nivå og belønninger. Vi lagrer ikke e-postadressen eller navnet ditt, og profilnavnet blir i nettleseren.',
+          'Formålet er at du skal ha den samme fremdriften på flere enheter, og at den ikke skal gå tapt. Grunnlaget er at du selv har bedt om det ved å lage en konto.',
+        ],
+      },
+      {
+        tittel: 'Hvem som behandler opplysningene',
+        avsnitt: [
+          'Nettstedet og serveren driftes hos Cloudflare, som også lagrer treningsdataene. Cloudflare behandler tekniske opplysninger, som IP-adressen din, for å levere sidene.',
+          'Skriftene på nettstedet hentes fra Google Fonts, så nettleseren din kontakter Google når en side lastes.',
+          'Ingen andre brukere kan se det kontoen din har lagret.',
+        ],
+      },
+      {
+        tittel: 'Hvor lenge',
+        avsnitt: [
+          'Opplysningene lagres så lenge du har kontoen. Du kan slette kontoen selv under Innstillinger. Da slettes treningsdataene på serveren og kontoen hos Clerk, og fremdriften i nettleseren blir en vanlig profil uten konto.',
+          'Når du logger ut, fjernes profilen og fremdriften fra nettleseren. Den ligger fortsatt på kontoen.',
+        ],
+      },
+      {
+        tittel: 'Rettighetene dine',
+        avsnitt: [
+          'Du kan be om innsyn i, retting av og sletting av opplysningene om deg. Det meste kan du gjøre selv: under Innstillinger kan du lagre en kopi av fremdriften til fil og slette kontoen. Du kan også klage til Datatilsynet (datatilsynet.no).',
+        ],
+      },
+      {
+        tittel: 'Barn',
+        avsnitt: ['Barn under 13 år trenger samtykke fra foresatte for å lage en konto. Uten konto kan alle bruke verktøyene.'],
+      },
+    ],
+    kontakt: 'Kontakt',
+    kontaktTekst:
+      'Har du spørsmål om personvern, kan du sende e-post. Adressen vises først når du trykker på knappen, så den ikke så lett samles inn automatisk.',
+    visAdresse: 'Vis e-postadressen',
+  },
   innstillinger: {
     tittel: 'Innstillinger',
     sprak: 'Språk',
