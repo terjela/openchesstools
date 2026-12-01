@@ -250,6 +250,15 @@ export const nb = {
     gaTilbakeHjelp: 'Gå tilbake til forrige gang du var i trekket, og prøv noe annet.',
     provAnnetHer: 'Gå tilbake hit og prøv et annet trekk',
     trekkTilbakeHjelp: 'Trykk på et av trekkene dine for å gå tilbake dit og prøve noe annet.',
+    trekkTilbakeHjelpHover: 'Hold over et trekk for å se stillingen. Trykk på et av trekkene dine for å gå tilbake dit og prøve noe annet.',
+    /** Merket ved brukerens trekk i trekklisten: hvordan trekket ble vurdert mot teorien. */
+    trekkmerke: {
+      teori: 'Teori',
+      ingen: 'Ingen teori her, godt ifølge Stockfish',
+      utenfor: 'Utenfor teorien',
+      bedre: 'Det finnes bedre teori',
+      tvilsomt: 'Tvilsomt teoritrekk',
+    },
     trekk: 'Trekk',
     utfall: {
       riktig: 'Riktig',

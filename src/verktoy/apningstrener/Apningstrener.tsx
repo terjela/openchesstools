@@ -1,4 +1,4 @@
-import { type CSSProperties, Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type CSSProperties, type PointerEvent as Pekerhendelse, Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Route, Routes, useParams, useSearchParams } from 'react-router-dom';
 import { chessgroundDests } from 'chessops/compat';
 import { makeFen } from 'chessops/fen';
@@ -770,6 +770,11 @@ type Forklaring = { tekst: string; url: string };
  */
 type Linjesvar = { epd: string; nr: number; utfall?: Utfall; hjelp?: Hjelp };
 /**
+ * Hvordan et av brukerens trekk på linjen ble vurdert mot teorien, til merket ved trekket i trekklisten:
+ * den beste teorien, et avvik fra den, eller et godt trekk der det ikke finnes teori.
+ */
+type Trekkmerke = 'teori' | 'ingen' | Avvik['slag'];
+/**
  * En feilfri linje: alle svarene telte og var godkjent uten hjelp. Den må ha noen svar, ellers er en
  * repetisjon av én stilling feilfri hver gang.
  */
@@ -816,6 +821,28 @@ function Avviksikon({ slag }: { slag: Avvik['slag'] }) {
         </>
       )}
     </svg>
+  );
+}
+
+/**
+ * Merket ved et av brukerens trekk i trekklisten: en prikk for teorien, ikonene for avvik som i dommen.
+ * `pynt`: merket står ved siden av forklaringen sin, så skjermlesere skal ikke lese det.
+ */
+function Trekkmerkeikon({ merke, pynt = false }: { merke: Trekkmerke; pynt?: boolean }) {
+  const navn = t.trekkmerke[merke];
+  return (
+    <span
+      className={`trekkmerke-ikon trekkmerke-${merke}`}
+      {...(pynt ? { 'aria-hidden': true } : { role: 'img', 'aria-label': navn, title: navn })}
+    >
+      {merke === 'teori' || merke === 'ingen' ? (
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="5" fill={merke === 'teori' ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2.5" />
+        </svg>
+      ) : (
+        <Avviksikon slag={merke} />
+      )}
+    </span>
   );
 }
 
@@ -877,6 +904,10 @@ function Okt({ profil }: { profil: string }) {
   /** Teoritrekket brukeren holder over i listen. Det vises på brettet fra stillingen brukeren svarte i. */
   const [forhand, setForhand] = useState<string | null>(null);
   const [repeterer, setRepeterer] = useState(false);
+  /** Trekket i trekklisten brukeren holder over, som plass i alle trekkene. Stillingen etter det vises på brettet. */
+  const [visTrekk, setVisTrekk] = useState<number | null>(null);
+  /** Merkene ved brukerens trekk på linjen, etter plassen i sti. */
+  const [merker, setMerker] = useState<ReadonlyMap<number, Trekkmerke>>(new Map());
   /** Hvor mange trekk sti hadde da linjen begynte. Brukeren kan ikke gå tilbake forbi det. */
   const [linjestart, setLinjestart] = useState(0);
   /**
@@ -1030,6 +1061,8 @@ function Okt({ profil }: { profil: string }) {
     setNyttForsok(false);
     setForsok(null);
     setForhand(null);
+    setVisTrekk(null);
+    setMerker(new Map());
     setHjelp(null);
     setLinjelogg([]);
     setSkrivFeil(null);
@@ -1191,6 +1224,7 @@ function Okt({ profil }: { profil: string }) {
 
     setFase('vurderer');
     setForhand(null);
+    setVisTrekk(null);
     setDypere(false);
     setForsok(san);
     // Tapet mot det beste trekket. Er trekket ikke blant de beste Stockfish fant, trengs ett søk til.
@@ -1305,6 +1339,11 @@ function Okt({ profil }: { profil: string }) {
     setHjelp(null);
     const nyForklaring = data.tekst(epd(etter)) ?? data.tekst(epd(pos));
     if (nyForklaring) setForklaring(nyForklaring);
+    // Et trekk som står, får merke i trekklisten. Et trekk uten vurdering får ikke noe.
+    if (utfall && erGodkjent(utfall)) {
+      const merke: Trekkmerke = avviket?.slag ?? (utfall === 'utenfor' ? 'ingen' : 'teori');
+      setMerker((m) => new Map(m).set(sti.length, merke));
+    }
 
     // Som i et parti: et godkjent trekk står, og motstanderen svarer. Et feil trekk tas tilbake.
     // Et trekk Stockfish ikke kunne vurdere, står også.
@@ -1350,6 +1389,7 @@ function Okt({ profil }: { profil: string }) {
     setMelding({ ...melding, utfall: 'byttet', trekk: san, tekst: t.byttet(t.san(san)), kanBytte: false, avvik: undefined, straffet: undefined });
     const nyForklaring = data.tekst(epd(spill([san], for_))) ?? data.tekst(epd(for_));
     if (nyForklaring) setForklaring(nyForklaring);
+    setMerker((m) => new Map(m).set(melding.stiFor.length, melding.utenTeori ? 'ingen' : 'teori'));
     setSti([...melding.stiFor, san]);
     setFase('motstander');
     await lagreSvar(profil, nytt);
@@ -1363,6 +1403,9 @@ function Okt({ profil }: { profil: string }) {
   const gaTilbake = (lengde: number) => {
     if (fase === 'vurderer' || lengde < linjestart || lengde >= sti.length) return;
     setSti(sti.slice(0, lengde));
+    setMerker((m) => new Map([...m].filter(([i]) => i < lengde)));
+    // Trekket musen var over, forsvinner uten at musen forlater det.
+    setVisTrekk(null);
     setMelding(null);
     setForklaring(null);
     setNyttForsok(false);
@@ -1388,20 +1431,27 @@ function Okt({ profil }: { profil: string }) {
 
   const byttbar = fase !== 'vurderer' && Boolean(melding?.kanBytte);
   const visForhand = byttbar && forhand !== null && melding !== null;
+  // Et trekk i trekklisten brukeren holder over. Mens det vises, kan ikke brettet betjenes.
+  const visHistorikk =
+    !visForhand && fase !== 'vurderer' && data !== null && visTrekk !== null && visTrekk < data.start.length + sti.length;
+  const forhandsviser = visForhand || visHistorikk;
 
   const lovlige = useMemo(
-    () => (pos && fase === 'din' && !visForhand ? chessgroundDests(pos) : undefined),
-    [pos, fase, visForhand],
+    () => (pos && fase === 'din' && !forhandsviser ? chessgroundDests(pos) : undefined),
+    [pos, fase, forhandsviser],
   );
-  // Trekkene som står på brettet: linjen, trekket som vurderes, eller teoritrekket brukeren holder over.
+  // Trekkene som står på brettet: linjen, trekket som vurderes, teoritrekket brukeren holder over,
+  // eller stillingen etter et tidligere trekk i trekklisten.
   const alle = useMemo(
     () =>
       !data
         ? []
         : visForhand && melding && forhand
           ? [...data.start, ...melding.stiFor, forhand]
-          : [...data.start, ...sti, ...(forsok ? [forsok] : [])],
-    [data, sti, forsok, visForhand, melding, forhand],
+          : visHistorikk && visTrekk !== null
+            ? [...data.start, ...sti].slice(0, visTrekk + 1)
+            : [...data.start, ...sti, ...(forsok ? [forsok] : [])],
+    [data, sti, forsok, visForhand, melding, forhand, visHistorikk, visTrekk],
   );
   // Navnet følger brettet, så det viser hvilken variant et teoritrekk fører til mens brukeren holder over det.
   const navn = useMemo(() => apningsnavn(alle, navneliste), [alle, navneliste]);
@@ -1440,25 +1490,25 @@ function Okt({ profil }: { profil: string }) {
   // teorien) blir alle pilene like.
   // Hjelpen vises på brettet: hint markerer brikken som skal flyttes, svaret tegnes som pil.
   const hjelpetrekk = useMemo(() => {
-    if (!pos || !hjelp || typeof hjelp !== 'object' || visForhand) return null;
+    if (!pos || !hjelp || typeof hjelp !== 'object' || forhandsviser) return null;
     const m = parseSan(pos, hjelp.trekk);
     if (!m || !('from' in m)) return null;
     const fra = makeSquare(m.from);
     // Rokade er kongen til tårnets felt i chessops; pilen skal vise hvor kongen ender.
     const rokade = hjelp.trekk === 'O-O' ? 'g' : hjelp.trekk === 'O-O-O' ? 'c' : null;
     return { grad: hjelp.grad, fra, til: rokade ? `${rokade}${fra[1]}` : makeSquare(m.to) };
-  }, [pos, hjelp, visForhand]);
+  }, [pos, hjelp, forhandsviser]);
   const markerte = useMemo(() => (hjelpetrekk ? [hjelpetrekk.fra] : undefined), [hjelpetrekk]);
   const piler = useMemo(() => {
     if (hjelpetrekk?.grad === 'svar') return [{ fra: hjelpetrekk.fra, til: hjelpetrekk.til, styrke: 1 }];
-    if (melding?.utfall !== 'feil' || !pos) return undefined;
+    if (melding?.utfall !== 'feil' || !pos || visHistorikk) return undefined;
     const storst = Math.max(0, ...melding.alternativer.map((a) => a.andel));
     return melding.alternativer.slice(0, 3).flatMap((a) => {
       const m = parseSan(pos, a.s);
       if (!m || !('from' in m)) return [];
       return [{ fra: makeSquare(m.from), til: makeSquare(m.to), styrke: storst > 0 ? a.andel / storst : undefined }];
     });
-  }, [melding, pos, hjelpetrekk]);
+  }, [melding, pos, hjelpetrekk, visHistorikk]);
 
   /**
    * Hint og svar: det mest spilte teoritrekket, eller der det ikke finnes teori, det beste av de gode
@@ -1868,29 +1918,60 @@ function Okt({ profil }: { profil: string }) {
                   {[i * 2, i * 2 + 1].map((j) => {
                     const san = trekkliste[j];
                     if (!san) return <span key={j} />;
-                    // Brukerens egne trekk på linjen kan trykkes på for å prøve et annet trekk der.
                     const punkt = j - data.start.length;
+                    const merke = merker.get(punkt);
+                    const innhold = (
+                      <>
+                        {t.san(san)}
+                        {merke && <Trekkmerkeikon merke={merke} />}
+                      </>
+                    );
+                    // Med mus vises stillingen etter trekket mens man holder over det; med tastatur ved fokus.
+                    const vis = {
+                      onPointerEnter: (e: Pekerhendelse) => e.pointerType === 'mouse' && setVisTrekk(j),
+                      onPointerLeave: (e: Pekerhendelse) =>
+                        e.pointerType === 'mouse' && setVisTrekk((v) => (v === j ? null : v)),
+                    };
+                    const klasse = [visHistorikk && visTrekk === j && 'vist', j < gitte && 'gitt'].filter(Boolean).join(' ');
+                    // Brukerens egne trekk på linjen kan trykkes på for å prøve et annet trekk der.
                     return tilbakepunkter.includes(punkt) ? (
                       <button
                         key={j}
                         type="button"
-                        className="trekk-tilbake"
+                        className={`trekk-tilbake ${klasse}`}
                         disabled={!kanGaTilbake}
                         onClick={() => gaTilbake(punkt)}
+                        onFocus={() => peker.current === 'tastatur' && setVisTrekk(j)}
+                        onBlur={() => setVisTrekk((v) => (v === j ? null : v))}
                         title={t.provAnnetHer}
+                        {...vis}
                       >
-                        {t.san(san)}
+                        {innhold}
                       </button>
                     ) : (
-                      <span key={j} className={j < gitte ? 'gitt' : undefined}>
-                        {t.san(san)}
+                      <span key={j} className={`trekk ${klasse}`} {...vis}>
+                        {innhold}
                       </span>
                     );
                   })}
                 </li>
               ))}
             </ol>
-            {tilbakepunkter.length > 0 && <p className="dempet hint">{t.trekkTilbakeHjelp}</p>}
+            {merker.size > 0 && (
+              <ul className="trekkmerker">
+                {(['teori', 'ingen', 'bedre', 'utenfor', 'tvilsomt'] as const)
+                  .filter((m) => [...merker.values()].includes(m))
+                  .map((m) => (
+                    <li key={m}>
+                      <Trekkmerkeikon merke={m} pynt />
+                      {t.trekkmerke[m]}
+                    </li>
+                  ))}
+              </ul>
+            )}
+            {tilbakepunkter.length > 0 && (
+              <p className="dempet hint">{utenHover ? t.trekkTilbakeHjelp : t.trekkTilbakeHjelpHover}</p>
+            )}
           </section>
 
           <section className="kort">

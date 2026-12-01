@@ -246,6 +246,14 @@ export const en: Tekst = {
     gaTilbakeHjelp: 'Go back to the last time it was your move, and try something else.',
     provAnnetHer: 'Go back here and try a different move',
     trekkTilbakeHjelp: 'Tap one of your moves to go back there and try something else.',
+    trekkTilbakeHjelpHover: 'Hover over a move to see the position. Click one of your moves to go back there and try something else.',
+    trekkmerke: {
+      teori: 'Theory',
+      ingen: 'No theory here, good according to Stockfish',
+      utenfor: 'Out of theory',
+      bedre: 'There is better theory',
+      tvilsomt: 'Dubious theory move',
+    },
     trekk: 'Moves',
     utfall: {
       riktig: 'Correct',

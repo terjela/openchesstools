@@ -760,6 +760,66 @@
   cursor: default;
 }
 
+.trekkliste .trekk {
+  justify-self: start;
+  margin: -2px -6px;
+  padding: 2px 6px;
+  border-radius: 6px;
+}
+
+/* Trekket musen holder over, og som brettet viser stillingen etter. */
+.trekkliste .vist,
+.trekkliste .trekk-tilbake.vist:disabled {
+  background: var(--aksent-svak);
+}
+
+/*
+ * Merket ved brukerens trekk: grønn prikk for teorien, hul prikk der det ikke finnes teori, og de samme
+ * ikonene og fargene som dommen bruker for avvik.
+ */
+.trekkmerke-ikon {
+  display: inline-flex;
+  margin-left: 4px;
+  vertical-align: -0.12em;
+}
+
+.trekkmerke-ikon svg {
+  width: 1.05em;
+  height: 1.05em;
+}
+
+.trekkmerke-teori {
+  color: var(--aksent);
+}
+
+.trekkmerke-ingen {
+  color: var(--dempet);
+}
+
+.trekkmerke-utenfor,
+.trekkmerke-bedre {
+  color: var(--obs);
+}
+
+.trekkmerke-tvilsomt {
+  color: var(--advarsel);
+}
+
+.trekkmerker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  color: var(--dempet);
+}
+
+.trekkmerker .trekkmerke-ikon {
+  margin: 0 4px 0 0;
+}
+
 .forklaring {
   white-space: pre-line;
   font-size: 15px;
