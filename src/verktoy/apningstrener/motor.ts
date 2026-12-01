@@ -5,8 +5,11 @@ export const DYBDE = 14;
 /** Antall beste trekk en analyse finner. Brukerens trekk er som regel blant dem. */
 export const LINJER = 5;
 
-/** Et av de beste trekkene, med vurdering i centibønder sett fra den som er i trekket. */
-export type Linje = { uci: string; cp: number };
+/**
+ * Et av de beste trekkene, med vurdering i centibønder sett fra den som er i trekket. Ved matt er `cp`
+ * ±10000 og `matt` antall trekk til matt: positivt når den som er i trekket setter matt.
+ */
+export type Linje = { uci: string; cp: number; matt?: number };
 /** De beste trekkene i en stilling, beste først. */
 export type Analyse = Linje[];
 
@@ -25,13 +28,15 @@ function start(): Worker {
 
 const poeng = (type: string, verdi: string) =>
   type === 'cp' ? Number(verdi) : Math.sign(Number(verdi) || 1) * 10000;
+const vurdert = (uci: string, type: string, verdi: string): Linje =>
+  type === 'mate' ? { uci, cp: poeng(type, verdi), matt: Number(verdi) } : { uci, cp: poeng(type, verdi) };
 
 function sok(fen: string, linjer: number): Promise<Analyse> {
   return new Promise((ok, feil) => {
     const w = start();
     const funnet = new Map<number, Linje>();
     // Matt eller patt: Stockfish gir bare en vurdering, uten trekk.
-    let utenTrekk: number | null = null;
+    let utenTrekk: Linje | null = null;
     const tidsfrist = setTimeout(() => {
       w.removeEventListener('message', lytt);
       feil(new Error('Stockfish svarte ikke'));
@@ -39,16 +44,17 @@ function sok(fen: string, linjer: number): Promise<Analyse> {
     const lytt = (e: MessageEvent) => {
       const linje = String(e.data);
       const m = / multipv (\d+) .*?score (cp|mate) (-?\d+).* pv (\S+)/.exec(linje);
-      if (m) funnet.set(Number(m[1]), { uci: m[4], cp: poeng(m[2], m[3]) });
+      if (m) funnet.set(Number(m[1]), vurdert(m[4], m[2], m[3]));
       else {
         const s = / score (cp|mate) (-?\d+)/.exec(linje);
-        if (s) utenTrekk = s[2] === '0' && s[1] === 'mate' ? -10000 : poeng(s[1], s[2]);
+        // «mate 0»: den som er i trekket, er satt matt.
+        if (s) utenTrekk = s[1] === 'mate' && s[2] === '0' ? { uci: '', cp: -10000, matt: 0 } : vurdert('', s[1], s[2]);
       }
       if (linje.startsWith('bestmove')) {
         clearTimeout(tidsfrist);
         w.removeEventListener('message', lytt);
         const linjer = [...funnet.entries()].sort((a, b) => a[0] - b[0]).map(([, l]) => l);
-        ok(linjer.length || utenTrekk === null ? linjer : [{ uci: '', cp: utenTrekk }]);
+        ok(linjer.length || utenTrekk === null ? linjer : [utenTrekk]);
       }
     };
     w.addEventListener('message', lytt);
@@ -87,4 +93,20 @@ export async function vurderStilling(fen: string): Promise<number> {
   const [beste] = await analyser(fen, 1);
   if (!beste) throw new Error('Stockfish fant ingen trekk');
   return beste.cp;
+}
+
+const forste = ([beste]: Analyse) => beste ?? Promise.reject(new Error('Stockfish fant ingen trekk'));
+
+/**
+ * Vurderingen av stillingen hvis den allerede er søkt eller blir søkt nå, ellers null. Starter ikke
+ * noe søk, så den kan spørres så ofte man vil.
+ */
+export function kjentVurdering(fen: string): Promise<Linje> | null {
+  const a = minne.get(nokkel(fen, LINJER)) ?? minne.get(nokkel(fen, 1));
+  return a ? a.then(forste) : null;
+}
+
+/** Vurderingen av stillingen: det beste trekket med vurdering, sett fra den som er i trekket. */
+export function vurderingAv(fen: string): Promise<Linje> {
+  return kjentVurdering(fen) ?? analyser(fen, 1).then(forste);
 }

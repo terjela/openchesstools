@@ -1,6 +1,7 @@
 // All tekst i grensesnittet på engelsk. Feltene er de samme som i nb.ts.
 
 import type { Tekst } from './nb';
+import type { Vurdering } from '../brett/vurdering';
 
 const prosent = (andel: number) => `${Math.round(andel * 100)}%`;
 const opplisting = (ord: string) => (liste: string[]) =>
@@ -16,6 +17,15 @@ const bonder = (cp: number) => {
   const antall = Math.round(Math.abs(cp) / 10) / 10;
   return `${antall.toLocaleString('en')} ${antall === 1 ? 'pawn' : 'pawns'}`;
 };
+// Stockfish sin vurdering sett fra hvit: +0,3, −1,2, #3 for matt om tre trekk, og 1–0 når stillingen er matt.
+const tall = (cp: number, fortegn: 'exceptZero' | 'never') =>
+  (cp / 100).toLocaleString('en', { minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: fortegn });
+const vurdering = (v: Vurdering, kort = false) =>
+  v.matt === 0
+    ? v.cp > 0 ? '1–0' : '0–1'
+    : v.matt !== undefined
+      ? `#${(kort ? Math.abs(v.matt) : v.matt).toLocaleString('en')}`
+      : tall(v.cp, kort ? 'never' : 'exceptZero');
 const flertall = (n: number, en: string, flere = `${en}s`) => `${n.toLocaleString('en')} ${n === 1 ? en : flere}`;
 
 export const en: Tekst = {
@@ -144,6 +154,12 @@ export const en: Tekst = {
     importer: 'Load from file',
     importert: 'The copy has been loaded.',
     importFeil: 'The file could not be read.',
+  },
+  brett: {
+    vurdering: (v: Vurdering) => vurdering(v),
+    vurderingKort: (v: Vurdering) => vurdering(v, true),
+    vurderingsstolpe: (v: string) => `Stockfish: ${v}, from White's side`,
+    vurderingVenter: 'Stockfish is evaluating the position …',
   },
   apningstrener: {
     // Lichess skriver trekkene med engelske brikkebokstaver, og navnene på engelsk.
@@ -289,6 +305,10 @@ export const en: Tekst = {
     skrivTrekk: 'Type the move',
     skrivTrekkValg: 'Show a field for typing moves',
     skrivTrekkValgHjelp: 'For those who would rather type moves, such as Nf3, than move the pieces.',
+    visVurderingValg: 'Show the Stockfish evaluation',
+    visVurderingValgHjelp:
+      "A bar next to the board shows who stands better, and the number is shown with the verdict on your move. +0.5 means White is half a pawn better, −0.5 that Black is. While it is your move, the bar stays on the position before your opponent's move, so it does not give away a blunder.",
+    vurderingDom: (v: string) => `Stockfish ${v}`,
     skrivTrekkHjelp: 'For example Nf3, Bc4, exd5 or O-O. Pieces: K, Q, R, B, N.',
     spillTrekket: 'Play',
     forstarIkke: (tekst: string) => `“${tekst}” is not a valid move here.`,
@@ -343,7 +363,7 @@ export const en: Tekst = {
     dybdeForklart: (start: number, steg: number, krav: number) =>
       `How many of your own moves a line goes from the starting position. It starts at ${start} and grows by ${steg} for all lines once both coverage and mastery are at least 80%. A line you know goes deeper straight away: once you have solved each of your positions on it ${krav} times in a row without help, just that line goes ${steg} moves further.`,
     opplasingForklart: (grenser: number[]) =>
-      `How rare the opponent’s moves can be. At stage 1 only moves played in at least ${prosent(grenser[0])} of games at your level, then down to ${grenser.slice(1).map(prosent).join(', ')}. The most common move is always included. Common blunders appear from stage 1, and more often than at your level, so you learn to punish them. The next stage unlocks when the lines go as deep as the data allows, and coverage and mastery are at least 80%.`,
+      `How rare the opponent’s moves can be. At stage 1 moves played in at least ${prosent(grenser[0])} of games at your level, then down to ${grenser.slice(1).map(prosent).join(', ')}. If the most common moves cover too few of the games, slightly rarer moves are included too, down to three quarters of the limit. The most common move is always included. Common blunders appear from stage 1, and more often than at your level, so you learn to punish them. The next stage unlocks when the lines go as deep as the data allows, and coverage and mastery are at least 80%.`,
     rekkeForklart: (krav: number) =>
       `How many days in a row you have trained. A day counts once you have answered at least ${krav} times. Keep your streak going and you earn rest days that cover a day you do not get to train.`,
     belonninger: {
