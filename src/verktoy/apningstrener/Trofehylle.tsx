@@ -137,7 +137,7 @@ function Trofevisning({ v, onLukk }: { v: Visning; onLukk: () => void }) {
   );
 }
 
-export default function Trofehylle({ profil }: { profil: string }) {
+export default function Trofehylle() {
   useTittel(t.trofeer, tekst.apningstrener.navn);
   const [svar, setSvar] = useState<Svar[] | null>(null);
   const [trofeer, setTrofeer] = useState<Trofe[]>([]);
@@ -156,7 +156,7 @@ export default function Trofehylle({ profil }: { profil: string }) {
       let alle: Svar[] = [];
       let har: Trofe[] = [];
       try {
-        [alle, har] = await Promise.all([alleSvar(profil), alleTrofeer(profil)]);
+        [alle, har] = await Promise.all([alleSvar(), alleTrofeer()]);
       } catch {
         // Uten databasen er hylla tom, men siden vises.
       }
@@ -165,13 +165,13 @@ export default function Trofehylle({ profil }: { profil: string }) {
       setTrofeer(har);
       const vunnet = new Set(har.map((x) => x.id));
 
-      // Etterutdeling i det stille: trofeer profilen alt har fortjent, uten feiring.
+      // Etterutdeling i det stille: trofeer brukeren alt har fortjent, uten feiring.
       const del = async (fortjent: string[]) => {
         const nyeTrofeer = nye(vunnet, fortjent, Date.now());
         if (!nyeTrofeer.length) return;
-        await lagreTrofeer(profil, nyeTrofeer);
+        await lagreTrofeer(nyeTrofeer);
         nyeTrofeer.forEach((x) => vunnet.add(x.id));
-        const oppdatert = await alleTrofeer(profil);
+        const oppdatert = await alleTrofeer();
         if (!avbrutt) setTrofeer(oppdatert);
       };
       try {
@@ -206,7 +206,7 @@ export default function Trofehylle({ profil }: { profil: string }) {
         if (a) par.set(`${s.farge} ${s.apning}`, { apning: a, farge: s.farge });
       }
       const rep = repetisjoner(alle);
-      const { niva } = hentValg(profil);
+      const { niva } = hentValg();
       const fortjent: string[] = [];
       for (const { apning, farge } of par.values()) {
         await pust();
@@ -219,10 +219,10 @@ export default function Trofehylle({ profil }: { profil: string }) {
         // Som over.
       }
     };
-    // Det som ligger her, vises med en gang. Er profilen koblet til en konto, hentes det på nytt når kopien
+    // Det som ligger her, vises med en gang. Er fremdriften koblet til en konto, hentes det på nytt når kopien
     // er byttet ut med det kontoen har (ADR 0010).
     void last()
-      .then(() => synkroniser(profil))
+      .then(() => synkroniser())
       .then((byttet) => {
         if (byttet && !avbrutt) return last();
       });
@@ -230,7 +230,7 @@ export default function Trofehylle({ profil }: { profil: string }) {
     return () => {
       avbrutt = true;
     };
-  }, [profil]);
+  }, []);
 
   // Rekken regnes fra da siden ble åpnet; den endrer seg ikke mens hylla står åpen.
   const [na] = useState(() => Date.now());

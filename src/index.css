@@ -545,7 +545,7 @@ select.sprakvalg {
   border: 0;
 }
 
-/* Profiler */
+/* Kontoknappen i toppen og panelet den åpner */
 
 .forbokstav {
   flex: none;
@@ -560,11 +560,17 @@ select.sprakvalg {
   font: 700 14px var(--skrift-tittel);
 }
 
-.profilvelger {
+/* Ingen er logget inn: en grå person i stedet for forbokstaven. */
+.forbokstav.person {
+  background: var(--bakgrunn);
+  color: var(--dempet);
+}
+
+.kontovelger {
   position: relative;
 }
 
-.profilknapp {
+.kontoknapp {
   min-height: 44px;
   max-width: 220px;
   padding: 0 12px 0 8px;
@@ -580,17 +586,17 @@ select.sprakvalg {
   cursor: pointer;
 }
 
-.profilknapp[aria-expanded='true'] {
+.kontoknapp[aria-expanded='true'] {
   border-color: var(--aksent);
 }
 
-.profilknapp-navn {
+.kontoknapp-navn {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.profilpanel {
+.kontopanel {
   position: absolute;
   z-index: 20;
   top: calc(100% + 8px);
@@ -607,111 +613,35 @@ select.sprakvalg {
   gap: 12px;
 }
 
-.profilliste,
-.profilrader {
-  margin: 0;
-  padding: 0;
-  list-style: none;
+.kontopanel-lenke {
+  padding-top: 12px;
+  border-top: 1px solid var(--linje);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.kontopanel-konto {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 8px;
 }
 
-.profilvalg {
-  width: 100%;
-  min-height: 44px;
-  padding: 0 10px;
-  border: 0;
+.kontopanel-konto p {
+  margin: 0;
+  font-size: 14px;
+}
+
+/* Spørsmålet før fremdriften i nettleseren slettes. */
+.bekreft-sletting {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-left: 3px solid var(--feil);
   border-radius: 8px;
-  background: transparent;
-  color: var(--tekst);
-  font: 500 15px var(--skrift);
-  text-align: left;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  cursor: pointer;
-}
-
-.profilvalg span:not(.forbokstav) {
-  flex: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.profilvalg:hover {
   background: var(--bakgrunn);
 }
 
-.profilvalg[aria-current='true'] {
-  background: var(--aksent-svak);
-  color: var(--aksent-svak-tekst);
-  font-weight: 600;
-}
-
-.nyprofil {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 8px;
-  padding-top: 12px;
-  border-top: 1px solid var(--linje);
-}
-
-.nyprofil .felt {
-  flex: 1 1 140px;
-}
-
-.profilpanel-lenke {
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.profilpanel-konto {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding-top: 12px;
-  border-top: 1px solid var(--linje);
-}
-
-.profilpanel-konto p {
-  margin: 0;
-  font-size: 14px;
-}
-
-.profilrad {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--linje);
-}
-
-.profilrad.bekreft {
-  flex-direction: column;
-  align-items: stretch;
-}
-
-.profilrad-navn {
-  flex: 1 1 160px;
-  display: flex;
-  gap: 8px;
-}
-
-.profilrad-navn input {
-  flex: 1;
-  min-width: 0;
-  height: 44px;
-  padding: 0 12px;
-  box-sizing: border-box;
-  border: 1px solid var(--linje-sterk);
-  border-radius: 8px;
-  background: var(--flate);
-  color: var(--tekst);
-  font: 16px var(--skrift);
+.bekreft-sletting p {
+  margin: 0 0 8px;
 }
 
 .merkelapp {
@@ -752,7 +682,7 @@ select.sprakvalg {
   font-weight: 600;
 }
 
-/* Smal skjerm: toppfeltet blir én rad. Merkenavnet skjules (logoen står), profilknappen viser bare
+/* Smal skjerm: toppfeltet blir én rad. Merkenavnet skjules (logoen står), kontoknappen viser bare
    forbokstaven, og fanene ruller sidelengs i stedet for å bryte linjen. */
 @media (max-width: 640px) {
   .topp-inn {
@@ -797,7 +727,7 @@ select.sprakvalg {
     white-space: nowrap;
   }
 
-  .profilvelger {
+  .kontovelger {
     flex: none;
   }
 
@@ -806,15 +736,15 @@ select.sprakvalg {
     display: none;
   }
 
-  .profilknapp {
+  .kontoknapp {
     width: 40px;
     min-height: 40px;
     padding: 0;
     justify-content: center;
   }
 
-  .profilknapp-navn,
-  .profilknapp > svg {
+  .kontoknapp-navn,
+  .kontoknapp > svg {
     display: none;
   }
 

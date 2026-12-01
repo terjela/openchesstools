@@ -21,7 +21,7 @@ export const nb = {
   ramme: {
     alleVerktoy: 'Alle verktøy',
     innstillinger: 'Innstillinger',
-    bunntekst: 'Fri programvare under GPL-3.0. Uten innlogging lagres profilene og dataene deres bare i denne nettleseren.',
+    bunntekst: 'Fri programvare under GPL-3.0. Uten innlogging lagres fremdriften bare i denne nettleseren.',
     nyVersjon: 'En ny versjon av Openchesstools er klar.',
     lastInnPaNytt: 'Last inn på nytt',
     tilMorkt: 'Bytt til mørkt tema',
@@ -41,52 +41,30 @@ export const nb = {
     ikkeLaget: 'Ikke laget ennå.',
     planlagte: [{ navn: 'Taktikkoppgaver', beskrivelse: 'Finn det beste trekket i stillinger med en taktisk løsning.' }],
   },
-  profiler: {
-    standardnavn: 'Meg',
-    profil: 'Profil',
-    bytt: (navn: string) => `Profil: ${navn}. Bytt eller lag ny profil`,
-    nyProfil: 'Ny profil',
-    navn: 'Navn',
-    navnPlassholder: 'For eksempel Ola',
-    lag: 'Lag profil',
-    administrer: 'Administrer profiler',
-    tittel: 'Profiler',
-    forklaring:
-      'Hver profil har sin egen fremdrift og sine egne valg. Profilene har ikke passord og ligger i denne nettleseren, så alle som bruker den kan bytte mellom dem.',
-    aktiv: 'I bruk',
-    brukDenne: 'Bruk',
-    giNyttNavn: (navn: string) => `Nytt navn på ${navn}`,
-    lagreNavn: 'Lagre navn',
-    slett: 'Slett',
-    slettNavngitt: (navn: string) => `Slett ${navn}`,
-    slettSporsmal: (navn: string) => `Slett profilen ${navn} og all fremdriften? Det kan ikke angres.`,
-    slettBekreft: 'Slett',
-    avbryt: 'Avbryt',
-    slettet: (navn: string) => `${navn} er slettet.`,
-    laget: (navn: string) => `${navn} er laget og tatt i bruk.`,
-  },
   konto: {
     tittel: 'Konto',
     forklaring:
-      'Logg inn for å ha fremdriften i denne profilen på flere enheter, og for at den ikke skal gå tapt. Alt virker også uten.',
+      'Logg inn for å ha fremdriften din på flere enheter, og for at den ikke skal gå tapt. Alt virker også uten.',
+    knapp: (hvem?: string) => (hvem ? `Konto: logget inn som ${hvem}` : 'Konto: logget inn'),
+    knappUtlogget: 'Konto: ikke logget inn',
     loggInn: 'Logg inn',
+    ikkeKlar: 'Innloggingen er ikke klar ennå. Uten nett kan du trene videre, og fremdriften lagres i nettleseren.',
     loggInnIgjen: 'Logg inn igjen',
     loggUt: 'Logg ut',
     innlogget: (hvem: string) => `Logget inn som ${hvem}.`,
+    innloggetUtenNavn: 'Du er logget inn.',
     utlopt: 'Innloggingen har gått ut. Logg inn igjen for å synkronisere. Du kan trene videre så lenge.',
-    annenInnlogget: (profil: string) =>
-      `Bare én profil i denne nettleseren kan være logget inn om gangen, og nå er det ${profil}. Logg ut der først.`,
     utloggingForklaring:
-      'Når du logger ut, fjernes profilen og fremdriften fra denne nettleseren. Den ligger på kontoen og kommer tilbake når du logger inn igjen.',
+      'Når du logger ut, fjernes fremdriften fra denne nettleseren. Den ligger på kontoen og kommer tilbake når du logger inn igjen.',
     usendt:
       'Noe av fremdriften er ikke kommet frem til kontoen ennå, kanskje fordi du er uten nett. Logger du ut nå, går det tapt.',
     loggUtLikevel: 'Logg ut likevel',
     avbryt: 'Avbryt',
     slettKonto: 'Slett kontoen',
     slettKontoSporsmal:
-      'Slette kontoen og alt den har lagret? Fremdriften blir liggende i denne nettleseren som en vanlig profil, men forsvinner fra de andre enhetene. Det kan ikke angres.',
+      'Slette kontoen og alt den har lagret? Fremdriften blir liggende i denne nettleseren, men forsvinner fra de andre enhetene. Det kan ikke angres.',
     slettKontoFeil: 'Kontoen ble ikke slettet. Prøv igjen når du er på nett.',
-    kontoSlettet: 'Kontoen er slettet. Profilen er nå bare i denne nettleseren.',
+    kontoSlettet: 'Kontoen er slettet. Fremdriften er nå bare i denne nettleseren.',
   },
   personvern: {
     tittel: 'Personvern',
@@ -99,7 +77,7 @@ export const nb = {
       {
         tittel: 'Uten innlogging',
         avsnitt: [
-          'Profilene, fremdriften og valgene dine lagres bare i nettleseren din og sendes aldri til oss. Du sletter dem ved å slette profilen under Innstillinger, eller ved å tømme nettleserdataene.',
+          'Fremdriften og valgene dine lagres bare i nettleseren din og sendes aldri til oss. Du sletter dem under Innstillinger, eller ved å tømme nettleserdataene.',
           'Vi bruker ingen analyseverktøy og ingen informasjonskapsler (cookies) til sporing.',
         ],
       },
@@ -107,7 +85,7 @@ export const nb = {
         tittel: 'Når du logger inn',
         avsnitt: [
           'Innloggingen gjøres av Clerk (Clerk, Inc. i USA). Clerk lagrer e-postadressen din, og logger du inn med Google, også navnet og profilbildet Google gir. Clerk bruker informasjonskapsler for å holde deg innlogget. Opplysningene overføres til USA under EU–US Data Privacy Framework.',
-          'Vår egen server lagrer bare Clerks id for kontoen din og treningsdataene: svarene dine, trofeene og valgene for nivå og belønninger. Vi lagrer ikke e-postadressen eller navnet ditt, og profilnavnet blir i nettleseren.',
+          'Vår egen server lagrer bare Clerks id for kontoen din og treningsdataene: svarene dine, trofeene og valgene for nivå og belønninger. Vi lagrer ikke e-postadressen eller navnet ditt.',
           'Formålet er at du skal ha den samme fremdriften på flere enheter, og at den ikke skal gå tapt. Grunnlaget er at du selv har bedt om det ved å lage en konto.',
         ],
       },
@@ -122,8 +100,8 @@ export const nb = {
       {
         tittel: 'Hvor lenge',
         avsnitt: [
-          'Opplysningene lagres så lenge du har kontoen. Du kan slette kontoen selv under Innstillinger. Da slettes treningsdataene på serveren og kontoen hos Clerk, og fremdriften i nettleseren blir en vanlig profil uten konto.',
-          'Når du logger ut, fjernes profilen og fremdriften fra nettleseren. Den ligger fortsatt på kontoen.',
+          'Opplysningene lagres så lenge du har kontoen. Du kan slette kontoen selv under Innstillinger. Da slettes treningsdataene på serveren og kontoen hos Clerk, og fremdriften blir liggende i nettleseren, uten konto.',
+          'Når du logger ut, fjernes fremdriften fra nettleseren. Den ligger fortsatt på kontoen.',
         ],
       },
       {
@@ -149,9 +127,13 @@ export const nb = {
     tema: 'Tema',
     temaHjelp: 'Gjelder hele verktøykassen i denne nettleseren. På større skjermer kan du også bytte med knappen øverst på siden.',
     temaer: { system: 'Som på enheten', lys: 'Lyst', mork: 'Mørkt' },
-    sikkerhetskopi: 'Sikkerhetskopi',
-    forklaring: (profil: string) =>
-      `Uten innlogging ligger fremdriften bare i denne nettleseren. Lagre en kopi til fil før du bytter maskin eller tømmer nettleserdata. Kopien gjelder profilen ${profil}, og en kopi som hentes inn legges til den.`,
+    sikkerhetskopi: 'Fremdriften i denne nettleseren',
+    forklaring:
+      'Uten innlogging ligger fremdriften bare i denne nettleseren. Lagre en kopi til fil før du bytter maskin eller tømmer nettleserdata. En kopi som hentes inn, legges til fremdriften her.',
+    slettHer: 'Slett fremdriften',
+    slettHerSporsmal: 'Slette all fremdrift og alle valg i denne nettleseren? Det kan ikke angres, så lagre en kopi først om du vil ta vare på den.',
+    slettetHer: 'Fremdriften er slettet.',
+    avbryt: 'Avbryt',
     eksporter: 'Lagre kopi til fil',
     importer: 'Hent inn fra fil',
     importert: 'Kopien er hentet inn.',
@@ -203,7 +185,7 @@ export const nb = {
     ingenRepetisjon: 'Ingenting å repetere ennå',
     pagaende: 'Fortsett der du slapp',
     slettTittel: 'Slett fremdrift',
-    slettKreverNett: 'Fremdriften ble ikke slettet. Når profilen er logget inn, slettes den på serveren, og da må du være på nett.',
+    slettKreverNett: 'Fremdriften ble ikke slettet. Når du er logget inn, slettes den på serveren, og da må du være på nett.',
     slettEn: (variant: string, farge: string) =>
       `Slette fremdriften i ${variant} som ${farge.toLowerCase()}? Alle svarene der slettes, og det kan ikke angres.`,
     slettAlle: (familie: string) =>

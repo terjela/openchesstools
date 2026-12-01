@@ -1,5 +1,5 @@
 // Fargetemaet: lyst, mørkt, eller det systemet bruker. Valget gjelder hele verktøykassen i denne
-// nettleseren, som språket, og lagres utenfor profilene.
+// nettleseren, som språket, og følger ikke kontoen.
 //
 // Temaet settes som `data-tema` på <html>, og index.css har fargene for hvert tema. Et lite skript i
 // index.html gjør det samme før siden tegnes første gang, så et valgt tema ikke blinker forbi i det

@@ -1,12 +1,12 @@
 // Åpningstrenerens lagringslag. All lagring går gjennom denne filen, og resten av verktøyet vet ikke om
-// profilen er koblet til en konto. Hver profil har sin egen database og sine egne valg
-// (docs/adr/0007-lokale-profiler.md).
+// nettleseren er logget inn. Fremdriften lagres under navnet rammen gir (`lagringsId`, se
+// src/ramme/lagring.ts og docs/adr/0012-en-fremdrift-per-nettleser.md). Internt heter det `lager`.
 //
-// For en profil som er koblet til en konto, er serveren fasit (docs/adr/0010-frivillig-konto-med-clerk.md).
+// Er fremdriften koblet til en konto, er serveren fasit (docs/adr/0010-frivillig-konto-med-clerk.md).
 // Databasen her er da en kopi: det som lagres, legges også i en utboks som sendes til serveren
 // fortløpende, og når appen åpnes, byttes kopien ut med det serveren har.
 
-import { kontoFor } from '../../ramme/profiler';
+import { kontoNaa, lagringsId } from '../../ramme/lagring';
 import { hentRader, sendRader, slettRader, type Rad } from '../../ramme/synk';
 import type { Farge, Svar } from './logikk';
 import type { Trofe } from './trofeer';
@@ -23,18 +23,19 @@ type Utgaende = { nokkel: string; samling: Samling; rad: Rad };
 const utgaende = (samling: Samling, rad: Rad): Utgaende => ({ nokkel: `${samling}:${rad.id}`, samling, rad });
 const somRad = (x: Svar | Trofe): Rad => ({ id: x.id, tid: x.tid, data: x });
 
-// Den første profilen bruker navnene fra før profilene fantes, så fremdriften som lå der blir med.
+// Lageret `standard` bruker navnene fra før det fantes profiler, så fremdriften som lå der blir med.
+// Andre navn er fra profilen som ble beholdt da profilene ble fjernet (ADR 0012).
 const STANDARD = 'standard';
-const dbNavn = (profil: string) => (profil === STANDARD ? 'apningstrener' : `apningstrener.${profil}`);
-const valgNavn = (profil: string) => (profil === STANDARD ? 'apningstrener.valg' : `apningstrener.${profil}.valg`);
-// Kontoen profilen sist ble synkronisert med. Er det en annen enn kontoen den er koblet til nå, er
-// profilen nettopp koblet, og alt her sendes, så det slås sammen med det kontoen har fra før.
-const synketNavn = (profil: string) => `apningstrener.${profil}.synketMed`;
+const dbNavn = (lager: string) => (lager === STANDARD ? 'apningstrener' : `apningstrener.${lager}`);
+const valgNavn = (lager: string) => (lager === STANDARD ? 'apningstrener.valg' : `apningstrener.${lager}.valg`);
+// Kontoen fremdriften sist ble synkronisert med. Er det en annen enn kontoen den er koblet til nå, er
+// den nettopp koblet, og alt her sendes, så det slås sammen med det kontoen har fra før.
+const synketNavn = (lager: string) => `apningstrener.${lager}.synketMed`;
 
-function apne(profil: string): Promise<IDBDatabase> {
+function apne(lager: string): Promise<IDBDatabase> {
   return new Promise((ok, feil) => {
     // Versjon 2 la til trofeene og versjon 3 utboksen. De ligger for seg, så svarene er som før.
-    const foresporsel = indexedDB.open(dbNavn(profil), 3);
+    const foresporsel = indexedDB.open(dbNavn(lager), 3);
     foresporsel.onupgradeneeded = () => {
       const db = foresporsel.result;
       for (const navn of [SVAR, TROFEER]) if (!db.objectStoreNames.contains(navn)) db.createObjectStore(navn, { keyPath: 'id' });
@@ -46,16 +47,16 @@ function apne(profil: string): Promise<IDBDatabase> {
 }
 
 async function transaksjon<T>(
-  profil: string,
+  lager: string,
   modus: IDBTransactionMode,
-  gjor: (lager: IDBObjectStore) => IDBRequest<T> | void,
+  gjor: (objekter: IDBObjectStore) => IDBRequest<T> | void,
   navn = SVAR,
 ) {
-  const db = await apne(profil);
+  const db = await apne(lager);
   return new Promise<T | undefined>((ok, feil) => {
     const t = db.transaction(navn, modus);
     const foresporsel = gjor(t.objectStore(navn));
-    // Forbindelsen lukkes hver gang, ellers kan ikke databasen slettes når profilen slettes.
+    // Forbindelsen lukkes hver gang, ellers kan ikke databasen slettes, for eksempel ved utlogging.
     t.oncomplete = () => {
       db.close();
       ok(foresporsel ? foresporsel.result : undefined);
@@ -68,8 +69,8 @@ async function transaksjon<T>(
 }
 
 /** Skriver til flere lagre i én transaksjon, så det enten lagres i alle eller ingen. */
-async function skriv(profil: string, lagre: string[], gjor: (t: IDBTransaction) => void) {
-  const db = await apne(profil);
+async function skriv(lager: string, lagre: string[], gjor: (t: IDBTransaction) => void) {
+  const db = await apne(lager);
   return new Promise<void>((ok, feil) => {
     const t = db.transaction(lagre, 'readwrite');
     gjor(t);
@@ -84,85 +85,87 @@ async function skriv(profil: string, lagre: string[], gjor: (t: IDBTransaction) 
   });
 }
 
-/** Lagrer svar eller trofeer, og legger dem i utboksen når profilen er koblet til en konto. */
-async function lagre(profil: string, samling: typeof SVAR | typeof TROFEER, rader: (Svar | Trofe)[]) {
+/** Lagrer svar eller trofeer, og legger dem i utboksen når fremdriften er koblet til en konto. */
+async function lagre(lager: string, samling: typeof SVAR | typeof TROFEER, rader: (Svar | Trofe)[]) {
   if (!rader.length) return;
-  const konto = kontoFor(profil);
-  await skriv(profil, konto ? [samling, UTBOKS] : [samling], (t) => {
+  const konto = kontoNaa();
+  await skriv(lager, konto ? [samling, UTBOKS] : [samling], (t) => {
     for (const r of rader) {
       t.objectStore(samling).put(r);
       if (konto) t.objectStore(UTBOKS).put(utgaende(samling, somRad(r)));
     }
   });
-  if (konto) planleggSending(profil);
+  if (konto) planleggSending(lager);
 }
 
 const erSvar = (s: unknown): s is Svar => typeof (s as Svar)?.id === 'string' && typeof (s as Svar)?.epd === 'string';
 const erTrofe = (t: unknown): t is Trofe => typeof (t as Trofe)?.id === 'string' && typeof (t as Trofe)?.tid === 'number';
 
-export const alleSvar = async (profil: string) =>
-  ((await transaksjon<Svar[]>(profil, 'readonly', (l) => l.getAll())) ?? []) as Svar[];
+export const alleSvar = async () =>
+  ((await transaksjon<Svar[]>(lagringsId(), 'readonly', (l) => l.getAll())) ?? []) as Svar[];
 
-export const lagreSvar = (profil: string, svar: Svar) => lagre(profil, SVAR, [svar]);
+export const lagreSvar = (svar: Svar) => lagre(lagringsId(), SVAR, [svar]);
 
 /**
- * Sletter svarene med disse id-ene, for eksempel all fremdrift i én åpning med én farge. Er profilen
+ * Sletter svarene med disse id-ene, for eksempel all fremdrift i én åpning med én farge. Er fremdriften
  * koblet til en konto, slettes de på serveren først. Det krever nett: uten feiler det, og ingenting er slettet.
  */
-export function slettSvar(profil: string, ider: string[]) {
-  const konto = kontoFor(profil);
+export function slettSvar(ider: string[]) {
+  const lager = lagringsId();
+  const konto = kontoNaa();
   const herfra = () =>
-    skriv(profil, konto ? [SVAR, UTBOKS] : [SVAR], (t) => {
+    skriv(lager, konto ? [SVAR, UTBOKS] : [SVAR], (t) => {
       for (const id of ider) {
         t.objectStore(SVAR).delete(id);
         if (konto) t.objectStore(UTBOKS).delete(`${SVAR}:${id}`);
       }
     });
   if (!konto) return herfra();
-  return iKo(profil, async () => {
+  return iKo(lager, async () => {
     await slettRader(konto, VERKTOY, SVAR, ider);
     await herfra();
   });
 }
 
-export const alleTrofeer = async (profil: string) =>
-  ((await transaksjon<Trofe[]>(profil, 'readonly', (l) => l.getAll(), TROFEER)) ?? []) as Trofe[];
+export const alleTrofeer = async () =>
+  ((await transaksjon<Trofe[]>(lagringsId(), 'readonly', (l) => l.getAll(), TROFEER)) ?? []) as Trofe[];
 
 /**
  * Lagrer vunne trofeer. Et trofé som alt er vunnet, beholder tidspunktet det først ble vunnet, så
  * det er trygt å lagre det samme flere ganger, for eksempel fra to faner.
  */
-export async function lagreTrofeer(profil: string, trofeer: Trofe[]) {
+export async function lagreTrofeer(trofeer: Trofe[]) {
   if (!trofeer.length) return;
-  const har = new Map((await alleTrofeer(profil)).map((t) => [t.id, t.tid]));
+  const har = new Map((await alleTrofeer()).map((t) => [t.id, t.tid]));
   await lagre(
-    profil,
+    lagringsId(),
     TROFEER,
     trofeer.filter((t) => (har.get(t.id) ?? Infinity) > t.tid),
   );
 }
 
 /** Sikkerhetskopien: svarene og trofeene. Eldre kopier er bare listen med svar. */
-export const eksporter = async (profil: string) => ({ svar: await alleSvar(profil), trofeer: await alleTrofeer(profil) });
+export const eksporter = async () => ({ svar: await alleSvar(), trofeer: await alleTrofeer() });
 
 /** Legger importerte svar til de som finnes. Svar med samme id overskrives, så import kan gjentas trygt. */
-export async function importer(profil: string, data: unknown) {
+export async function importer(data: unknown) {
   const kopi = Array.isArray(data) ? { svar: data, trofeer: [] } : (data as { svar?: unknown; trofeer?: unknown } | null);
   if (!kopi || !Array.isArray(kopi.svar)) throw new Error('Ukjent format');
-  await lagre(profil, SVAR, kopi.svar.filter(erSvar));
-  await lagreTrofeer(profil, (Array.isArray(kopi.trofeer) ? kopi.trofeer : []).filter(erTrofe));
+  await lagre(lagringsId(), SVAR, kopi.svar.filter(erSvar));
+  await lagreTrofeer((Array.isArray(kopi.trofeer) ? kopi.trofeer : []).filter(erTrofe));
 }
 
-/** Sletter all fremdrift og alle valg for profilen her. Det kontoen har på serveren, blir der. */
-export async function slett(profil: string) {
+/** Sletter all fremdrift og alle valg her. Det kontoen har på serveren, blir der. */
+export async function slett() {
+  const lager = lagringsId();
   try {
-    localStorage.removeItem(valgNavn(profil));
-    localStorage.removeItem(synketNavn(profil));
+    localStorage.removeItem(valgNavn(lager));
+    localStorage.removeItem(synketNavn(lager));
   } catch {
     // Valgene er bare en bekvemmelighet.
   }
   await new Promise<void>((ok, feil) => {
-    const foresporsel = indexedDB.deleteDatabase(dbNavn(profil));
+    const foresporsel = indexedDB.deleteDatabase(dbNavn(lager));
     foresporsel.onsuccess = () => ok();
     foresporsel.onerror = () => feil(foresporsel.error);
   });
@@ -178,17 +181,17 @@ export async function slett(profil: string) {
 export type Valg = { niva: number; farge: Farge; skrivTrekk: boolean; belonninger: boolean; lyd: boolean };
 const STANDARDVALG: Valg = { niva: 1, farge: 'hvit', skrivTrekk: false, belonninger: true, lyd: true };
 
-export function hentValg(profil: string): Valg {
+export function hentValg(lager = lagringsId()): Valg {
   try {
-    return { ...STANDARDVALG, ...JSON.parse(localStorage.getItem(valgNavn(profil)) ?? '{}') };
+    return { ...STANDARDVALG, ...JSON.parse(localStorage.getItem(valgNavn(lager)) ?? '{}') };
   } catch {
     return { ...STANDARDVALG };
   }
 }
 
-function skrivValg(profil: string, valg: Valg) {
+function skrivValg(lager: string, valg: Valg) {
   try {
-    localStorage.setItem(valgNavn(profil), JSON.stringify(valg));
+    localStorage.setItem(valgNavn(lager), JSON.stringify(valg));
   } catch {
     // Valgene er bare en bekvemmelighet; treneren virker uten.
   }
@@ -196,23 +199,24 @@ function skrivValg(profil: string, valg: Valg) {
 
 const valgRad = ({ niva, belonninger }: Valg, tid: number): Rad => ({ id: VALG, tid, data: { niva, belonninger } });
 
-export function lagreValg(profil: string, valg: Valg) {
-  const for_ = hentValg(profil);
-  skrivValg(profil, valg);
-  const konto = kontoFor(profil);
+export function lagreValg(valg: Valg) {
+  const lager = lagringsId();
+  const for_ = hentValg(lager);
+  skrivValg(lager, valg);
+  const konto = kontoNaa();
   if (!konto || (for_.niva === valg.niva && for_.belonninger === valg.belonninger)) return;
-  skriv(profil, [UTBOKS], (t) => t.objectStore(UTBOKS).put(utgaende(VALG, valgRad(valg, Date.now())))).then(
-    () => planleggSending(profil),
+  skriv(lager, [UTBOKS], (t) => t.objectStore(UTBOKS).put(utgaende(VALG, valgRad(valg, Date.now())))).then(
+    () => planleggSending(lager),
     () => undefined,
   );
 }
 
-// Synkroniseringen. Bare én ting om gangen går mot serveren for hver profil, så sending, henting og
+// Synkroniseringen. Bare én ting om gangen går mot serveren for hvert lager, så sending, henting og
 // sletting ikke går i beina på hverandre.
 const koer = new Map<string, Promise<unknown>>();
-function iKo<T>(profil: string, gjor: () => Promise<T>): Promise<T> {
-  const neste = (koer.get(profil) ?? Promise.resolve()).catch(() => undefined).then(gjor);
-  koer.set(profil, neste);
+function iKo<T>(lager: string, gjor: () => Promise<T>): Promise<T> {
+  const neste = (koer.get(lager) ?? Promise.resolve()).catch(() => undefined).then(gjor);
+  koer.set(lager, neste);
   return neste;
 }
 
@@ -221,45 +225,46 @@ const tidtakere = new Map<string, ReturnType<typeof setTimeout>>();
 const ventende = new Set<string>();
 
 /** Sender utboksen litt senere, så mange svar etter hverandre går i én forespørsel. */
-function planleggSending(profil: string, ms = 1000) {
-  clearTimeout(tidtakere.get(profil));
+function planleggSending(lager: string, ms = 1000) {
+  clearTimeout(tidtakere.get(lager));
   tidtakere.set(
-    profil,
+    lager,
     setTimeout(() => {
-      tidtakere.delete(profil);
-      void iKo(profil, () => tomUtboks(profil));
+      tidtakere.delete(lager);
+      void iKo(lager, () => tomUtboks(lager));
     }, ms),
   );
 }
 
 /** Sender utboksen nå, for eksempel før utlogging. Gir true når alt har kommet frem. */
-export function sendAlt(profil: string) {
-  clearTimeout(tidtakere.get(profil));
-  tidtakere.delete(profil);
-  return iKo(profil, () => tomUtboks(profil));
+export function sendAlt() {
+  const lager = lagringsId();
+  clearTimeout(tidtakere.get(lager));
+  tidtakere.delete(lager);
+  return iKo(lager, () => tomUtboks(lager));
 }
 
 if (typeof window !== 'undefined')
   window.addEventListener('online', () => {
-    for (const profil of ventende) planleggSending(profil, 0);
+    for (const lager of ventende) planleggSending(lager, 0);
   });
 
 /** Sender alt i utboksen. Gir true når alt kom frem. Kjøres bare i køen. */
-async function tomUtboks(profil: string): Promise<boolean> {
-  const konto = kontoFor(profil);
+async function tomUtboks(lager: string): Promise<boolean> {
+  const konto = kontoNaa();
   if (!konto) return false;
-  const alle = ((await transaksjon<Utgaende[]>(profil, 'readonly', (l) => l.getAll(), UTBOKS)) ?? []) as Utgaende[];
+  const alle = ((await transaksjon<Utgaende[]>(lager, 'readonly', (l) => l.getAll(), UTBOKS)) ?? []) as Utgaende[];
   try {
     for (const samling of [SVAR, TROFEER, VALG] as const) {
       const rader = alle.filter((u) => u.samling === samling).map((u) => u.rad);
       if (rader.length) await sendRader(konto, VERKTOY, samling, rader);
     }
   } catch {
-    ventende.add(profil);
+    ventende.add(lager);
     return false;
   }
-  ventende.delete(profil);
-  await skriv(profil, [UTBOKS], (t) => {
+  ventende.delete(lager);
+  await skriv(lager, [UTBOKS], (t) => {
     const boks = t.objectStore(UTBOKS);
     for (const u of alle) {
       // Er raden lagret på nytt mens den ble sendt, som valgene kan bli, skal den nye versjonen sendes også.
@@ -272,11 +277,11 @@ async function tomUtboks(profil: string): Promise<boolean> {
   return true;
 }
 
-/** Legger alt profilen har her i utboksen, når den nettopp er koblet til en konto. */
-async function leggAltIUtboks(profil: string) {
-  const [svar, trofeer] = await Promise.all([alleSvar(profil), alleTrofeer(profil)]);
-  const valg = hentValg(profil);
-  await skriv(profil, [UTBOKS], (t) => {
+/** Legger alt som er her i utboksen, når den nettopp er koblet til en konto. */
+async function leggAltIUtboks(lager: string) {
+  const [svar, trofeer] = await Promise.all([alleSvar(), alleTrofeer()]);
+  const valg = hentValg(lager);
+  await skriv(lager, [UTBOKS], (t) => {
     const boks = t.objectStore(UTBOKS);
     for (const s of svar) boks.put(utgaende(SVAR, somRad(s)));
     for (const x of trofeer) boks.put(utgaende(TROFEER, somRad(x)));
@@ -286,8 +291,8 @@ async function leggAltIUtboks(profil: string) {
 }
 
 /** Bytter ut kopien her med det serveren har, og beholder det som er lagret her og ikke sendt ennå. */
-const erstatt = (profil: string, svar: Svar[], trofeer: Trofe[]) =>
-  skriv(profil, [SVAR, TROFEER, UTBOKS], (t) => {
+const erstatt = (lager: string, svar: Svar[], trofeer: Trofe[]) =>
+  skriv(lager, [SVAR, TROFEER, UTBOKS], (t) => {
     const venter = t.objectStore(UTBOKS).getAll();
     venter.onsuccess = () => {
       const usendt = venter.result as Utgaende[];
@@ -295,33 +300,33 @@ const erstatt = (profil: string, svar: Svar[], trofeer: Trofe[]) =>
         [SVAR, svar],
         [TROFEER, trofeer],
       ] as const) {
-        const lager = t.objectStore(navn);
-        lager.clear();
-        for (const r of rader) lager.put(r);
-        for (const u of usendt) if (u.samling === navn) lager.put(u.rad.data);
+        const objekter = t.objectStore(navn);
+        objekter.clear();
+        for (const r of rader) objekter.put(r);
+        for (const u of usendt) if (u.samling === navn) objekter.put(u.rad.data);
       }
     };
   });
 
-function brukValgFraServer(profil: string, data: unknown) {
+function brukValgFraServer(lager: string, data: unknown) {
   const { niva, belonninger } = (data ?? {}) as Partial<Valg>;
-  skrivValg(profil, {
-    ...hentValg(profil),
+  skrivValg(lager, {
+    ...hentValg(lager),
     ...(typeof niva === 'number' && { niva }),
     ...(typeof belonninger === 'boolean' && { belonninger }),
   });
 }
 
-async function hentFraServer(profil: string, konto: string): Promise<boolean> {
+async function hentFraServer(lager: string, konto: string): Promise<boolean> {
   try {
-    if (localStorage.getItem(synketNavn(profil)) !== konto) await leggAltIUtboks(profil);
-    if (!(await tomUtboks(profil))) return false;
-    localStorage.setItem(synketNavn(profil), konto);
+    if (localStorage.getItem(synketNavn(lager)) !== konto) await leggAltIUtboks(lager);
+    if (!(await tomUtboks(lager))) return false;
+    localStorage.setItem(synketNavn(lager), konto);
     const fra = await hentRader(konto, VERKTOY);
     const data = (rader: Rad[] | undefined) => (Array.isArray(rader) ? rader.map((r) => r?.data) : []);
-    await erstatt(profil, data(fra[SVAR]).filter(erSvar), data(fra[TROFEER]).filter(erTrofe));
+    await erstatt(lager, data(fra[SVAR]).filter(erSvar), data(fra[TROFEER]).filter(erTrofe));
     const valg = fra[VALG]?.find((r) => r?.id === VALG);
-    if (valg) brukValgFraServer(profil, valg.data);
+    if (valg) brukValgFraServer(lager, valg.data);
     return true;
   } catch {
     return false;
@@ -335,13 +340,14 @@ const synket = new Map<string, Promise<boolean>>();
  * åpnes. Gir true når kopien er byttet ut, og det som vises, bør hentes på nytt. Uten nett, eller når
  * kontoen ikke er logget inn, blir kopien stående, og det prøves igjen neste gang.
  */
-export function synkroniser(profil: string): Promise<boolean> {
-  const konto = kontoFor(profil);
+export function synkroniser(): Promise<boolean> {
+  const lager = lagringsId();
+  const konto = kontoNaa();
   if (!konto) return Promise.resolve(false);
-  const nokkel = `${profil}:${konto}`;
+  const nokkel = `${lager}:${konto}`;
   let pagar = synket.get(nokkel);
   if (!pagar) {
-    pagar = iKo(profil, () => hentFraServer(profil, konto));
+    pagar = iKo(lager, () => hentFraServer(lager, konto));
     synket.set(nokkel, pagar);
     void pagar.then((ok) => {
       if (!ok) synket.delete(nokkel);

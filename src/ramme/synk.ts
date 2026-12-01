@@ -1,4 +1,4 @@
-// Samtalen med serveren for en profil som er koblet til en konto (docs/adr/0010-frivillig-konto-med-clerk.md,
+// Samtalen med serveren når fremdriften er koblet til en konto (docs/adr/0010-frivillig-konto-med-clerk.md,
 // worker/api.ts). Den er lik for alle verktøy: hvert verktøy bestemmer selv hva det lagrer i hvilken
 // samling, og når det sendes. Serveren er fasit; verktøyene har en kopi og en utboks.
 
@@ -11,7 +11,7 @@ const BIT = 200;
 
 /**
  * Snakker med serveren som `konto`. Feiler uten nett, og når kontoen ikke er den som er logget inn i
- * nettleseren, for eksempel fordi innloggingen har gått ut eller en annen profil er logget inn.
+ * nettleseren, for eksempel fordi innloggingen har gått ut eller en annen konto er logget inn.
  */
 async function kall(konto: string, sti: string, init: RequestInit = {}) {
   const tilstand = await ventPaKonto();

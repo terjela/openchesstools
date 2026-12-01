@@ -22,7 +22,7 @@ export const en: Tekst = {
   ramme: {
     alleVerktoy: 'All tools',
     innstillinger: 'Settings',
-    bunntekst: 'Free software under GPL-3.0. Without signing in, profiles and their data are stored only in this browser.',
+    bunntekst: 'Free software under GPL-3.0. Without signing in, your progress is stored only in this browser.',
     nyVersjon: 'A new version of Openchesstools is ready.',
     lastInnPaNytt: 'Reload',
     tilMorkt: 'Switch to dark theme',
@@ -42,51 +42,28 @@ export const en: Tekst = {
     ikkeLaget: 'Not built yet.',
     planlagte: [{ navn: 'Tactics puzzles', beskrivelse: 'Find the best move in positions with a tactical solution.' }],
   },
-  profiler: {
-    standardnavn: 'Me',
-    profil: 'Profile',
-    bytt: (navn: string) => `Profile: ${navn}. Switch or create a new profile`,
-    nyProfil: 'New profile',
-    navn: 'Name',
-    navnPlassholder: 'For example Alex',
-    lag: 'Create profile',
-    administrer: 'Manage profiles',
-    tittel: 'Profiles',
-    forklaring:
-      'Each profile has its own progress and its own settings. Profiles have no password and live in this browser, so anyone using it can switch between them.',
-    aktiv: 'In use',
-    brukDenne: 'Use',
-    giNyttNavn: (navn: string) => `New name for ${navn}`,
-    lagreNavn: 'Save name',
-    slett: 'Delete',
-    slettNavngitt: (navn: string) => `Delete ${navn}`,
-    slettSporsmal: (navn: string) => `Delete the profile ${navn} and all its progress? This cannot be undone.`,
-    slettBekreft: 'Delete',
-    avbryt: 'Cancel',
-    slettet: (navn: string) => `${navn} has been deleted.`,
-    laget: (navn: string) => `${navn} has been created and is now in use.`,
-  },
   konto: {
     tittel: 'Account',
-    forklaring:
-      'Sign in to have the progress in this profile on all your devices, and to make sure it is not lost. Everything works without it too.',
+    forklaring: 'Sign in to have your progress on all your devices, and to make sure it is not lost. Everything works without it too.',
+    knapp: (hvem?: string) => (hvem ? `Account: signed in as ${hvem}` : 'Account: signed in'),
+    knappUtlogget: 'Account: not signed in',
     loggInn: 'Sign in',
+    ikkeKlar: 'Sign-in is not ready yet. Offline, you can keep training, and your progress is stored in the browser.',
     loggInnIgjen: 'Sign in again',
     loggUt: 'Sign out',
     innlogget: (hvem: string) => `Signed in as ${hvem}.`,
+    innloggetUtenNavn: 'You are signed in.',
     utlopt: 'Your sign-in has expired. Sign in again to sync. You can keep training meanwhile.',
-    annenInnlogget: (profil: string) =>
-      `Only one profile in this browser can be signed in at a time, and right now it is ${profil}. Sign out there first.`,
     utloggingForklaring:
-      'When you sign out, the profile and its progress are removed from this browser. They stay in your account and come back when you sign in again.',
+      'When you sign out, your progress is removed from this browser. It stays in your account and comes back when you sign in again.',
     usendt: 'Some of your progress has not reached your account yet, perhaps because you are offline. If you sign out now, it will be lost.',
     loggUtLikevel: 'Sign out anyway',
     avbryt: 'Cancel',
     slettKonto: 'Delete account',
     slettKontoSporsmal:
-      'Delete your account and everything it has stored? Your progress stays in this browser as an ordinary profile, but disappears from your other devices. This cannot be undone.',
+      'Delete your account and everything it has stored? Your progress stays in this browser, but disappears from your other devices. This cannot be undone.',
     slettKontoFeil: 'The account was not deleted. Try again when you are online.',
-    kontoSlettet: 'Your account is deleted. The profile is now only in this browser.',
+    kontoSlettet: 'Your account is deleted. Your progress is now only in this browser.',
   },
   personvern: {
     tittel: 'Privacy',
@@ -99,7 +76,7 @@ export const en: Tekst = {
       {
         tittel: 'Without signing in',
         avsnitt: [
-          'Your profiles, progress and settings are stored only in your browser and are never sent to us. You delete them by deleting the profile under Settings, or by clearing your browser data.',
+          'Your progress and settings are stored only in your browser and are never sent to us. You delete them under Settings, or by clearing your browser data.',
           'We use no analytics and no cookies for tracking.',
         ],
       },
@@ -107,7 +84,7 @@ export const en: Tekst = {
         tittel: 'When you sign in',
         avsnitt: [
           'Signing in is handled by Clerk (Clerk, Inc. in the USA). Clerk stores your email address, and if you sign in with Google, also the name and profile picture Google provides. Clerk uses cookies to keep you signed in. The data is transferred to the USA under the EU–US Data Privacy Framework.',
-          'Our own server stores only the Clerk id of your account and your training data: your answers, trophies and your settings for level and rewards. We do not store your email address or name, and the profile name stays in your browser.',
+          'Our own server stores only the Clerk id of your account and your training data: your answers, trophies and your settings for level and rewards. We do not store your email address or name.',
           'The purpose is to give you the same progress on several devices, and to make sure it is not lost. The basis is that you asked for this yourself by creating an account.',
         ],
       },
@@ -122,8 +99,8 @@ export const en: Tekst = {
       {
         tittel: 'How long',
         avsnitt: [
-          'The data is kept for as long as you have the account. You can delete the account yourself under Settings. The training data on the server and the account at Clerk are then deleted, and the progress in your browser becomes an ordinary profile without an account.',
-          'When you sign out, the profile and its progress are removed from the browser. They remain in your account.',
+          'The data is kept for as long as you have the account. You can delete the account yourself under Settings. The training data on the server and the account at Clerk are then deleted, and your progress stays in your browser, without an account.',
+          'When you sign out, your progress is removed from the browser. It remains in your account.',
         ],
       },
       {
@@ -149,9 +126,13 @@ export const en: Tekst = {
     tema: 'Theme',
     temaHjelp: 'Applies to the whole toolbox in this browser. On larger screens you can also switch with the button at the top of the page.',
     temaer: { system: 'Same as device', lys: 'Light', mork: 'Dark' },
-    sikkerhetskopi: 'Backup',
-    forklaring: (profil: string) =>
-      `Without signing in, your progress is stored only in this browser. Save a copy to a file before you switch computers or clear your browser data. The copy is for the profile ${profil}, and a copy you load is added to it.`,
+    sikkerhetskopi: 'Progress in this browser',
+    forklaring:
+      'Without signing in, your progress is stored only in this browser. Save a copy to a file before you switch computers or clear your browser data. A copy you load is added to the progress here.',
+    slettHer: 'Delete progress',
+    slettHerSporsmal: 'Delete all progress and settings in this browser? This cannot be undone, so save a copy first if you want to keep it.',
+    slettetHer: 'Your progress has been deleted.',
+    avbryt: 'Cancel',
     eksporter: 'Save copy to file',
     importer: 'Load from file',
     importert: 'The copy has been loaded.',
@@ -202,7 +183,7 @@ export const en: Tekst = {
     ingenRepetisjon: 'Nothing to review yet',
     pagaende: 'Continue where you left off',
     slettTittel: 'Delete progress',
-    slettKreverNett: 'The progress was not deleted. When the profile is signed in, it is deleted on the server, so you need to be online.',
+    slettKreverNett: 'The progress was not deleted. When you are signed in, it is deleted on the server, so you need to be online.',
     slettEn: (variant: string, farge: string) =>
       `Delete your progress in ${variant} as ${farge.toLowerCase()}? All your answers there will be deleted, and this cannot be undone.`,
     slettAlle: (familie: string) =>

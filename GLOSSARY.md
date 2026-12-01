@@ -11,19 +11,19 @@ Hele samlingen av **Verktøy** sett under ett: det brukeren åpner, og som verkt
 _Avoid_: Portal, plattform, app
 
 **Verktøy**:
-En selvstendig del av **Verktøykassen** som hjelper med én avgrenset måte å bli bedre i sjakk på. Et verktøy virker uten at noen av de andre finnes, og eier sine egne lagrede data for hver **Profil**.
+En selvstendig del av **Verktøykassen** som hjelper med én avgrenset måte å bli bedre i sjakk på. Et verktøy virker uten at noen av de andre finnes, og eier sine egne lagrede data i **Fremdriften**.
 _Avoid_: Modul, funksjon
 
 **Ramme**:
-Det som er felles rundt alle **Verktøy**: navigasjon, **Profiler**, innlogging, innstillinger, tema og språk. Rammen vet ingenting om hva det enkelte verktøyet gjør.
+Det som er felles rundt alle **Verktøy**: navigasjon, innlogging, innstillinger, tema og språk. Rammen vet ingenting om hva det enkelte verktøyet gjør.
 _Avoid_: Skall, layout
 
-**Profil**:
-Én person som bruker **Verktøykassen** i denne nettleseren. Hver profil har sin egen fremdrift og sine egne valg i hvert **Verktøy**, og profilene ser ikke hverandres data. En profil er ikke en konto: den har ikke passord, og alle som bruker nettleseren kan bytte til den. En profil kan være koblet til en **Konto**, og er da den samme på alle enheter der kontoen er logget inn.
-_Avoid_: Bruker
+**Fremdrift**:
+Alt **Verktøyene** har lagret om treningen, med valgene som hører til: svar, trofeer og valg. Det finnes én fremdrift i hver nettleser. Uten innlogging ligger den bare der. Er nettleseren logget inn på en **Konto**, er fremdriften kontoens, og nettleseren har en kopi av den.
+_Avoid_: Profil, data, lagring
 
 **Konto**:
-Én person som har logget inn, slik at fremdriften i én **Profil** følger personen mellom enheter og er tatt vare på utenfor nettleseren. Kontoen er frivillig: alt virker uten. En konto hører til nøyaktig én profil; de andre profilene i nettleseren forblir lokale. Ingen andre ser noe fra kontoen.
+Én person som har logget inn, slik at **Fremdriften** følger personen mellom enheter og er tatt vare på utenfor nettleseren. Kontoen er frivillig: alt virker uten. Logger man inn i en nettleser der man har trent uten konto, slås fremdriften der sammen med kontoens. Logger man ut, fjernes kontoens fremdrift fra nettleseren. Ingen andre ser noe fra kontoen.
 _Avoid_: Bruker, profil, innlogging
 
 **Innloggingsmåte**:
@@ -172,7 +172,7 @@ Antall **Godkjente** svar på rad uten **Hint** i en **Økt**. Komboen fortsette
 _Avoid_: Streak, rekke
 
 **Belønninger**:
-Alt som er der for at det skal være gøy å trene, og som ikke endrer hva som trenes eller hvordan svar vurderes: figuren som viser **Rekken**, **Fridager**, **Trofeer**, **Kombo** og feiringer. Hver **Profil** kan skru belønningene av. Da vises de ikke, men ingenting går tapt: rekken telles og trofeer vinnes som før.
+Alt som er der for at det skal være gøy å trene, og som ikke endrer hva som trenes eller hvordan svar vurderes: figuren som viser **Rekken**, **Fridager**, **Trofeer**, **Kombo** og feiringer. Belønningene kan skrus av, og valget følger **Kontoen**. Da vises de ikke, men ingenting går tapt: rekken telles og trofeer vinnes som før.
 _Avoid_: Gamification, spillifisering
 
 **Trofé**:

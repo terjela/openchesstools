@@ -116,34 +116,34 @@ function Navn({ eco, navn }: { eco: string; navn: string }) {
   );
 }
 
-/** Rammen gir treneren profilen, og bygger den på nytt når brukeren bytter profil. */
-export default function Apningstrener({ profil }: { profil: string }) {
+/** Rammen bygger treneren på nytt når fremdriften i nettleseren byttes ut, for eksempel ved utlogging. */
+export default function Apningstrener() {
   return (
     <Routes>
-      <Route index element={<Velg profil={profil} />} />
+      <Route index element={<Velg />} />
       <Route
         path="trofeer"
         element={
           <Suspense fallback={null}>
-            <Trofehylle profil={profil} />
+            <Trofehylle />
           </Suspense>
         }
       />
-      <Route path=":id/:farge" element={<Okt profil={profil} />} />
+      <Route path=":id/:farge" element={<Okt />} />
     </Routes>
   );
 }
 
 // ------------------------------------------------------------------ velg åpning
 
-function Velg({ profil }: { profil: string }) {
+function Velg() {
   useTittel(t.navn);
   const [oversikt, setOversikt] = useState<Oversikt | null | 'mangler'>(null);
   const [svar, setSvar] = useState<Svar[]>([]);
   // Kom-i-gang vises først når svarene er hentet, så den ikke blinker forbi for en som har fremdrift.
   const [svarHentet, setSvarHentet] = useState(false);
   const [antallTrofeer, setAntallTrofeer] = useState(0);
-  const [valg, setValg] = useState(() => hentValg(profil));
+  const [valg, setValg] = useState(() => hentValg());
   const [sok, setSok] = useState('');
   // Trekkene brukeren har satt opp på brettet ligger i adressen, så de er der igjen etter «tilbake».
   const [params, setParams] = useSearchParams();
@@ -161,32 +161,32 @@ function Velg({ profil }: { profil: string }) {
       .catch(() => setOversikt('mangler'));
     let avbrutt = false;
     const last = () =>
-      Promise.all([alleSvar(profil), alleTrofeer(profil)]).then(async ([s, trofeer]) => {
+      Promise.all([alleSvar(), alleTrofeer()]).then(async ([s, trofeer]) => {
         if (avbrutt) return;
         setSvar(s);
         setSvarHentet(true);
-        // Trofeer profilen alt har fortjent, deles ut i det stille, så tallet stemmer.
+        // Trofeer brukeren alt har fortjent, deles ut i det stille, så tallet stemmer.
         const vunnet = nye(
           trofeer.map((x) => x.id),
           fraSvar(s, Date.now()),
           Date.now(),
         );
         setAntallTrofeer(trofeer.length + vunnet.length);
-        await lagreTrofeer(profil, vunnet);
+        await lagreTrofeer(vunnet);
       });
-    // Det som ligger her, vises med en gang. Er profilen koblet til en konto, hentes det på nytt når kopien
+    // Det som ligger her, vises med en gang. Er fremdriften koblet til en konto, hentes det på nytt når kopien
     // er byttet ut med det kontoen har (ADR 0010).
     void last()
-      .then(() => synkroniser(profil))
+      .then(() => synkroniser())
       .then((byttet) => {
         if (!byttet || avbrutt) return;
-        setValg(hentValg(profil));
+        setValg(hentValg());
         return last();
       });
     return () => {
       avbrutt = true;
     };
-  }, [profil]);
+  }, []);
 
   // Brettet for å sette opp stillingen er lukket til brukeren åpner det, eller har trekk i adressen.
   const [oppsettApen, setOppsettApen] = useState(() => Boolean(trekkParam));
@@ -204,7 +204,7 @@ function Velg({ profil }: { profil: string }) {
   const velg = (endring: Partial<typeof valg>) => {
     const nytt = { ...valg, ...endring };
     setValg(nytt);
-    lagreValg(profil, nytt);
+    lagreValg(nytt);
   };
 
   // Åpningene brukeren har trent, samlet per åpningsfamilie, sist brukt først.
@@ -242,14 +242,14 @@ function Velg({ profil }: { profil: string }) {
 
   // `alle`: hele familien slettes, ellers bare den ene raden.
   const [sletter, setSletter] = useState<{ familie: string; rader: Pagaende[]; alle: boolean } | null>(null);
-  // Er profilen logget inn, slettes fremdriften på serveren, og det krever nett.
+  // Er nettleseren logget inn, slettes fremdriften på serveren, og det krever nett.
   // Spørsmålet slettingen feilet for; et nytt spørsmål begynner uten feilmelding.
   const [kunneIkkeSlette, setKunneIkkeSlette] = useState<typeof sletter>(null);
   const bekreftSlett = async () => {
     if (!sletter) return;
     const ider = new Set(sletter.rader.flatMap((r) => r.ider));
     try {
-      await slettSvar(profil, [...ider]);
+      await slettSvar([...ider]);
     } catch {
       setKunneIkkeSlette(sletter);
       return;
@@ -851,11 +851,11 @@ function useUtenHover() {
   );
 }
 
-function Okt({ profil }: { profil: string }) {
+function Okt() {
   const { id = '', farge: fargeParam } = useParams();
   const farge: Farge = fargeParam === 'sort' ? 'sort' : 'hvit';
   const bruker = farge === 'hvit' ? 'white' : 'black';
-  const [{ niva, skrivTrekk, belonninger, lyd }] = useState(() => hentValg(profil));
+  const [{ niva, skrivTrekk, belonninger, lyd }] = useState(() => hentValg());
   // Trekkene fra åpningens startstilling til en utgangsstilling brukeren har satt opp selv.
   const [params] = useSearchParams();
   const fraParam = params.get('fra') ?? '';
@@ -891,7 +891,7 @@ function Okt({ profil }: { profil: string }) {
   const [skrevet, setSkrevet] = useState('');
   const [skrivFeil, setSkrivFeil] = useState<string | null>(null);
   const nyLinjeKnapp = useRef<HTMLButtonElement>(null);
-  /** Trofeene profilen har vunnet. Null til de er hentet; før det deles ingenting ut. */
+  /** Trofeene brukeren har vunnet. Null til de er hentet; før det deles ingenting ut. */
   const [trofeer, setTrofeer] = useState<Trofe[] | null>(null);
   const harTrofe = useRef(new Set<string>());
   /** Navnene på alle åpningene, og bildene som finnes: åpningsbildene telles på tvers av åpninger. */
@@ -937,8 +937,8 @@ function Okt({ profil }: { profil: string }) {
       .catch(() => setApning('mangler'));
     let avbrutt = false;
     const last = () => {
-      alleSvar(profil).then((s) => !avbrutt && setSvar(s));
-      alleTrofeer(profil).then((vunnet) => {
+      alleSvar().then((s) => !avbrutt && setSvar(s));
+      alleTrofeer().then((vunnet) => {
         if (avbrutt) return;
         harTrofe.current = new Set(vunnet.map((x) => x.id));
         setTrofeer(vunnet);
@@ -946,11 +946,11 @@ function Okt({ profil }: { profil: string }) {
     };
     last();
     // Som i oversikten: på nytt når kopien er byttet ut med det kontoen har.
-    void synkroniser(profil).then((byttet) => byttet && last());
+    void synkroniser().then((byttet) => byttet && last());
     return () => {
       avbrutt = true;
     };
-  }, [id, profil]);
+  }, [id]);
   useEffect(() => {
     hentNavn().then(setNavneliste);
   }, []);
@@ -1049,7 +1049,7 @@ function Okt({ profil }: { profil: string }) {
 
   /**
    * Deler ut de av trofeene som ikke er vunnet før. De lagres alltid; feiringen vises bare når
-   * belønninger er på, og ikke for trofeer som deles ut `stille` (de profilen alt hadde fortjent).
+   * belønninger er på, og ikke for trofeer som deles ut `stille` (de brukeren alt hadde fortjent).
    */
   const apningsnavnet = data?.navn;
   const delUt = useCallback(
@@ -1058,12 +1058,12 @@ function Okt({ profil }: { profil: string }) {
       if (!vunnet.length) return;
       for (const v of vunnet) harTrofe.current.add(v.id);
       setTrofeer((har) => [...(har ?? []), ...vunnet]);
-      void lagreTrofeer(profil, vunnet);
+      void lagreTrofeer(vunnet);
       if (!belonninger || stille) return;
       setFeiringer((f) => [...f, ...vunnet.map((v) => ({ slag: 'trofe' as const, id: v.id, apningsnavn: apningsnavnet }))]);
       if (lyd) spillLyd('trofe');
     },
-    [profil, belonninger, lyd, apningsnavnet],
+    [belonninger, lyd, apningsnavnet],
   );
   const lastet = svar !== null && trofeer !== null;
 
@@ -1083,7 +1083,7 @@ function Okt({ profil }: { profil: string }) {
   }, [svar, rekken, belonninger, lyd]);
 
   // Trofeene som følger av svarene, og av milepælene i åpningen. Første gang etter at alt er hentet
-  // er det trofeer profilen alt hadde fortjent, og de deles ut i det stille.
+  // er det trofeer brukeren alt hadde fortjent, og de deles ut i det stille.
   const forsteFraSvar = useRef(true);
   useEffect(() => {
     if (!lastet || !svar) return;
@@ -1255,7 +1255,7 @@ function Okt({ profil }: { profil: string }) {
         ...(straff && { straff: true }),
       };
       setLinjelogg((l) => [...l, { epd: her, nr: Math.floor((data.start.length + sti.length) / 2) + 1, utfall, hjelp: brukt }]);
-      await lagreSvar(profil, nytt);
+      await lagreSvar(nytt);
       setSvar([...svar, nytt]);
     }
     // Det som må sies i tillegg til dommen: hjelpen brukeren fikk, og at fremdriften nå regnes langs
@@ -1362,7 +1362,7 @@ function Okt({ profil }: { profil: string }) {
     setMerker((m) => new Map(m).set(melding.stiFor.length, merke));
     setSti([...melding.stiFor, san]);
     setFase('motstander');
-    await lagreSvar(profil, nytt);
+    await lagreSvar(nytt);
     setSvar((s) => [...(s ?? []), nytt]);
   };
 
