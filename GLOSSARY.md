@@ -15,12 +15,20 @@ En selvstendig del av **Verktøykassen** som hjelper med én avgrenset måte å 
 _Avoid_: Modul, funksjon
 
 **Ramme**:
-Det som er felles rundt alle **Verktøy**: navigasjon, **Profiler**, innstillinger, tema og språk. Rammen vet ingenting om hva det enkelte verktøyet gjør.
+Det som er felles rundt alle **Verktøy**: navigasjon, **Profiler**, innlogging, innstillinger, tema og språk. Rammen vet ingenting om hva det enkelte verktøyet gjør.
 _Avoid_: Skall, layout
 
 **Profil**:
-Én person som bruker **Verktøykassen** i denne nettleseren. Hver profil har sin egen fremdrift og sine egne valg i hvert **Verktøy**, og profilene ser ikke hverandres data. En profil er ikke en konto: den har ikke passord, og alle som bruker nettleseren kan bytte til den.
-_Avoid_: Bruker, konto
+Én person som bruker **Verktøykassen** i denne nettleseren. Hver profil har sin egen fremdrift og sine egne valg i hvert **Verktøy**, og profilene ser ikke hverandres data. En profil er ikke en konto: den har ikke passord, og alle som bruker nettleseren kan bytte til den. En profil kan være koblet til en **Konto**, og er da den samme på alle enheter der kontoen er logget inn.
+_Avoid_: Bruker
+
+**Konto**:
+Én person som har logget inn, slik at fremdriften i én **Profil** følger personen mellom enheter og er tatt vare på utenfor nettleseren. Kontoen er frivillig: alt virker uten. En konto hører til nøyaktig én profil; de andre profilene i nettleseren forblir lokale. Ingen andre ser noe fra kontoen.
+_Avoid_: Bruker, profil, innlogging
+
+**Innloggingsmåte**:
+Det en **Konto** logges inn med: Google eller engangskode på e-post. En konto kan ha flere, og innloggingsmåter med den samme bekreftede e-postadressen hører til samme konto.
+_Avoid_: Leverandør, provider
 
 **Brett**:
 Sjakkbrettet slik brukeren ser og betjener det. Brettet er felles for alle **Verktøy**; verktøyet bestemmer hva som vises på det og hva et trekk betyr.
