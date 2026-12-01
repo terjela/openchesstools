@@ -8,7 +8,11 @@ const opplisting = (ord: string) => (liste: string[]) =>
   liste.length <= 1 ? (liste[0] ?? '') : `${liste.slice(0, -1).join(', ')} ${ord} ${liste[liste.length - 1]}`;
 const og = opplisting('og');
 const eller = opplisting('eller');
-const bonder = (cp: number) => (cp / 100).toLocaleString('nb', { maximumFractionDigits: 1, signDisplay: 'always' });
+/** Et tap i centibønder som tekst, med én desimal og riktig tall: «0,5 bonde», «1 bonde», «2,5 bønder». */
+const bonder = (cp: number) => {
+  const antall = Math.round(Math.abs(cp) / 10) / 10;
+  return `${antall.toLocaleString('nb')} ${antall <= 1 ? 'bonde' : 'bønder'}`;
+};
 const NORSKE_BRIKKER: Record<string, string> = { N: 'S', B: 'L', R: 'T', Q: 'D' };
 
 export const nb = {
@@ -31,14 +35,13 @@ export const nb = {
     stikktittel: 'Åpen verktøykasse',
     tittel: 'Verktøy for å bli bedre i sjakk.',
     ingress:
-      'Foreløpig finnes ett verktøy her: en åpningstrener der du øver på åpninger slik de faktisk spilles. Flere verktøy er planlagt. Du trenger ingen konto: uten innlogging blir dataene dine liggende i nettleseren din.',
+      'Foreløpig er det ett verktøy her: en åpningstrener der du øver på åpningene slik folk faktisk spiller dem. Flere er på vei. Du trenger ingen konto. Uten innlogging lagres fremdriften i nettleseren din.',
     start: 'Start åpningstreneren',
     verktoy: 'Verktøy',
     tilgjengelig: 'Tilgjengelig nå',
     apne: 'Åpne verktøyet',
     planlagt: 'Planlagt',
     kommer: 'Kommer',
-    ikkeLaget: 'Ikke laget ennå.',
     planlagte: [{ navn: 'Taktikkoppgaver', beskrivelse: 'Finn det beste trekket i stillinger med en taktisk løsning.' }],
   },
   konto: {
@@ -48,21 +51,22 @@ export const nb = {
     knapp: (hvem?: string) => (hvem ? `Konto: logget inn som ${hvem}` : 'Konto: logget inn'),
     knappUtlogget: 'Konto: ikke logget inn',
     loggInn: 'Logg inn',
-    ikkeKlar: 'Innloggingen er ikke klar ennå. Uten nett kan du trene videre, og fremdriften lagres i nettleseren.',
+    ikkeKlar:
+      'Innloggingen er ikke tilgjengelig akkurat nå, kanskje fordi du er uten nett. Du kan trene videre som vanlig, og fremdriften lagres i nettleseren.',
     loggInnIgjen: 'Logg inn igjen',
     loggUt: 'Logg ut',
     innlogget: (hvem: string) => `Logget inn som ${hvem}.`,
     innloggetUtenNavn: 'Du er logget inn.',
-    utlopt: 'Innloggingen har gått ut. Logg inn igjen for å synkronisere. Du kan trene videre så lenge.',
+    utlopt: 'Innloggingen har gått ut. Logg inn igjen, så kommer fremdriften din over på kontoen. Du kan trene videre så lenge.',
     utloggingForklaring:
       'Når du logger ut, fjernes fremdriften fra denne nettleseren. Den ligger på kontoen og kommer tilbake når du logger inn igjen.',
     usendt:
-      'Noe av fremdriften er ikke kommet frem til kontoen ennå, kanskje fordi du er uten nett. Logger du ut nå, går det tapt.',
+      'Noe av fremdriften har ikke kommet frem til kontoen ennå, kanskje fordi du er uten nett. Logger du ut nå, går det tapt.',
     loggUtLikevel: 'Logg ut likevel',
     avbryt: 'Avbryt',
     slettKonto: 'Slett kontoen',
     slettKontoSporsmal:
-      'Slette kontoen og alt den har lagret? Fremdriften blir liggende i denne nettleseren, men forsvinner fra de andre enhetene. Det kan ikke angres.',
+      'Slette kontoen og alt den har lagret? Fremdriften blir liggende i denne nettleseren, uten konto. Det kan ikke angres.',
     slettKontoFeil: 'Kontoen ble ikke slettet. Prøv igjen når du er på nett.',
     kontoSlettet: 'Kontoen er slettet. Fremdriften er nå bare i denne nettleseren.',
   },
@@ -77,7 +81,7 @@ export const nb = {
       {
         tittel: 'Uten innlogging',
         avsnitt: [
-          'Fremdriften og valgene dine lagres bare i nettleseren din og sendes aldri til oss. Du sletter dem under Innstillinger, eller ved å tømme nettleserdataene.',
+          'Fremdriften og valgene dine lagres bare i nettleseren din og sendes aldri til oss. Du sletter fremdriften under Innstillinger, eller alt sammen ved å tømme nettleserdataene.',
           'Vi bruker ingen analyseverktøy og ingen informasjonskapsler (cookies) til sporing.',
         ],
       },
@@ -85,14 +89,14 @@ export const nb = {
         tittel: 'Når du logger inn',
         avsnitt: [
           'Innloggingen gjøres av Clerk (Clerk, Inc. i USA). Clerk lagrer e-postadressen din, og logger du inn med Google, også navnet og profilbildet Google gir. Clerk bruker informasjonskapsler for å holde deg innlogget. Opplysningene overføres til USA under EU–US Data Privacy Framework.',
-          'Vår egen server lagrer bare Clerks id for kontoen din og treningsdataene: svarene dine, trofeene og valgene for nivå og belønninger. Vi lagrer ikke e-postadressen eller navnet ditt.',
+          'Vår egen server lagrer bare Clerks id for kontoen din og fremdriften din: svarene dine, trofeene og valgene for nivå og belønninger. Vi lagrer ikke e-postadressen eller navnet ditt.',
           'Formålet er at du skal ha den samme fremdriften på flere enheter, og at den ikke skal gå tapt. Grunnlaget er at du selv har bedt om det ved å lage en konto.',
         ],
       },
       {
         tittel: 'Hvem som behandler opplysningene',
         avsnitt: [
-          'Nettstedet og serveren driftes hos Cloudflare, som også lagrer treningsdataene. Cloudflare behandler tekniske opplysninger, som IP-adressen din, for å levere sidene.',
+          'Nettstedet og serveren driftes hos Cloudflare, som også lagrer fremdriften på kontoene. Cloudflare behandler tekniske opplysninger, som IP-adressen din, for å levere sidene.',
           'Skriftene på nettstedet hentes fra Google Fonts, så nettleseren din kontakter Google når en side lastes.',
           'Ingen andre brukere kan se det kontoen din har lagret.',
         ],
@@ -100,7 +104,7 @@ export const nb = {
       {
         tittel: 'Hvor lenge',
         avsnitt: [
-          'Opplysningene lagres så lenge du har kontoen. Du kan slette kontoen selv under Innstillinger. Da slettes treningsdataene på serveren og kontoen hos Clerk, og fremdriften blir liggende i nettleseren, uten konto.',
+          'Opplysningene lagres så lenge du har kontoen. Du kan slette kontoen selv under Innstillinger. Da slettes kontoen hos Clerk og alt den har lagret på serveren, og fremdriften blir liggende i nettleseren, uten konto.',
           'Når du logger ut, fjernes fremdriften fra nettleseren. Den ligger fortsatt på kontoen.',
         ],
       },
@@ -130,8 +134,12 @@ export const nb = {
     sikkerhetskopi: 'Fremdriften i denne nettleseren',
     forklaring:
       'Uten innlogging ligger fremdriften bare i denne nettleseren. Lagre en kopi til fil før du bytter maskin eller tømmer nettleserdata. En kopi som hentes inn, legges til fremdriften her.',
+    /** Når nettleseren er logget inn. Da kan fremdriften ikke slettes her, bare sammen med kontoen. */
+    forklaringKonto:
+      'Fremdriften ligger på kontoen din, og denne nettleseren har en kopi. En kopi du henter inn fra fil, legges til fremdriften og sendes til kontoen. Vil du slette fremdriften, sletter du først kontoen under Konto og så kopien her.',
     slettHer: 'Slett fremdriften',
-    slettHerSporsmal: 'Slette all fremdrift og alle valg i denne nettleseren? Det kan ikke angres, så lagre en kopi først om du vil ta vare på den.',
+    slettHerSporsmal:
+      'Slette svarene, trofeene og valgene dine i denne nettleseren? Språk og tema blir stående. Det kan ikke angres, så lagre en kopi først hvis du vil ta vare på dem.',
     slettetHer: 'Fremdriften er slettet.',
     avbryt: 'Avbryt',
     eksporter: 'Lagre kopi til fil',
@@ -140,8 +148,8 @@ export const nb = {
     importFeil: 'Filen kunne ikke leses.',
   },
   apningstrener: {
-    /** Et trekk i SAN slik brukeren ser det: med norske brikkebokstaver (S, L, T, D, K). */
-    san: (san: string) => san.replace(/[NBRQ]/g, (b) => NORSKE_BRIKKER[b]),
+    /** Et trekk i SAN slik brukeren ser det: med norske brikkebokstaver (S, L, T, D, K) og rokade som 0-0. Bare til visning. */
+    san: (san: string) => san.replace(/[NBRQ]/g, (b) => NORSKE_BRIKKER[b]).replace(/O/g, '0'),
     /** Et åpningsnavn fra Lichess (engelsk), eller en del av det, slik brukeren ser det. */
     apningsnavn: norskApningsnavn,
     navn: 'Åpningstrener',
@@ -161,12 +169,12 @@ export const nb = {
     ingenTreff: 'Ingen åpninger passer til søket.',
     viserForste: (n: number) => `Viser de ${n} vanligste. Søk for å finne flere.`,
     slikTrenerDu:
-      'Du spiller trekkene dine selv, og motstanderen svarer med trekk folk på ditt nivå faktisk spiller. Trekkene dine sammenlignes med mesterpartier og Stockfish, og stillingene kommer tilbake til repetisjon: feilene senere i samme økt, resten etter en dag og så stadig sjeldnere.',
+      'Du spiller dine egne trekk, og motstanderen svarer med det folk på ditt nivå faktisk spiller. Trekkene dine sammenlignes med mesterpartier og Stockfish. Det du ikke kan ennå, kommer igjen senere i samme økt. Det du kan, kommer tilbake dagen etter, og så stadig sjeldnere.',
     begynnHer: 'Et godt sted å begynne',
-    begynnHerHjelp: 'De mest spilte åpningene på Lichess, med fargen som velger dem.',
+    begynnHerHjelp: 'De mest spilte åpningene på Lichess, sett fra siden som velger dem.',
     trenSomFarge: (farge: string) => `Tren som ${farge.toLowerCase()}`,
     nivaHjelp:
-      'Motstanderen svarer som Lichess-spillere med denne ratingen gjør (snittet av de to i partiet). Dine egne trekk vurderes mot mesterpartier uansett nivå.',
+      'Motstanderen spiller som Lichess-spillere med denne ratingen (snittet av de to i partiet). Dine egne trekk vurderes alltid mot mesterpartier, uansett nivå.',
     settOppKort: 'Har du en bestemt stilling? Spill trekkene på et brett og tren derfra.',
     fortsett: 'Fortsett',
     fortsettHjelp: (variant: string, farge: string) => `Fortsett ${variant} som ${farge.toLowerCase()}`,
@@ -205,7 +213,7 @@ export const nb = {
       n === 0
         ? `Trenes som ${navn}.`
         : `Trenes som ${navn}, ${n === 1 ? '1 trekk' : `${n} trekk`} etter startstillingen.`,
-    ingenTreningsapning: 'Ingen åpning med nok partier til å trene i starter på veien hit.',
+    ingenTreningsapning: 'Ingen av åpningene du kan trene i, har startstillingen sin på veien hit.',
     gaTilTrekk: 'Gå tilbake hit',
     henterStillinger: 'Henter stillingene …',
     partierHer: (n: number) => `${n.toLocaleString('nb')} partier på ditt nivå i stillingen.`,
@@ -216,29 +224,31 @@ export const nb = {
     videreHerfra: 'Åpninger videre herfra',
     ingenVidere: 'Ingen navngitte åpninger går videre fra denne stillingen.',
     egenUtgang: 'egen utgangsstilling',
-    manglerData:
-      'Åpningsdataene er ikke bygget ennå. Kjør «npm run data» i prosjektmappen og last siden på nytt.',
+    manglerData: 'Åpningen kunne ikke hentes. Sjekk at du er på nett, og last siden på nytt.',
+    /** Når åpningen i adressen ikke finnes. */
+    ukjentApning: 'Fant ikke denne åpningen. Velg en annen i listen.',
     laster: 'Henter åpningen …',
     kilde: (kilde: string) => `Statistikk fra ${kilde}.`,
     bytt: 'Bytt åpning',
     dinTur: (farge: string) => `${farge} i trekket. Hva spiller du?`,
-    dinTurEtter: (trekk: string, farge: string) => `Etter ${trekk} er ${farge.toLowerCase()} i trekket. Hva spiller du?`,
+    /** Det siste trekket er alltid motstanderens når brukeren er i trekket. */
+    dinTurEtter: (trekk: string) => `Motstanderen spilte ${trekk}. Hva svarer du?`,
     repeterer: 'Repetisjon',
-    oppgave: 'Øver nå',
     motstanderTenker: 'Motstanderen trekker …',
     vurderer: 'Stockfish vurderer trekket …',
-    slutt: 'Slutt på linjen. Herfra er stillingen for sjelden til å si hva motstandere på ditt nivå spiller, og mestere har sjelden vært her.',
+    slutt: 'Linjen slutter her. Stillingen er for sjelden til å si hva motstanderen ville spilt, og mestere har sjelden vært her.',
     sluttDybde: (n: number, krav: number, steg: number) =>
-      `Slutt på linjen for nå. Du øver på de første ${n} trekkene dine her. Når du har klart hver av stillingene dine på linjen ${krav} ganger på rad uten hjelp, går den ${steg} trekk dypere.`,
-    dypere: (n: number) => `Du kan linjen hit, så den går nå videre, til ${n} trekk.`,
+      `Linjen stopper her for nå: du øver på de første ${n} trekkene dine. Klarer du hver stilling på linjen ${krav} ganger på rad uten hjelp, går den ${steg} trekk lenger.`,
+    dypere: (n: number) => `Du kan linjen så langt, så nå går den videre til ${n} trekk.`,
     nyLinje: 'Ny linje',
-    provIgjen: 'Prøv igjen, eller velg et trekk fra listen. Pilene viser gode trekk her.',
-    provAnnet: 'Prøv et annet trekk. Du har svart her før på linjen, så dette forsøket teller ikke.',
+    provIgjen: 'Prøv igjen, eller velg et av de gode trekkene i listen. Pilene viser dem på brettet.',
+    provAnnet: 'Prøv et annet trekk. Du har allerede svart her på denne linjen, så dette forsøket teller ikke.',
     gaTilbake: 'Gå tilbake',
     gaTilbakeHjelp: 'Gå tilbake til forrige gang du var i trekket, og prøv noe annet.',
     provAnnetHer: 'Gå tilbake hit og prøv et annet trekk',
     trekkTilbakeHjelp: 'Trykk på et av trekkene dine for å gå tilbake dit og prøve noe annet.',
-    trekkTilbakeHjelpHover: 'Hold over et trekk for å se stillingen. Trykk på et av trekkene dine for å gå tilbake dit og prøve noe annet.',
+    trekkTilbakeHjelpHover:
+      'Pek på et trekk for å se stillingen. Klikk på et av dine egne trekk for å gå tilbake dit og prøve noe annet.',
     /** Merket ved brukerens trekk i trekklisten: hvordan trekket ble vurdert mot teorien. */
     trekkmerke: {
       teori: 'Teori',
@@ -260,7 +270,7 @@ export const nb = {
       bedre: 'Riktig, men det finnes bedre',
     },
     byttet: (trekk: string) =>
-      `Du går videre med ${trekk}. Stillingen kommer tilbake til repetisjon om litt, så du får øvd på trekket.`,
+      `Du går videre med ${trekk}. Stillingen kommer igjen senere i økten, så du får øvd på trekket.`,
     /** Når et godkjent trekk ikke er den beste teorien. Se `avvik` i logikk.ts. */
     avvik: {
       utenfor: 'Utenfor teorien',
@@ -268,16 +278,16 @@ export const nb = {
       tvilsomt: 'Tvilsomt teoritrekk',
       heller: (trekk: string[]) => `Mestere spiller heller ${eller(trekk)}.`,
       bedreEnn: (trekk: string[]) => `Stockfish mener ${og(trekk)} er klart bedre.`,
-      frivillig: 'Spiller du linjen med vilje, er det helt greit. Vil du heller følge teorien, velg et trekk under.',
-      vant: 'Samme valg som sist, så det er greit om det er linjen din.',
+      frivillig: 'Spiller du linjen med vilje, er det helt greit. Vil du heller følge teorien, kan du velge et trekk under.',
+      vant: 'Samme valg som sist. Det er helt greit hvis dette er linjen din.',
       dittTrekk: 'ditt trekk',
       bedreMerke: 'bedre',
     },
-    velgTeori: 'Hold over et trekk for å se det på brettet, og klikk for å spille det i stedet for ditt. Med tastaturet: Tab til et trekk for å se det, Enter for å spille det.',
+    velgTeori: 'Pek på et trekk for å se det på brettet, og klikk for å spille det i stedet for ditt.',
     velgTeoriBeroring: 'Trykk på et trekk for å se det på brettet, og trykk en gang til for å spille det i stedet for ditt.',
     trykkIgjen: 'Trykk igjen for å spille trekket',
-    medHint: 'Du brukte hint, så stillingen går ett trinn ned i repetisjonen i stedet for opp.',
-    medSvar: 'Du så svaret, så stillingen kommer tilbake om litt, som om du ikke husket den.',
+    medHint: 'Du brukte hint, så stillingen kommer igjen litt oftere i stedet for sjeldnere.',
+    medSvar: 'Du så svaret, så stillingen kommer igjen senere i økten, som om du ikke husket den.',
     nyttValg: (forrige: string, nytt: string) =>
       `Sist spilte du ${forrige} her. Dekning og mestring regnes nå langs ${nytt}, så tallene kan falle til du har vært gjennom linjene etter det.`,
     visHint: 'Vis hint',
@@ -291,31 +301,32 @@ export const nb = {
     skrivTrekkValgHjelp: 'For deg som vil skrive trekkene, for eksempel Sf3, i stedet for å flytte brikkene.',
     skrivTrekkHjelp: 'For eksempel Sf3, Lc4, exd5 eller 0-0. Brikker: K, D, T, L, S. Engelske bokstaver går også.',
     spillTrekket: 'Spill',
-    forstarIkke: (tekst: string) => `Forstår ikke «${tekst}», eller trekket er ikke lovlig her.`,
+    forstarIkke: (tekst: string) => `«${tekst}» er ikke et gyldig trekk her.`,
     linjenFerdig: 'Linjen er ferdig',
-    linjeTall: (riktige: number, medHjelp: number, feil: number) =>
+    /** Svarene på linjen som telte: godkjent uten hjelp, godkjent med hjelp, og feil. */
+    linjeTall: (godkjent: number, medHjelp: number, feil: number) =>
       [
-        riktige === 1 ? '1 riktig' : `${riktige} riktige`,
+        `${godkjent} godkjent`,
         ...(medHjelp ? [`${medHjelp} med hjelp`] : []),
         feil === 1 ? '1 feil' : `${feil} feil`,
       ].join(' · '),
     tilbakeSnart: (nr: number[]) =>
       nr.length === 1
-        ? `Kommer igjen senere i økta: stillingen ved trekk ${nr[0]}.`
-        : `Kommer igjen senere i økta: stillingene ved trekk ${nr.slice(0, -1).join(', ')} og ${nr[nr.length - 1]}.`,
+        ? `Kommer igjen senere i økten: stillingen ved trekk ${nr[0]}.`
+        : `Kommer igjen senere i økten: stillingene ved trekk ${nr.slice(0, -1).join(', ')} og ${nr[nr.length - 1]}.`,
     ingenTelte: 'Ingen nye svar teller på denne linjen.',
     nyLinjeHjelp: 'Trykk Enter for ny linje.',
     riktig: (trekk: string, andel: number) => `${trekk} er teori: det spilles i ${prosent(andel)} av mesterpartiene her.`,
     tvilsomt: (trekk: string, andel: number, tap: number, score: number | null) =>
-      `${trekk} er teori (${prosent(andel)} av mesterpartiene)${score === null ? '' : ` og scorer ${prosent(score)} i praksis`}, men Stockfish mener det taper ${bonder(tap).replace('+', '')} bonde mot det beste trekket.`,
+      `${trekk} er teori (${prosent(andel)} av mesterpartiene)${score === null ? '' : ` og scorer ${prosent(score)} i praksis`}, men Stockfish mener det taper ${bonder(tap)} mot det beste trekket.`,
     utenfor: (trekk: string) => `${trekk} er et godt trekk, men mestere spiller det sjelden her.`,
     utenforUtenTeori: (trekk: string) =>
       `${trekk} er et godt trekk. Mestere har sjelden vært i denne stillingen, så Stockfish avgjør alene.`,
-    feil: (trekk: string) => `${trekk} er verken teori eller godt her. Trekket tas tilbake, og stillingen kommer tilbake til repetisjon.`,
+    feil: (trekk: string) => `${trekk} er verken teori eller et godt trekk her. Trekket tas tilbake.`,
     tabbe: (trekk: string, tap: number) =>
       tap >= 1000
-        ? `Motstanderens ${trekk} var en tabbe: Stockfish mener det tapte partiet.`
-        : `Motstanderens ${trekk} var en tabbe: Stockfish mener det tapte ${bonder(tap).replace('+', '')} bønder mot det beste trekket.`,
+        ? `Motstanderens ${trekk} var en tabbe som ifølge Stockfish taper partiet.`
+        : `Motstanderens ${trekk} var en tabbe som ifølge Stockfish taper ${bonder(tap)}.`,
     finnStraffen: 'Finn trekket som straffer den.',
     straffet: (trekk: string) => `Motstanderens ${trekk} er en vanlig tabbe, og du straffet den!`,
     straffetMerke: 'Tabben straffet',
@@ -328,30 +339,30 @@ export const nb = {
     forklaring: 'Forklaring',
     kildeWikibooks: 'Fra Wikibooks (CC BY-SA)',
     dekning: 'Dekning',
-    dekningHjelp: 'Hvor mye av det motstandere spiller mot trekkene dine du har vært gjennom.',
+    dekningHjelp: 'Hvor mye du har vært gjennom av det motstanderne spiller mot trekkene dine.',
     mestring: 'Mestring',
-    mestringHjelp: 'Hvor mye av det du har vært gjennom som sitter over tid.',
+    mestringHjelp: 'Hvor godt det du har vært gjennom, sitter over tid.',
     rekke: (dager: number) => (dager === 1 ? '1 dag på rad' : `${dager} dager på rad`),
     opplasing: (trinn: number, antall: number) => `Mottrekk: trinn ${trinn + 1} av ${antall}`,
     dybde: (n: number) => (n === Infinity ? 'Dybde: hele linjen' : `Dybde: ${n} trekk`),
     fremdrift: 'Fremdrift i åpningen',
     hvaBetyr: 'Hva betyr tallene?',
     dekningForklart:
-      'Andelen av stillingene motstandere på nivået ditt fører deg inn i, vektet etter hvor ofte de oppstår, som du har svart på. Bare mottrekk som er låst opp, teller. Den regnes fra utgangsstillingen langs trekket du sist fikk godkjent i hver stilling, og bare innenfor dybden. Spiller du et annet trekk enn sist, regnes den langs det nye trekket, så tallet kan falle. Svarene du har gitt før, er ikke borte, og teller igjen når du spiller det gamle trekket.',
+      'Hvor stor del av stillingene motstanderne på ditt nivå fører deg inn i, du har svart på. De vanligste stillingene teller mest. Bare mottrekk som er låst opp, og stillinger innenfor dybden, teller med. Dekningen følger trekket du sist fikk godkjent i hver stilling. Spiller du et annet trekk enn sist, følger den det nye, så tallet kan falle. De gamle svarene er ikke borte, og teller igjen hvis du går tilbake til det gamle trekket.',
     mestringForklart:
-      'Andelen av stillingene du har vært gjennom som sitter over tid, vektet på samme måte. Mestring måler hva du husker fra dag til dag, ikke hvor mye du øver i dag, så en ny stilling kan tidligst sitte dagen etter. Et riktig svar uten hjelp gir første trinn, og stillingen kommer tilbake til repetisjon neste dag. Svarer du riktig uten hjelp da, sitter den. Riktige svar før stillingen har kommet til repetisjon, endrer ikke trinnet, så det hjelper ikke å svare på samme stilling mange ganger samme dag. Et svar med hint går ett trinn ned, og feil eller vist svar begynner på nytt. Siden dybden for alle linjene og nye mottrekk krever 80 % mestring, tar også de minst et par dager.',
+      'Hvor godt stillingene du har vært gjennom, sitter over tid. De vanligste teller mest. Mestring måler hva du husker fra dag til dag, ikke hvor mye du øver i dag, så en ny stilling kan tidligst sitte dagen etter. Et svar uten feil og uten hjelp gir første trinn, og stillingen kommer tilbake neste dag. Klarer du den da også, sitter den. Svarer du på samme stilling flere ganger før den har kommet tilbake, endrer det ikke trinnet. Et svar med hint går ett trinn ned, og feil eller vist svar begynner på nytt. Dybden for alle linjene og nye mottrekk krever 80 % mestring, så de tar også minst et par dager.',
     dybdeForklart: (start: number, steg: number, krav: number) =>
       `Hvor mange av dine egne trekk en linje går fra utgangsstillingen. Den begynner på ${start} og øker med ${steg} for alle linjene når både dekning og mestring er minst 80 %. En linje du kan, går dypere med en gang: når du har klart hver av stillingene dine på den ${krav} ganger på rad uten hjelp, går akkurat den linjen ${steg} trekk til.`,
     opplasingForklart: (grenser: number[]) =>
-      `Hvor sjeldne trekk motstanderen kan spille. På trinn 1 bare trekk som spilles i minst ${prosent(grenser[0])} av partiene på nivået ditt, deretter ned til ${grenser.slice(1).map(prosent).join(', ')}. Det vanligste trekket er alltid med. Vanlige tabber kommer fra første trinn, og oftere enn på nivået, til du kan straffe dem. Neste trinn låses opp når linjene går så dypt dataene rekker, og dekning og mestring er minst 80 %.`,
+      `Hvor sjeldne trekk motstanderen kan spille. På trinn 1 bare trekk som spilles i minst ${prosent(grenser[0])} av partiene på nivået ditt, deretter ned til ${grenser.slice(1).map(prosent).join(', ')}. Det vanligste trekket er alltid med. Vanlige tabber kommer fra første trinn, og oftere enn på nivået ditt, så du lærer å straffe dem. Neste trinn låses opp når linjene går så dypt dataene rekker, og dekning og mestring er minst 80 %.`,
     rekkeForklart: (krav: number) =>
-      `Hvor mange dager på rad du har trent. En dag teller når du har svart på minst ${krav} stillinger. Holder du rekken gående, tjener du opp fridager som dekker en dag du ikke rekker å trene.`,
+      `Hvor mange dager på rad du har trent. En dag teller når du har svart minst ${krav} ganger. Holder du rekken gående, tjener du opp fridager som dekker en dag du ikke rekker å trene.`,
     belonninger: {
       valg: 'Vis belønninger',
       valgHjelp:
-        'Rekke-figur, trofeer, kombo og feiring når du får til noe. Skrur du det av, mister du ingenting: rekken og trofeene telles videre og er der når du skrur på igjen.',
+        'Rekkefigur, trofeer, kombo og feiring når du får til noe. Skrur du dem av, mister du ingenting: rekken og trofeene telles videre og er der når du skrur dem på igjen.',
       lydValg: 'Spill lyder',
-      lydValgHjelp: 'Korte lyder når du svarer, fullfører en linje eller vinner et trofé.',
+      lydValgHjelp: 'Korte lyder når du svarer og fullfører en linje. Med belønninger på, også når du vinner et trofé eller rekken vokser.',
       brikker: {
         bonde: 'Bonde',
         springer: 'Springer',
@@ -360,10 +371,10 @@ export const nb = {
         dronning: 'Dronning',
         konge: 'Konge',
       },
-      figur: (brikke: string, dager: number) => `Rekke-figur: ${brikke.toLowerCase()}, ${dager === 1 ? '1 dag' : `${dager} dager`} på rad`,
+      figur: (brikke: string, dager: number) => `Rekkefigur: ${brikke.toLowerCase()}, ${dager === 1 ? '1 dag' : `${dager} dager`} på rad`,
       ingenRekke: 'Ingen rekke ennå',
-      startRekke: (krav: number) => `Svar på ${krav} stillinger i dag for å starte en rekke.`,
-      idag: (antall: number, krav: number) => `${antall} av ${krav} i dag`,
+      startRekke: (krav: number) => `Svar ${krav} ganger i dag for å starte en rekke.`,
+      idag: (antall: number, krav: number) => `${antall} av ${krav} svar i dag`,
       dagenTeller: 'Dagen teller',
       nesteFigur: (brikke: string, om: number) =>
         `${om === 1 ? '1 dag' : `${om} dager`} til ${brikke.toLowerCase()}`,
@@ -371,23 +382,23 @@ export const nb = {
       fridager: (n: number) => (n === 1 ? '1 fridag spart' : `${n} fridager spart`),
       lengst: (n: number) => `Lengste rekke: ${n === 1 ? '1 dag' : `${n} dager`}`,
       kombo: (n: number) => `Kombo ×${n}`,
-      komboHjelp: 'Godkjente svar på rad uten hint',
+      komboHjelp: 'Svar på rad uten feil og uten hint',
       trofeer: 'Trofeer',
       seTrofeer: (n: number) => (n === 0 ? 'Se trofeene' : n === 1 ? 'Se trofeet ditt' : `Se de ${n} trofeene dine`),
       tilbake: 'Til åpningene',
       nyttTrofe: 'Nytt trofé!',
       nyttFunn: 'Nytt funn!',
       nyttBilde: 'Nytt åpningsbilde!',
-      bildeKrav: (n: number) => `Få ${n} stillinger i åpningen til å sitte`,
+      bildeKrav: (n: number) => `Få ${n} stillinger i denne åpningen til å sitte, med hvit og sort til sammen`,
       hylleBilder: 'Åpningsbilder',
       hylleBilderHjelp: (n: number) =>
-        `Hver av de mest spilte åpningene har sin egen figur. Du vinner den når ${n} stillinger i åpningen sitter, med hvit eller sort. En stilling sitter når du klarer den igjen når den kommer tilbake til repetisjon dagen etter.`,
+        `De mest spilte åpningene har hvert sitt bilde. Du vinner det når ${n} stillinger i åpningen sitter, i hvilken som helst variant og med hvit og sort til sammen. En stilling sitter når du klarer den igjen når den kommer tilbake dagen etter.`,
       funnet: 'Du fant den!',
-      funnKrav: 'Spill deg inn i den og svar riktig',
+      funnKrav: 'Spill deg inn i den uten feil',
       hylleFunn: 'Funn',
       hylleFunnHjelp:
-        'Åpninger og varianter med navn det er verdt å samle på. Du finner dem ved å havne i dem mens du trener, og svare riktig der.',
-      nyFigur: 'Ny rekke-figur!',
+        'Åpninger og varianter med navn som er verdt å samle på. Du finner dem ved å spille deg inn i dem uten feil mens du trener, i hvilken som helst åpning.',
+      nyFigur: 'Ny rekkefigur!',
       rekkenVokser: 'Rekken vokser!',
       videre: 'Videre',
       flere: (n: number) => `+ ${n} til`,
@@ -404,8 +415,8 @@ export const nb = {
       hylleFelles: 'Trofeer',
       hylleApninger: 'Åpningene dine',
       hylleApningerHjelp:
-        'Hver åpning har en stige. Du klatrer ett steg hver gang linjene går dypere eller sjeldnere mottrekk låses opp.',
-      ingenApninger: 'Ingen ennå. Det første steget kommer når dekning og mestring begge er 80 % i en åpning.',
+        'Hver åpning har en stige for hver farge. Du tar et steg hver gang linjene går dypere eller sjeldnere mottrekk låses opp. Det siste steget får du når alt er låst opp og mestret.',
+      ingenApninger: 'Ingen ennå. Det første steget kommer når dekning og mestring begge er minst 80 % i en åpning.',
       telt: (vunnet: number, alle: number) => `${vunnet} av ${alle}`,
       grader: { bronse: 'Bronse', solv: 'Sølv', gull: 'Gull', krone: 'Krone' },
       stige: (grad: string, steg: number) => `${grad} · ${steg === 1 ? '1 steg' : `${steg} steg`}`,
@@ -422,7 +433,7 @@ export const nb = {
         if (id === 'linje:forste') return { navn: 'I gang', krav: 'Fullfør din første linje' };
         if (id === 'linje:feilfri') return { navn: 'Plettfri', krav: 'Fullfør en linje på minst seks trekk uten feil og uten hint' };
         if (slag === 'rekke') return { navn: `${n} dager på rad`, krav: `Hold rekken gående i ${n} dager` };
-        if (slag === 'kombo') return { navn: `Kombo ×${n}`, krav: `${n} godkjente svar på rad uten hint` };
+        if (slag === 'kombo') return { navn: `Kombo ×${n}`, krav: `${n} svar på rad uten feil og uten hint` };
         if (slag === 'straff')
           return n === 1
             ? { navn: 'Straffet!', krav: 'Finn trekket som straffer en tabbe fra motstanderen' }

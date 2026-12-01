@@ -716,6 +716,23 @@ select.sprakvalg {
     padding: 2px;
   }
 
+  /* Fanene toner ut mot den kanten det er mer å rulle til, så man ser at de fortsetter. Uten
+     rulling (alt får plass) er tidslinjen ikke aktiv, og ingenting tones. Den aktive fanen rulles
+     frem av Faner i Ramme.tsx. */
+  @supports (animation-timeline: scroll()) {
+    .topp-nav {
+      mask-image: linear-gradient(
+        to right,
+        transparent,
+        #000 var(--fane-kant-v),
+        #000 calc(100% - var(--fane-kant-h)),
+        transparent
+      );
+      animation: fanekanter linear both;
+      animation-timeline: scroll(self inline);
+    }
+  }
+
   .fane {
     flex: none;
     min-height: 40px;
@@ -758,6 +775,45 @@ select.sprakvalg {
   .flaggvalg {
     flex: none;
     gap: 0;
+  }
+
+  /* Bare flagget for språket man kan bytte til, så fanene får plass. Det står i full farge og med
+     kant som knappene ved siden av, så det er lett å se. */
+  .flaggknapp[aria-pressed='true'] {
+    display: none;
+  }
+
+  .flaggknapp {
+    box-sizing: border-box;
+    border-color: var(--linje);
+    background: var(--flate);
+  }
+
+  .flaggknapp .flagg {
+    opacity: 1;
+    filter: none;
+  }
+}
+
+/* Hvor langt fanene toner ut i venstre og høyre kant (se .topp-nav over). */
+@property --fane-kant-v {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --fane-kant-h {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes fanekanter {
+  from {
+    --fane-kant-h: 28px;
+  }
+  to {
+    --fane-kant-v: 28px;
   }
 }
 

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useRef, useState } from 'react';
+import { lazy, Suspense, useLayoutEffect, useRef, useState } from 'react';
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { SPRAK, type Sprak, settSprak, tekst, useSprak } from '../tekst';
 import { FLAGG } from './Flagg';
@@ -30,16 +30,7 @@ export function Ramme() {
               <Logo />
               <span className="merke-navn">{tekst.navn}</span>
             </Link>
-            <nav aria-label={tekst.hjem.verktoy} className="topp-nav">
-              {verktoy.map((v) => (
-                <NavLink key={v.id} to={`/${v.id}`} className="fane">
-                  {v.navn}
-                </NavLink>
-              ))}
-              <NavLink to="/" end className="fane">
-                {tekst.ramme.alleVerktoy}
-              </NavLink>
-            </nav>
+            <Faner />
             {forside && <Flaggvalg />}
             <Kontoknapp />
             <Temaknapp />
@@ -127,7 +118,7 @@ function Hjem() {
             <li key={p.navn}>
               <span className="merkelapp noytral">{t.kommer}</span>
               <span>
-                <strong>{p.navn}.</strong> {p.beskrivelse} {t.ikkeLaget}
+                <strong>{p.navn}.</strong> {p.beskrivelse}
               </span>
             </li>
           ))}
@@ -177,7 +168,7 @@ function Innstillinger() {
       </Suspense>
       <section className="kort">
         <h2>{t.sikkerhetskopi}</h2>
-        <p>{t.forklaring}</p>
+        <p>{lagring.konto ? t.forklaringKonto : t.forklaring}</p>
         <div className="knapperad">
           <button type="button" className="knapp" onClick={eksporter}>
             {t.eksporter}
@@ -222,7 +213,52 @@ function Innstillinger() {
   );
 }
 
-/** Språkvalget i toppen av forsiden: ett flagg per språk, så den som ikke forstår språket som er valgt, finner frem. */
+/**
+ * Fanene i toppen. På smale skjermer får de ikke alltid plass og ruller sidelengs (index.css), så
+ * den aktive fanen rulles frem hver gang siden, språket eller bredden endres. Ellers kan den ligge
+ * skjult utenfor kanten.
+ */
+function Faner() {
+  const nav = useRef<HTMLElement>(null);
+  const sti = useLocation().pathname;
+  const sprak = useSprak();
+  useLayoutEffect(() => {
+    const rull = () => {
+      const n = nav.current;
+      const aktiv = n?.querySelector<HTMLElement>('.fane.active');
+      if (!n || !aktiv) return;
+      // Ikke scrollIntoView: den kan også rulle selve siden. Litt ekstra, så fokusrammen får plass.
+      const fane = aktiv.getBoundingClientRect();
+      const fra = fane.left - n.getBoundingClientRect().left + n.scrollLeft - 4;
+      const til = fra + fane.width + 8;
+      if (fra < n.scrollLeft) n.scrollLeft = fra;
+      else if (til > n.scrollLeft + n.clientWidth) n.scrollLeft = til - n.clientWidth;
+    };
+    rull();
+    // Bredden på fanene endres når skriftene er lastet.
+    void document.fonts?.ready.then(rull);
+    window.addEventListener('resize', rull);
+    return () => window.removeEventListener('resize', rull);
+  }, [sti, sprak]);
+  return (
+    <nav ref={nav} aria-label={tekst.hjem.verktoy} className="topp-nav">
+      {verktoy.map((v) => (
+        <NavLink key={v.id} to={`/${v.id}`} className="fane">
+          {v.navn}
+        </NavLink>
+      ))}
+      <NavLink to="/" end className="fane">
+        {tekst.ramme.alleVerktoy}
+      </NavLink>
+    </nav>
+  );
+}
+
+/**
+ * Språkvalget i toppen av forsiden: ett flagg per språk, så den som ikke forstår språket som er valgt,
+ * finner frem. På smale skjermer vises bare flagget for språket man kan bytte til (index.css), så
+ * fanene får plass.
+ */
 function Flaggvalg() {
   const valgt = useSprak();
   return (

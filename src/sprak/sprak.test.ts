@@ -40,6 +40,18 @@ describe('språkene', () => {
     expect(en.apningstrener.san('Nf3')).toBe('Nf3');
   });
 
+  it('skriver rokade med null på norsk', () => {
+    expect(nb.apningstrener.san('O-O')).toBe('0-0');
+    expect(nb.apningstrener.san('O-O-O+')).toBe('0-0-0+');
+    expect(en.apningstrener.san('O-O')).toBe('O-O');
+  });
+
+  it('bøyer bonde etter antallet', () => {
+    expect(nb.apningstrener.tvilsomt('Sf3', 0.2, 50, null)).toContain('taper 0,5 bonde');
+    expect(nb.apningstrener.tvilsomt('Sf3', 0.2, 100, null)).toContain('taper 1 bonde');
+    expect(nb.apningstrener.tabbe('Sf3', 250)).toContain('taper 2,5 bønder');
+  });
+
   it('velger språket etter nettleseren', () => {
     expect(nettleserSprak(['nb-NO', 'en'])).toBe('nb');
     expect(nettleserSprak(['nn'])).toBe('nb');

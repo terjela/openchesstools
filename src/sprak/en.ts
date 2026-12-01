@@ -11,7 +11,11 @@ const opplisting = (ord: string) => (liste: string[]) =>
       : `${liste.slice(0, -1).join(', ')}, ${ord} ${liste[liste.length - 1]}`;
 const og = opplisting('and');
 const eller = opplisting('or');
-const bonder = (cp: number) => (cp / 100).toLocaleString('en', { maximumFractionDigits: 1, signDisplay: 'always' });
+/** Et tap i centibønder som tekst, med én desimal: «0.5 pawns», «1 pawn», «2.5 pawns». */
+const bonder = (cp: number) => {
+  const antall = Math.round(Math.abs(cp) / 10) / 10;
+  return `${antall.toLocaleString('en')} ${antall === 1 ? 'pawn' : 'pawns'}`;
+};
 const flertall = (n: number, en: string, flere = `${en}s`) => `${n.toLocaleString('en')} ${n === 1 ? en : flere}`;
 
 export const en: Tekst = {
@@ -32,14 +36,13 @@ export const en: Tekst = {
     stikktittel: 'Open toolbox',
     tittel: 'Tools for getting better at chess.',
     ingress:
-      'For now there is one tool here: an opening trainer where you practise openings the way they are actually played. More tools are planned. You need no account: without signing in, your data stays in your browser.',
+      'For now there is one tool here: an opening trainer where you practise openings the way people actually play them. More are on the way. You do not need an account. Without signing in, your progress is stored in your browser.',
     start: 'Start the opening trainer',
     verktoy: 'Tools',
     tilgjengelig: 'Available now',
     apne: 'Open the tool',
     planlagt: 'Planned',
     kommer: 'Coming',
-    ikkeLaget: 'Not built yet.',
     planlagte: [{ navn: 'Tactics puzzles', beskrivelse: 'Find the best move in positions with a tactical solution.' }],
   },
   konto: {
@@ -48,12 +51,13 @@ export const en: Tekst = {
     knapp: (hvem?: string) => (hvem ? `Account: signed in as ${hvem}` : 'Account: signed in'),
     knappUtlogget: 'Account: not signed in',
     loggInn: 'Sign in',
-    ikkeKlar: 'Sign-in is not ready yet. Offline, you can keep training, and your progress is stored in the browser.',
+    ikkeKlar:
+      'Signing in is not available right now, perhaps because you are offline. You can keep training as usual, and your progress is stored in the browser.',
     loggInnIgjen: 'Sign in again',
     loggUt: 'Sign out',
     innlogget: (hvem: string) => `Signed in as ${hvem}.`,
     innloggetUtenNavn: 'You are signed in.',
-    utlopt: 'Your sign-in has expired. Sign in again to sync. You can keep training meanwhile.',
+    utlopt: 'Your sign-in has expired. Sign in again, and your progress will be moved over to your account. You can keep training meanwhile.',
     utloggingForklaring:
       'When you sign out, your progress is removed from this browser. It stays in your account and comes back when you sign in again.',
     usendt: 'Some of your progress has not reached your account yet, perhaps because you are offline. If you sign out now, it will be lost.',
@@ -61,7 +65,7 @@ export const en: Tekst = {
     avbryt: 'Cancel',
     slettKonto: 'Delete account',
     slettKontoSporsmal:
-      'Delete your account and everything it has stored? Your progress stays in this browser, but disappears from your other devices. This cannot be undone.',
+      'Delete your account and everything it has stored? Your progress stays in this browser, without an account. This cannot be undone.',
     slettKontoFeil: 'The account was not deleted. Try again when you are online.',
     kontoSlettet: 'Your account is deleted. Your progress is now only in this browser.',
   },
@@ -76,7 +80,7 @@ export const en: Tekst = {
       {
         tittel: 'Without signing in',
         avsnitt: [
-          'Your progress and settings are stored only in your browser and are never sent to us. You delete them under Settings, or by clearing your browser data.',
+          'Your progress and settings are stored only in your browser and are never sent to us. You can delete your progress under Settings, or everything by clearing your browser data.',
           'We use no analytics and no cookies for tracking.',
         ],
       },
@@ -84,14 +88,14 @@ export const en: Tekst = {
         tittel: 'When you sign in',
         avsnitt: [
           'Signing in is handled by Clerk (Clerk, Inc. in the USA). Clerk stores your email address, and if you sign in with Google, also the name and profile picture Google provides. Clerk uses cookies to keep you signed in. The data is transferred to the USA under the EU–US Data Privacy Framework.',
-          'Our own server stores only the Clerk id of your account and your training data: your answers, trophies and your settings for level and rewards. We do not store your email address or name.',
+          'Our own server stores only the Clerk id of your account and your progress: your answers, trophies and your settings for level and rewards. We do not store your email address or name.',
           'The purpose is to give you the same progress on several devices, and to make sure it is not lost. The basis is that you asked for this yourself by creating an account.',
         ],
       },
       {
         tittel: 'Who processes the data',
         avsnitt: [
-          'The website and server are run on Cloudflare, which also stores the training data. Cloudflare processes technical data, such as your IP address, to deliver the pages.',
+          'The website and server are run on Cloudflare, which also stores the progress of the accounts. Cloudflare processes technical data, such as your IP address, to deliver the pages.',
           'The fonts on the website are loaded from Google Fonts, so your browser contacts Google when a page loads.',
           'No other users can see what your account has stored.',
         ],
@@ -99,7 +103,7 @@ export const en: Tekst = {
       {
         tittel: 'How long',
         avsnitt: [
-          'The data is kept for as long as you have the account. You can delete the account yourself under Settings. The training data on the server and the account at Clerk are then deleted, and your progress stays in your browser, without an account.',
+          'The data is kept for as long as you have the account. You can delete the account yourself under Settings. The account at Clerk and everything it has stored on the server are then deleted, and your progress stays in your browser, without an account.',
           'When you sign out, your progress is removed from the browser. It remains in your account.',
         ],
       },
@@ -129,8 +133,11 @@ export const en: Tekst = {
     sikkerhetskopi: 'Progress in this browser',
     forklaring:
       'Without signing in, your progress is stored only in this browser. Save a copy to a file before you switch computers or clear your browser data. A copy you load is added to the progress here.',
+    forklaringKonto:
+      'Your progress is stored in your account, and this browser has a copy. A copy you load from a file is added to your progress and sent to your account. To delete your progress, first delete your account under Account, then the copy here.',
     slettHer: 'Delete progress',
-    slettHerSporsmal: 'Delete all progress and settings in this browser? This cannot be undone, so save a copy first if you want to keep it.',
+    slettHerSporsmal:
+      'Delete your answers, trophies and settings in this browser? Language and theme stay as they are. This cannot be undone, so save a copy first if you want to keep them.',
     slettetHer: 'Your progress has been deleted.',
     avbryt: 'Cancel',
     eksporter: 'Save copy to file',
@@ -159,12 +166,12 @@ export const en: Tekst = {
     ingenTreff: 'No openings match the search.',
     viserForste: (n: number) => `Showing the ${n} most common. Search to find more.`,
     slikTrenerDu:
-      'You play your own moves, and the opponent answers with moves people at your level actually play. Your moves are compared with master games and Stockfish, and positions come back for review: mistakes later in the same session, the rest after a day and then less and less often.',
+      'You play your own moves, and the opponent answers with what people at your level actually play. Your moves are compared with master games and Stockfish. What you do not know yet comes back later in the same session. What you know comes back the next day, and then less and less often.',
     begynnHer: 'A good place to start',
-    begynnHerHjelp: 'The most played openings on Lichess, with the colour that chooses them.',
+    begynnHerHjelp: 'The most played openings on Lichess, seen from the side that chooses them.',
     trenSomFarge: (farge: string) => `Train as ${farge.toLowerCase()}`,
     nivaHjelp:
-      'The opponent answers the way Lichess players with this rating do (the average of the two in the game). Your own moves are judged against master games whatever the level.',
+      'The opponent plays like Lichess players with this rating (the average of the two in the game). Your own moves are always judged against master games, whatever the level.',
     settOppKort: 'Have a particular position in mind? Play the moves on a board and train from there.',
     fortsett: 'Continue',
     fortsettHjelp: (variant: string, farge: string) => `Continue ${variant} as ${farge.toLowerCase()}`,
@@ -201,7 +208,7 @@ export const en: Tekst = {
     etterApningen: (n: number) => `${flertall(n, 'move')} after the opening’s starting position`,
     trenesSom: (navn: string, n: number) =>
       n === 0 ? `Trained as ${navn}.` : `Trained as ${navn}, ${flertall(n, 'move')} after the starting position.`,
-    ingenTreningsapning: 'No opening with enough games to train in starts on the way here.',
+    ingenTreningsapning: 'None of the openings you can train in has its starting position on the way here.',
     gaTilTrekk: 'Go back here',
     henterStillinger: 'Loading positions …',
     partierHer: (n: number) => `${flertall(n, 'game')} at your level in this position.`,
@@ -212,28 +219,28 @@ export const en: Tekst = {
     videreHerfra: 'Openings that continue from here',
     ingenVidere: 'No named openings continue from this position.',
     egenUtgang: 'own starting position',
-    manglerData: 'The opening data has not been built yet. Run “npm run data” in the project folder and reload the page.',
+    manglerData: 'The opening could not be loaded. Check that you are online, and reload the page.',
+    ukjentApning: 'Could not find this opening. Choose another one from the list.',
     laster: 'Loading the opening …',
     kilde: (kilde: string) => `Statistics from ${kilde}.`,
     bytt: 'Change opening',
     dinTur: (farge: string) => `${farge} to move. What do you play?`,
-    dinTurEtter: (trekk: string, farge: string) => `After ${trekk}, ${farge.toLowerCase()} to move. What do you play?`,
+    dinTurEtter: (trekk: string) => `Your opponent played ${trekk}. What is your answer?`,
     repeterer: 'Review',
-    oppgave: 'Practising',
     motstanderTenker: 'The opponent is moving …',
     vurderer: 'Stockfish is checking the move …',
-    slutt: 'End of the line. From here the position is too rare to say what opponents at your level play, and masters have rarely been here.',
+    slutt: 'The line ends here. The position is too rare to say what your opponent would play, and masters have rarely been here.',
     sluttDybde: (n: number, krav: number, steg: number) =>
-      `End of the line for now. You are practising your first ${n} moves here. Once you have solved each of your positions on the line ${krav} times in a row without help, it goes ${steg} moves deeper.`,
-    dypere: (n: number) => `You know the line this far, so it now continues, to ${n} moves.`,
+      `The line stops here for now: you are practising your first ${n} moves. Get each position on the line right ${krav} times in a row without help, and it goes ${steg} moves further.`,
+    dypere: (n: number) => `You know the line this far, so now it continues to ${n} moves.`,
     nyLinje: 'New line',
-    provIgjen: 'Try again, or pick a move from the list. The arrows show good moves here.',
+    provIgjen: 'Try again, or pick one of the good moves in the list. The arrows show them on the board.',
     provAnnet: 'Try a different move. You have already answered here on this line, so this attempt does not count.',
     gaTilbake: 'Go back',
     gaTilbakeHjelp: 'Go back to the last time it was your move, and try something else.',
     provAnnetHer: 'Go back here and try a different move',
     trekkTilbakeHjelp: 'Tap one of your moves to go back there and try something else.',
-    trekkTilbakeHjelpHover: 'Hover over a move to see the position. Click one of your moves to go back there and try something else.',
+    trekkTilbakeHjelpHover: 'Point at a move to see the position. Click one of your own moves to go back there and try something else.',
     trekkmerke: {
       teori: 'Theory',
       ingen: 'No theory here, good according to Stockfish',
@@ -254,24 +261,23 @@ export const en: Tekst = {
       bedre: 'Correct, but there is better',
     },
     byttet: (trekk: string) =>
-      `You continue with ${trekk}. The position will come back for review shortly, so you get to practise the move.`,
+      `You continue with ${trekk}. The position comes back later in this session, so you get to practise the move.`,
     avvik: {
       utenfor: 'Out of theory',
       bedre: 'There is better theory',
       tvilsomt: 'Dubious theory move',
       heller: (trekk: string[]) => `Masters prefer ${eller(trekk)}.`,
       bedreEnn: (trekk: string[]) => `Stockfish thinks ${og(trekk)} ${trekk.length === 1 ? 'is' : 'are'} clearly better.`,
-      frivillig: 'If you play this line on purpose, that is perfectly fine. If you would rather follow theory, pick a move below.',
-      vant: 'Same choice as last time, so that is fine if it is your line.',
+      frivillig: 'If you play this line on purpose, that is perfectly fine. If you would rather follow theory, you can pick a move below.',
+      vant: 'Same choice as last time. That is perfectly fine if this is your line.',
       dittTrekk: 'your move',
       bedreMerke: 'better',
     },
-    velgTeori:
-      'Hover over a move to see it on the board, and click to play it instead of yours. With the keyboard: Tab to a move to see it, Enter to play it.',
+    velgTeori: 'Point at a move to see it on the board, and click to play it instead of yours.',
     velgTeoriBeroring: 'Tap a move to see it on the board, and tap again to play it instead of yours.',
     trykkIgjen: 'Tap again to play the move',
-    medHint: 'You used a hint, so the position goes one step down in review instead of up.',
-    medSvar: 'You saw the answer, so the position comes back shortly, as if you had not remembered it.',
+    medHint: 'You used a hint, so the position comes back a little more often instead of less often.',
+    medSvar: 'You saw the answer, so the position comes back later in this session, as if you had not remembered it.',
     nyttValg: (forrige: string, nytt: string) =>
       `Last time you played ${forrige} here. Coverage and mastery are now counted along ${nytt}, so the numbers may drop until you have been through the lines after it.`,
     visHint: 'Show hint',
@@ -285,11 +291,11 @@ export const en: Tekst = {
     skrivTrekkValgHjelp: 'For those who would rather type moves, such as Nf3, than move the pieces.',
     skrivTrekkHjelp: 'For example Nf3, Bc4, exd5 or O-O. Pieces: K, Q, R, B, N.',
     spillTrekket: 'Play',
-    forstarIkke: (tekst: string) => `Cannot understand “${tekst}”, or the move is not legal here.`,
+    forstarIkke: (tekst: string) => `“${tekst}” is not a valid move here.`,
     linjenFerdig: 'Line complete',
-    linjeTall: (riktige: number, medHjelp: number, feil: number) =>
+    linjeTall: (godkjent: number, medHjelp: number, feil: number) =>
       [
-        `${riktige} correct`,
+        `${godkjent} accepted`,
         ...(medHjelp ? [`${medHjelp} with help`] : []),
         flertall(feil, 'mistake'),
       ].join(' · '),
@@ -301,16 +307,15 @@ export const en: Tekst = {
     nyLinjeHjelp: 'Press Enter for a new line.',
     riktig: (trekk: string, andel: number) => `${trekk} is theory: it is played in ${prosent(andel)} of master games here.`,
     tvilsomt: (trekk: string, andel: number, tap: number, score: number | null) =>
-      `${trekk} is theory (${prosent(andel)} of master games)${score === null ? '' : ` and scores ${prosent(score)} in practice`}, but Stockfish thinks it loses ${bonder(tap).replace('+', '')} of a pawn compared to the best move.`,
+      `${trekk} is theory (${prosent(andel)} of master games)${score === null ? '' : ` and scores ${prosent(score)} in practice`}, but Stockfish thinks it loses ${bonder(tap)} compared to the best move.`,
     utenfor: (trekk: string) => `${trekk} is a good move, but masters rarely play it here.`,
     utenforUtenTeori: (trekk: string) =>
       `${trekk} is a good move. Masters have rarely been in this position, so Stockfish decides alone.`,
-    feil: (trekk: string) =>
-      `${trekk} is neither theory nor good here. The move is taken back, and the position comes back for review.`,
+    feil: (trekk: string) => `${trekk} is neither theory nor a good move here. The move is taken back.`,
     tabbe: (trekk: string, tap: number) =>
       tap >= 1000
-        ? `Your opponent’s ${trekk} was a blunder: Stockfish thinks it lost the game.`
-        : `Your opponent’s ${trekk} was a blunder: Stockfish thinks it lost ${bonder(tap).replace('+', '')} pawns compared to the best move.`,
+        ? `Your opponent’s ${trekk} was a blunder that, according to Stockfish, loses the game.`
+        : `Your opponent’s ${trekk} was a blunder that, according to Stockfish, loses ${bonder(tap)}.`,
     finnStraffen: 'Find the move that punishes it.',
     straffet: (trekk: string) => `Your opponent’s ${trekk} is a common blunder, and you punished it!`,
     straffetMerke: 'Blunder punished',
@@ -323,30 +328,30 @@ export const en: Tekst = {
     forklaring: 'Explanation',
     kildeWikibooks: 'From Wikibooks (CC BY-SA)',
     dekning: 'Coverage',
-    dekningHjelp: 'How much of what opponents play against your moves you have been through.',
+    dekningHjelp: 'How much you have been through of what your opponents play against your moves.',
     mestring: 'Mastery',
-    mestringHjelp: 'How much of what you have been through has stuck over time.',
+    mestringHjelp: 'How well what you have been through sticks over time.',
     rekke: (dager: number) => `${flertall(dager, 'day')} in a row`,
     opplasing: (trinn: number, antall: number) => `Replies: stage ${trinn + 1} of ${antall}`,
     dybde: (n: number) => (n === Infinity ? 'Depth: the whole line' : `Depth: ${flertall(n, 'move')}`),
     fremdrift: 'Progress in the opening',
     hvaBetyr: 'What do the numbers mean?',
     dekningForklart:
-      'The share of the positions opponents at your level lead you into, weighted by how often they occur, that you have answered. Only unlocked replies count. It is counted from the starting position along the move you last had accepted in each position, and only within the depth. If you play a different move than last time, it is counted along the new move, so the number can drop. The answers you gave before are not gone, and count again when you play the old move.',
+      'How large a share you have answered of the positions opponents at your level lead you into. The most common positions count the most. Only unlocked replies, and positions within the depth, are included. Coverage follows the move you last had accepted in each position. If you play a different move than last time, it follows the new one, so the number can drop. The old answers are not gone, and count again if you go back to the old move.',
     mestringForklart:
-      'The share of the positions you have been through that have stuck over time, weighted the same way. Mastery measures what you remember from one day to the next, not how much you practise today, so a new position can stick the next day at the earliest. A correct answer without help gives the first step, and the position comes back for review the next day. Answer correctly without help then, and it has stuck. Correct answers before the position is due for review leave the step as it is, so answering the same position many times in one day does not help. An answer with a hint moves one step down, and a mistake or a shown answer starts over. Since deeper lines and new replies need 80% mastery, they also take at least a couple of days.',
+      'How well the positions you have been through stick over time. The most common ones count the most. Mastery measures what you remember from one day to the next, not how much you practise today, so a new position can stick the next day at the earliest. An answer without mistakes and without help gives the first step, and the position comes back the next day. Get it right then too, and it has stuck. Answering the same position several times before it has come back does not change the step. An answer with a hint moves one step down, and a mistake or a shown answer starts over. Deeper lines across the board and new replies need 80% mastery, so they also take at least a couple of days.',
     dybdeForklart: (start: number, steg: number, krav: number) =>
       `How many of your own moves a line goes from the starting position. It starts at ${start} and grows by ${steg} for all lines once both coverage and mastery are at least 80%. A line you know goes deeper straight away: once you have solved each of your positions on it ${krav} times in a row without help, just that line goes ${steg} moves further.`,
     opplasingForklart: (grenser: number[]) =>
-      `How rare the opponent’s moves can be. At stage 1 only moves played in at least ${prosent(grenser[0])} of games at your level, then down to ${grenser.slice(1).map(prosent).join(', ')}. The most common move is always included. Common blunders appear from stage 1, and more often than at your level, until you can punish them. The next stage unlocks when the lines go as deep as the data allows, and coverage and mastery are at least 80%.`,
+      `How rare the opponent’s moves can be. At stage 1 only moves played in at least ${prosent(grenser[0])} of games at your level, then down to ${grenser.slice(1).map(prosent).join(', ')}. The most common move is always included. Common blunders appear from stage 1, and more often than at your level, so you learn to punish them. The next stage unlocks when the lines go as deep as the data allows, and coverage and mastery are at least 80%.`,
     rekkeForklart: (krav: number) =>
-      `How many days in a row you have trained. A day counts once you have answered at least ${krav} positions. Keep your streak going and you earn rest days that cover a day you do not get to train.`,
+      `How many days in a row you have trained. A day counts once you have answered at least ${krav} times. Keep your streak going and you earn rest days that cover a day you do not get to train.`,
     belonninger: {
       valg: 'Show rewards',
       valgHjelp:
-        'Streak figure, trophies, combo and a celebration when you achieve something. Turn it off and you lose nothing: your streak and trophies keep counting and are there when you turn it back on.',
+        'Streak figure, trophies, combo and a celebration when you achieve something. Turn them off and you lose nothing: your streak and trophies keep counting and are there when you turn them back on.',
       lydValg: 'Play sounds',
-      lydValgHjelp: 'Short sounds when you answer, finish a line or win a trophy.',
+      lydValgHjelp: 'Short sounds when you answer and finish a line. With rewards on, also when you win a trophy or your streak grows.',
       brikker: {
         bonde: 'Pawn',
         springer: 'Knight',
@@ -357,30 +362,30 @@ export const en: Tekst = {
       },
       figur: (brikke: string, dager: number) => `Streak figure: ${brikke.toLowerCase()}, ${flertall(dager, 'day')} in a row`,
       ingenRekke: 'No streak yet',
-      startRekke: (krav: number) => `Answer ${krav} positions today to start a streak.`,
-      idag: (antall: number, krav: number) => `${antall} of ${krav} today`,
+      startRekke: (krav: number) => `Answer ${krav} times today to start a streak.`,
+      idag: (antall: number, krav: number) => `${antall} of ${krav} answers today`,
       dagenTeller: 'Today counts',
       nesteFigur: (brikke: string, om: number) => `${flertall(om, 'day')} to the ${brikke.toLowerCase()}`,
       sisteFigur: 'You have reached the last figure.',
       fridager: (n: number) => `${flertall(n, 'rest day')} saved`,
       lengst: (n: number) => `Longest streak: ${flertall(n, 'day')}`,
       kombo: (n: number) => `Combo ×${n}`,
-      komboHjelp: 'Accepted answers in a row without a hint',
+      komboHjelp: 'Answers in a row without mistakes and without hints',
       trofeer: 'Trophies',
       seTrofeer: (n: number) => (n === 0 ? 'See the trophies' : n === 1 ? 'See your trophy' : `See your ${n} trophies`),
       tilbake: 'Back to the openings',
       nyttTrofe: 'New trophy!',
       nyttFunn: 'New find!',
       nyttBilde: 'New opening picture!',
-      bildeKrav: (n: number) => `Get ${n} positions in the opening to stick`,
+      bildeKrav: (n: number) => `Get ${n} positions in this opening to stick, with white and black together`,
       hylleBilder: 'Opening pictures',
       hylleBilderHjelp: (n: number) =>
-        `Each of the most played openings has its own figure. You win it once ${n} positions in the opening stick, with white or black. A position sticks when you get it right again when it comes back for review the next day.`,
+        `The most played openings each have their own picture. You win it once ${n} positions in the opening stick, in any variation and with white and black together. A position sticks when you get it right again when it comes back the next day.`,
       funnet: 'You found it!',
-      funnKrav: 'Play your way into it and answer correctly',
+      funnKrav: 'Play your way into it without a mistake',
       hylleFunn: 'Finds',
       hylleFunnHjelp:
-        'Openings and variations with names worth collecting. You find them by ending up in them while you train, and answering correctly there.',
+        'Openings and variations with names worth collecting. You find them by playing your way into them without a mistake while you train, in any opening.',
       nyFigur: 'New streak figure!',
       rekkenVokser: 'Your streak is growing!',
       videre: 'Continue',
@@ -398,8 +403,8 @@ export const en: Tekst = {
       hylleFelles: 'Trophies',
       hylleApninger: 'Your openings',
       hylleApningerHjelp:
-        'Each opening has a ladder. You climb a step every time the lines go deeper or rarer replies are unlocked.',
-      ingenApninger: 'None yet. The first step comes when coverage and mastery are both 80% in an opening.',
+        'Each opening has a ladder for each colour. You climb a step every time the lines go deeper or rarer replies are unlocked. You get the last step when everything is unlocked and mastered.',
+      ingenApninger: 'None yet. The first step comes when coverage and mastery are both at least 80% in an opening.',
       telt: (vunnet: number, alle: number) => `${vunnet} of ${alle}`,
       grader: { bronse: 'Bronze', solv: 'Silver', gull: 'Gold', krone: 'Crown' },
       stige: (grad: string, steg: number) => `${grad} · ${flertall(steg, 'step')}`,
@@ -416,7 +421,7 @@ export const en: Tekst = {
         if (id === 'linje:feilfri')
           return { navn: 'Spotless', krav: 'Finish a line of at least six moves without mistakes and without hints' };
         if (slag === 'rekke') return { navn: `${n} days in a row`, krav: `Keep your streak going for ${n} days` };
-        if (slag === 'kombo') return { navn: `Combo ×${n}`, krav: `${n} accepted answers in a row without a hint` };
+        if (slag === 'kombo') return { navn: `Combo ×${n}`, krav: `${n} answers in a row without mistakes and without hints` };
         if (slag === 'straff')
           return n === 1
             ? { navn: 'Punished!', krav: "Find the move that punishes your opponent's blunder" }
