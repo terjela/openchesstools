@@ -325,7 +325,7 @@ export const en: Tekst = {
     dekning: 'Coverage',
     dekningHjelp: 'How much of what opponents play against your moves you have been through.',
     mestring: 'Mastery',
-    mestringHjelp: 'How much of what you have been through has stuck.',
+    mestringHjelp: 'How much of what you have been through has stuck over time.',
     rekke: (dager: number) => `${flertall(dager, 'day')} in a row`,
     opplasing: (trinn: number, antall: number) => `Replies: stage ${trinn + 1} of ${antall}`,
     dybde: (n: number) => (n === Infinity ? 'Depth: the whole line' : `Depth: ${flertall(n, 'move')}`),
@@ -334,7 +334,7 @@ export const en: Tekst = {
     dekningForklart:
       'The share of the positions opponents at your level lead you into, weighted by how often they occur, that you have answered. Only unlocked replies count. It is counted from the starting position along the move you last had accepted in each position, and only within the depth. If you play a different move than last time, it is counted along the new move, so the number can drop. The answers you gave before are not gone, and count again when you play the old move.',
     mestringForklart:
-      'The share of the positions you have been through that have stuck, weighted the same way. A position has stuck when it has moved at least two steps up in review: an accepted answer without help moves one step up once the position is due for review, an answer with a hint moves one step down, and a mistake or a shown answer starts over. Answering correctly again before the position is due leaves the step as it is, so a new position can stick the next day at the earliest.',
+      'The share of the positions you have been through that have stuck over time, weighted the same way. Mastery measures what you remember from one day to the next, not how much you practise today, so a new position can stick the next day at the earliest. A correct answer without help gives the first step, and the position comes back for review the next day. Answer correctly without help then, and it has stuck. Correct answers before the position is due for review leave the step as it is, so answering the same position many times in one day does not help. An answer with a hint moves one step down, and a mistake or a shown answer starts over. Since deeper lines and new replies need 80% mastery, they also take at least a couple of days.',
     dybdeForklart: (start: number, steg: number, krav: number) =>
       `How many of your own moves a line goes from the starting position. It starts at ${start} and grows by ${steg} for all lines once both coverage and mastery are at least 80%. A line you know goes deeper straight away: once you have solved each of your positions on it ${krav} times in a row without help, just that line goes ${steg} moves further.`,
     opplasingForklart: (grenser: number[]) =>

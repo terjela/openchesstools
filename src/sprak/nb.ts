@@ -330,7 +330,7 @@ export const nb = {
     dekning: 'Dekning',
     dekningHjelp: 'Hvor mye av det motstandere spiller mot trekkene dine du har vært gjennom.',
     mestring: 'Mestring',
-    mestringHjelp: 'Hvor mye av det du har vært gjennom som sitter.',
+    mestringHjelp: 'Hvor mye av det du har vært gjennom som sitter over tid.',
     rekke: (dager: number) => (dager === 1 ? '1 dag på rad' : `${dager} dager på rad`),
     opplasing: (trinn: number, antall: number) => `Mottrekk: trinn ${trinn + 1} av ${antall}`,
     dybde: (n: number) => (n === Infinity ? 'Dybde: hele linjen' : `Dybde: ${n} trekk`),
@@ -339,7 +339,7 @@ export const nb = {
     dekningForklart:
       'Andelen av stillingene motstandere på nivået ditt fører deg inn i, vektet etter hvor ofte de oppstår, som du har svart på. Bare mottrekk som er låst opp, teller. Den regnes fra utgangsstillingen langs trekket du sist fikk godkjent i hver stilling, og bare innenfor dybden. Spiller du et annet trekk enn sist, regnes den langs det nye trekket, så tallet kan falle. Svarene du har gitt før, er ikke borte, og teller igjen når du spiller det gamle trekket.',
     mestringForklart:
-      'Andelen av stillingene du har vært gjennom som sitter, vektet på samme måte. En stilling sitter når den har gått minst to trinn opp i repetisjonen: et godkjent svar uten hjelp går ett trinn opp når stillingen har kommet til repetisjon, et svar med hint går ett trinn ned, og feil eller vist svar begynner på nytt. Svarer du riktig på nytt før stillingen har kommet til repetisjon, står trinnet, så en ny stilling kan tidligst sitte dagen etter.',
+      'Andelen av stillingene du har vært gjennom som sitter over tid, vektet på samme måte. Mestring måler hva du husker fra dag til dag, ikke hvor mye du øver i dag, så en ny stilling kan tidligst sitte dagen etter. Et riktig svar uten hjelp gir første trinn, og stillingen kommer tilbake til repetisjon neste dag. Svarer du riktig uten hjelp da, sitter den. Riktige svar før stillingen har kommet til repetisjon, endrer ikke trinnet, så det hjelper ikke å svare på samme stilling mange ganger samme dag. Et svar med hint går ett trinn ned, og feil eller vist svar begynner på nytt. Siden dybden for alle linjene og nye mottrekk krever 80 % mestring, tar også de minst et par dager.',
     dybdeForklart: (start: number, steg: number, krav: number) =>
       `Hvor mange av dine egne trekk en linje går fra utgangsstillingen. Den begynner på ${start} og øker med ${steg} for alle linjene når både dekning og mestring er minst 80 %. En linje du kan, går dypere med en gang: når du har klart hver av stillingene dine på den ${krav} ganger på rad uten hjelp, går akkurat den linjen ${steg} trekk til.`,
     opplasingForklart: (grenser: number[]) =>
