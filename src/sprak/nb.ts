@@ -386,6 +386,9 @@ export const nb = {
     kartStart: 'Utgangsstillingen',
     kartHer: 'du er her',
     kartVelg: 'Pek eller trykk på et stykke for å se linjen dit.',
+    kartOv: 'Øv herfra',
+    kartOvHjelp: 'Linjene begynner i denne stillingen. Svarene teller i hele åpningen også.',
+    kartHele: 'Tilbake til hele åpningen',
     kartTelt: (sitter: number, sett: number, alle: number) =>
       `Av ${alle === 1 ? '1 stilling' : `${alle} stillinger`} innenfor dybden sitter ${sitter}, og ${sett} til er sett.`,
     tilNesteSteg: (pst: string) => `${pst} til neste steg`,

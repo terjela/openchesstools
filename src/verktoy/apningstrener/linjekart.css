@@ -92,6 +92,20 @@
   font-size: 14px;
 }
 
+.kart-ov {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+  font-size: 13px;
+}
+
+.kart-ov .knapp {
+  text-decoration: none;
+}
+
 .kart-forklaring {
   margin: 0;
   padding: 0;
@@ -132,4 +146,9 @@
     animation: none;
     transition: none;
   }
+}
+
+.kart-hele {
+  align-self: center;
+  text-decoration: none;
 }

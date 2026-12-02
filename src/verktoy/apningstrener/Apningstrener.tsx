@@ -146,9 +146,15 @@ export default function Apningstrener() {
           </Suspense>
         }
       />
-      <Route path=":id/:farge" element={<Okt />} />
+      <Route path=":id/:farge" element={<OktHerfra />} />
     </Routes>
   );
+}
+
+/** Økta bygges på nytt når utgangsstillingen i adressen endres, for eksempel fra linjekartet. */
+function OktHerfra() {
+  const [params] = useSearchParams();
+  return <Okt key={params.get('fra') ?? ''} />;
 }
 
 // ------------------------------------------------------------------ velg åpning
@@ -1246,7 +1252,8 @@ function Okt() {
     () => (fraUtgang ? linjekart(fraUtgang, farge, niva, trinn, rep, dybde) : []),
     [fraUtgang, farge, niva, trinn, rep, dybde],
   );
-  // Neste steg på stigen. Fra en egen utgangsstilling gir stegene ikke trofeer, så da står ingen grad.
+  // Neste steg på stigen. Fra en egen utgangsstilling gir stegene ikke trofeer, så da står ingen grad,
+  // og måleren sier bare «neste steg».
   const neste = useMemo(() => (paeler ? nesteSteg(paeler) : null), [paeler]);
   /** Hvorfor linjen sluttet: dataene tok slutt, eller brukeren har nådd dybden. */
   const [sluttGrunn, setSluttGrunn] = useState<'data' | 'dybde'>('data');
@@ -1996,7 +2003,7 @@ function Okt() {
                 {snart.length > 0 && <p>{t.tilbakeSnart(snart)}</p>}
                 {neste && (
                   <div className="neste-steg">
-                    <Stegmaler neste={neste} grad={grad} belonninger={belonninger} />
+                    <Stegmaler neste={neste} grad={grad} belonninger={belonninger && !utgang.length} />
                     <p className="dempet">{t.hvaMangler[neste.mangler]}</p>
                   </div>
                 )}
@@ -2260,7 +2267,7 @@ function Okt() {
               {!belonninger && ` · ${t.rekke(dager)}`}
             </p>
             <div className="neste-steg">
-              <Stegmaler neste={neste} grad={grad} belonninger={belonninger} />
+              <Stegmaler neste={neste} grad={grad} belonninger={belonninger && !utgang.length} />
               {neste && <p className="dempet">{t.nesteSteg(neste.steg, neste.dybde)}</p>}
             </div>
             {/* Forklaringene står i en utvidbar del, så de kan leses med berøring og tastatur, ikke bare som verktøytips. */}
@@ -2290,7 +2297,13 @@ function Okt() {
                 start={fraUtgang.start.length}
                 farge={farge}
                 her={pos && pos.turn === bruker ? epd(pos) : undefined}
+                ovHerfra={(b) => `?${new URLSearchParams({ fra: [...utgang, ...b.sti].join(' ') })}`}
               />
+              {utgang.length > 0 && (
+                <Link to={{ search: '' }} className="knapp sekundar liten kart-hele">
+                  {t.kartHele}
+                </Link>
+              )}
             </section>
           )}
         </aside>

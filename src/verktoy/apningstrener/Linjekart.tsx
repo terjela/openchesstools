@@ -5,6 +5,7 @@
 // når neste steg er nådd.
 
 import { type CSSProperties, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { tekst } from '../../tekst';
 import type { Farge, Kartbit } from './logikk';
 import './linjekart.css';
@@ -44,26 +45,42 @@ function notasjon(sti: string[], start: number): string {
 
 /**
  * `biter`: fra `linjekart`. `start`: antall trekk før utgangsstillingen, for nummereringen. `her`:
- * stillingen brukeren er i trekket i nå, som merkes på kartet.
+ * stillingen brukeren er i trekket i nå, som merkes på kartet. `ovHerfra`: adressen (søkedelen) til en
+ * økt som begynner i en stilling på kartet.
  */
-export function Linjekart({ biter, start, farge, her }: { biter: Kartbit[]; start: number; farge: Farge; her?: string }) {
+export function Linjekart({
+  biter,
+  start,
+  farge,
+  her,
+  ovHerfra,
+}: {
+  biter: Kartbit[];
+  start: number;
+  farge: Farge;
+  her?: string;
+  ovHerfra: (b: Kartbit) => string;
+}) {
+  // Stykket brukeren peker på, og det brukeren har trykket på. Det trykkede står til et annet trykkes,
+  // så lenken under kartet kan nås.
+  const [pekt, setPekt] = useState<Kartbit | null>(null);
   const [valgt, setValgt] = useState<Kartbit | null>(null);
   const ringer = Math.max(1, ...biter.map((b) => b.ring + 1));
   const bredde = (YTRE - INDRE) / ringer;
   const inne = biter.filter((b) => !b.utenfor);
   const sitter = inne.filter((b) => b.status === 'sitter').length;
   const sett = inne.filter((b) => b.status === 'sett').length;
-  const vis = valgt ?? biter.find((b) => b.epd === her) ?? null;
+  const vis = pekt ?? valgt ?? biter.find((b) => b.epd === her) ?? null;
   const synlige = biter.filter((b) => b.til - b.fra > SMALEST);
   const form = (b: Kartbit) => sektor(INDRE + b.ring * bredde, INDRE + (b.ring + 1) * bredde, b.fra, b.til);
   // Den brukeren står i og den brukeren peker på, får en kant som tegnes over alle stykkene. Stykkene
   // selv står i fast rekkefølge, så de ikke flyttes og tegnes inn på nytt.
-  const merket = [biter.find((b) => b.epd === her), valgt].filter((b): b is Kartbit => Boolean(b));
+  const merket = [biter.find((b) => b.epd === her), valgt, pekt].filter((b): b is Kartbit => Boolean(b));
   const status = (b: Kartbit) => (b.utenfor ? t.kartNeste : { usett: t.kartUsett, sett: t.kartSett, sitter: t.kartSitter }[b.status]);
 
   return (
     <div className="linjekart">
-      <svg viewBox="-124 -124 248 248" role="img" aria-label={t.kartTelt(sitter, sett, inne.length)} onPointerLeave={() => setValgt(null)}>
+      <svg viewBox="-124 -124 248 248" role="img" aria-label={t.kartTelt(sitter, sett, inne.length)} onPointerLeave={() => setPekt(null)}>
         {synlige.map((b) => (
           <path
             key={b.epd}
@@ -71,12 +88,12 @@ export function Linjekart({ biter, start, farge, her }: { biter: Kartbit[]; star
             fillRule="evenodd"
             className={`kart-${b.status}${b.utenfor ? ' utenfor' : ''}`}
             style={{ '--ring': b.ring } as CSSProperties}
-            onPointerEnter={() => setValgt(b)}
+            onPointerEnter={() => setPekt(b)}
             onClick={() => setValgt(b)}
           />
         ))}
         {merket.map((b, i) => (
-          <path key={i} d={form(b)} fillRule="evenodd" className={`kart-kant ${b === valgt ? 'valgt' : 'her'}`} />
+          <path key={i} d={form(b)} fillRule="evenodd" className={`kart-kant ${b === valgt || b === pekt ? 'valgt' : 'her'}`} />
         ))}
         <circle className={`kart-midt ${farge}`} r={INDRE - 4} />
       </svg>
@@ -94,6 +111,14 @@ export function Linjekart({ biter, start, farge, her }: { biter: Kartbit[]; star
           <span className="dempet">{t.kartVelg}</span>
         )}
       </p>
+      {valgt && valgt.sti.length > 0 && valgt.epd !== her && (
+        <p className="kart-ov">
+          <Link to={{ search: ovHerfra(valgt) }} className="knapp sekundar liten">
+            {t.kartOv}
+          </Link>
+          <span className="dempet">{t.kartOvHjelp}</span>
+        </p>
+      )}
       <ul className="kart-forklaring">
         <li>
           <span className="kart-prove kart-usett" aria-hidden="true" />

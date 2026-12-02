@@ -373,6 +373,9 @@ export const en: Tekst = {
     kartStart: 'The starting position',
     kartHer: 'you are here',
     kartVelg: 'Point at or tap a slice to see the line there.',
+    kartOv: 'Practise from here',
+    kartOvHjelp: 'The lines start in this position. Your answers count for the whole opening too.',
+    kartHele: 'Back to the whole opening',
     kartTelt: (sitter: number, sett: number, alle: number) =>
       `Of ${flertall(alle, 'position')} within the depth, ${sitter} stick and ${sett} more are seen.`,
     tilNesteSteg: (pst: string) => `${pst} to the next step`,
