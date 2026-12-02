@@ -24,7 +24,7 @@ Prinsippene over er retningen. Dette er hvordan de er brukt her, så nye deler p
 - **Mørkt tema – klubblokalet om kvelden.** Mørkt grønt filt, elfenbensfarget tekst og et varmt messingskjær fra lampa over brettet.
 - **Grønt betyr riktig.** Aksentfargen (`--aksent`) er også fargen for et godt trekk, rødt (`--feil`) for et feil. Messing (`--messing`) er pynt og fremheving: stikktitler, den aktive fanen, det siste trekket. Messing brukes aldri for å si at noe er riktig eller galt.
 - **Skriftene.** Gloock til overskrifter og store tall (bare én vekt, 400). Schibsted Grotesk til brødtekst – laget for Schibsted i Oslo, så den har norsk opphav. Azeret Mono til notasjon og koordinater.
-- **Bakgrunnen.** Et svakt sjakkbrettmønster som toner ut nedover, et lys ovenfra og litt papirkorn. Toppen ligger rett på bakgrunnen, skilt fra innholdet med dobbel linje.
+- **Bakgrunnen.** Et svakt sjakkbrettmønster som toner ut nedover, et lys ovenfra og litt papirkorn, alt i én bakgrunn som ruller med siden. Ingen lag ligger fast i vinduet, for da glir de forbi hverandre og bakgrunnen ser todelt ut. Toppen ligger rett på bakgrunnen, skilt fra innholdet med dobbel linje.
 - **Bevegelse.** Når siden lastes, tegnes springertrekket i logoen, og innholdet kommer til syne del for del. Ellers er det rolig: brettet og treningen skal ikke forstyrres.
 - **Brett og brikkefarger.** Brettet følger temaet. Hvitt og sort som brikkefarger (fargevalg, vurderingsstolpen) er faste og følger ikke temaet.
 

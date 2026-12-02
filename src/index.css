@@ -24,10 +24,10 @@
   --feil: #ad2a1c;
   --felt-lys: #efe4c6;
   --felt-mork: #6c8a6f;
-  /* Bakgrunnen: lys ovenfra, et svakt sjakkbrettmønster og litt papirkorn. */
+  /* Bakgrunnen (se body): lys ovenfra, et svakt sjakkbrettmønster og litt papirkorn. */
   --lys: rgb(255 250 235 / 0.75);
   --monster: rgb(19 37 28 / 0.035);
-  --korn-styrke: 0.35;
+  --korn: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='k'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .28 0 0 0 0 .15 0 0 0 .2 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23k)'/%3E%3C/svg%3E");
   --skygge: 0 1px 0 rgb(255 255 255 / 0.6) inset, 0 1px 2px rgb(60 45 15 / 0.08), 0 8px 24px -12px rgb(60 45 15 / 0.25);
   --skrift: 'Schibsted Grotesk', ui-sans-serif, sans-serif;
   --skrift-tittel: Gloock, 'Iowan Old Style', Georgia, serif;
@@ -63,7 +63,7 @@
   --felt-mork: #557560;
   --lys: rgb(216 170 82 / 0.13);
   --monster: rgb(236 228 208 / 0.025);
-  --korn-styrke: 0.3;
+  --korn: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='k'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .28 0 0 0 0 .15 0 0 0 .16 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23k)'/%3E%3C/svg%3E");
   --skygge: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 10px 30px -14px rgb(0 0 0 / 0.7);
 }
 
@@ -82,12 +82,32 @@ html {
   }
 }
 
+/*
+ * Bakgrunnen er fire lag i én bakgrunn som ruller med siden, ovenfra og ned: papirkorn over hele, lyset
+ * ovenfra (lampa over brettet i det mørke temaet, dagslys på papiret i det lyse), en toning som dekker
+ * sjakkbrettmønsteret lenger ned, og mønsteret selv. Avstandene er faste fra toppen, ikke andeler av
+ * sidens høyde, så bakgrunnen ser lik ut på korte og lange sider. Ingen lag ligger fast i vinduet: da
+ * glir de forbi hverandre når siden ruller, og bakgrunnen ser todelt ut.
+ */
 body {
   margin: 0;
   background-color: var(--bakgrunn);
-  /* Lyset ovenfra: lampa over brettet i det mørke temaet, dagslys på papiret i det lyse. */
-  background-image: radial-gradient(ellipse 80% 55% at 50% -8%, var(--lys), transparent 70%);
-  background-repeat: no-repeat;
+  background-image:
+    var(--korn),
+    radial-gradient(ellipse 1400px 620px at 50% -60px, var(--lys), transparent 70%),
+    linear-gradient(to bottom, transparent 120px, var(--bakgrunn) 760px),
+    conic-gradient(var(--monster) 90deg, transparent 90deg 180deg, var(--monster) 180deg 270deg, transparent 270deg);
+  background-size:
+    180px 180px,
+    100% 100%,
+    100% 100%,
+    72px 72px;
+  background-repeat: repeat, no-repeat, no-repeat, repeat;
+  background-position:
+    0 0,
+    0 0,
+    0 0,
+    calc(50% - 36px) 0;
   color: var(--tekst);
   font-family: var(--skrift);
   font-size: 16px;
@@ -95,36 +115,6 @@ body {
   /* Gloock finnes bare i én vekt. Ingen falsk fet eller kursiv (docs/design.md). */
   font-synthesis: none;
   -webkit-font-smoothing: antialiased;
-}
-
-/*
- * Bakgrunnens to lag, som ligger fast mens siden ruller: et svakt sjakkbrettmønster som toner ut
- * nedover, og papirkorn over hele. De ligger under innholdet og tar ikke imot trykk.
- */
-body::before,
-body::after {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-}
-
-body::before {
-  background-image: conic-gradient(
-    var(--monster) 90deg,
-    transparent 90deg 180deg,
-    var(--monster) 180deg 270deg,
-    transparent 270deg
-  );
-  background-size: 72px 72px;
-  background-position: calc(50% - 36px) 0;
-  mask-image: linear-gradient(to bottom, #000, transparent 75%);
-}
-
-body::after {
-  opacity: var(--korn-styrke);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='k'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .28 0 0 0 0 .15 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23k)'/%3E%3C/svg%3E");
 }
 
 ::selection {
@@ -372,8 +362,15 @@ a {
   font-size: 12px;
   font-weight: 500;
   letter-spacing: 0.14em;
+  font-variant-ligatures: none;
   text-transform: uppercase;
   color: var(--messing-tekst);
+}
+
+/* Ringen i Å og aksentene i Gloock står høyt over linjen. Litt luft, så de ikke treffer stikktittelen. */
+.stikk + .tittel,
+.stikk + .stor-tittel {
+  margin-top: 6px;
 }
 
 .stikk::before {
@@ -388,7 +385,7 @@ a {
   font-family: var(--skrift-tittel);
   font-weight: 400;
   font-size: clamp(42px, 7vw, 80px);
-  line-height: 1;
+  line-height: 1.04;
   letter-spacing: -0.015em;
   text-wrap: balance;
 }
@@ -432,6 +429,8 @@ a {
 
 .notasjon {
   font-family: var(--skrift-notasjon);
+  /* Azeret Mono slår sammen fi og fl til ligaturer, som ikke hører hjemme i notasjon. */
+  font-variant-ligatures: none;
   font-size: 15px;
 }
 
@@ -726,15 +725,21 @@ select.sprakvalg {
   max-width: 220px;
   padding: 0 12px 0 8px;
   box-sizing: border-box;
-  border: 1px solid var(--linje);
+  border: 1px solid var(--linje-sterk);
   border-radius: 999px;
-  background: var(--flate);
+  background: transparent;
   color: var(--tekst);
   font: 600 15px var(--skrift);
+  transition: background 0.15s, border-color 0.15s;
   display: flex;
   align-items: center;
   gap: 8px;
   cursor: pointer;
+}
+
+.kontoknapp:hover {
+  border-color: var(--tekst);
+  background: var(--flate);
 }
 
 .kontoknapp[aria-expanded='true'] {
@@ -846,6 +851,14 @@ select.sprakvalg {
   .merke {
     flex: none;
     min-height: 40px;
+  }
+
+  .stikk {
+    letter-spacing: 0.08em;
+  }
+
+  .stikk::before {
+    display: none;
   }
 
   .merke-navn {
