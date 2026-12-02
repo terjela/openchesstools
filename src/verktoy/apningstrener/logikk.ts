@@ -580,6 +580,76 @@ export function fremdrift(
   return { dekning: total ? dekket / total : 0, mestring: dekket ? mestret / dekket : 0, sett, avkortet };
 }
 
+/**
+ * Én stilling i linjekartet: en stilling der brukeren er i trekket. `sti`: trekkene dit fra
+ * utgangsstillingen. `ring`: hvor mange trekk brukeren har gjort før den. `fra` og `til`: hvor stor del
+ * av sirkelen den har, etter hvor ofte motstanderne fører brukeren dit, som i dekningen. `utenfor`: den
+ * ligger bak dybden, der linjene går når neste steg er nådd.
+ */
+export type Kartbit = {
+  epd: string;
+  sti: string[];
+  ring: number;
+  fra: number;
+  til: number;
+  status: 'usett' | 'sett' | 'sitter';
+  utenfor: boolean;
+};
+
+/**
+ * Linjekartet: stillingene som teller i dekningen og mestringen, i samme utvalg og med samme vekt som i
+ * `fremdrift`, og stillingene videre der linjene går når dybden øker neste gang. Høyst `maks` stillinger.
+ */
+export function linjekart(
+  apning: Apning,
+  farge: Farge,
+  niva: number,
+  trinn: number,
+  rep: Map<string, Repetisjon>,
+  dybde = Infinity,
+  maks = 1500,
+): Kartbit[] {
+  const ut: Kartbit[] = [];
+  const bruker = farge === 'hvit' ? 'white' : 'black';
+  const besokt = new Set<string>();
+  const grense = dybde + DYBDE_STEG;
+  const ga = (pos: Chess, sti: string[], fra: number, til: number, gjort: number) => {
+    if (ut.length >= maks) return;
+    const e = epd(pos);
+    const stilling = apning.stilling(e);
+    if (!stilling || !stilling.m.length || besokt.has(e)) return;
+    if (pos.turn === bruker && gjort >= grense) return;
+    besokt.add(e);
+    if (pos.turn === bruker) {
+      const r = rep.get(nokkel({ farge, epd: e }));
+      const status = !r ? 'usett' : r.trinn >= MESTRET_TRINN ? 'sitter' : 'sett';
+      ut.push({ epd: e, sti, ring: gjort, fra, til, status, utenfor: gjort >= dybde });
+      const valgt = r?.godkjent ?? (teori(stilling)?.[0] ?? andeler(stilling, niva)[0]).trekk.s;
+      const t = parseSan(pos, valgt);
+      if (!t) return;
+      const neste = pos.clone();
+      neste.play(t);
+      ga(neste, [...sti, valgt], fra, til, gjort + 1);
+    } else {
+      const kandidater = mottrekk(stilling, niva, trinn);
+      const sum = kandidater.reduce((s, k) => s + k.andel, 0);
+      let a = fra;
+      for (const k of kandidater) {
+        const b = a + ((til - fra) * k.andel) / sum;
+        const t = parseSan(pos, k.trekk.s);
+        if (t) {
+          const neste = pos.clone();
+          neste.play(t);
+          ga(neste, [...sti, k.trekk.s], a, b, gjort);
+        }
+        a = b;
+      }
+    }
+  };
+  ga(spill(apning.start), [], 0, 1, 0);
+  return ut;
+}
+
 export const OPPLASINGSKRAV = 0.8;
 /** Dybden linjene begynner med, og hvor mye den øker hver gang, i brukerens egne trekk. */
 export const START_DYBDE = 4;

@@ -37,6 +37,7 @@ import {
   anbefalinger,
   byggVidere,
   fremgangSiden,
+  linjekart,
   repetisjonsstatus,
   ETTER_FEIL,
   OKTPAUSE,
@@ -490,6 +491,19 @@ describe('fremdrift', () => {
     // Linjene er kortere enn startdybden, så de går alt så dypt dataene rekker.
     expect(opplasing(apning, 'sort', 1, repetisjoner(tre.slice(0, 2)))).toEqual({ trinn: 0, dybde: Infinity });
     expect(opplasing(apning, 'sort', 1, repetisjoner(tre))).toEqual({ trinn: 3, dybde: Infinity });
+  });
+
+  it('tegner linjekartet med samme vekt som dekningen', () => {
+    const rep = repetisjoner([s(etterE4, 0, 'e5'), s(etterNf3, 1, 'Nc6'), s(etterNf3, DAG + 1, 'Nc6')]);
+    const kart = linjekart(apning, 'sort', 1, 0, rep);
+    expect(kart.map(({ epd: e, ring, fra, til, status }) => ({ e, ring, fra, til: Number(til.toFixed(3)), status }))).toEqual([
+      { e: etterE4, ring: 0, fra: 0, til: 1, status: 'sett' },
+      { e: etterNf3, ring: 1, fra: 0, til: 0.8, status: 'sitter' },
+      { e: etterBc4, ring: 1, fra: 0.8, til: 1, status: 'usett' },
+    ]);
+    expect(kart[1].sti).toEqual(['e5', 'Nf3']);
+    // Bak dybden står stillingene videre, merket som utenfor.
+    expect(linjekart(apning, 'sort', 1, 0, rep, 1).map((b) => b.utenfor)).toEqual([false, true, true]);
   });
 
   it('teller ikke stillinger dypere enn dybden', () => {

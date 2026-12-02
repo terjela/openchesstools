@@ -1,0 +1,135 @@
+/* Linjekartet: en rosett av stillinger, grønn der det sitter, som på målerne. */
+
+.linjekart {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.linjekart svg {
+  display: block;
+  width: 100%;
+  max-width: 280px;
+  margin: 0 auto;
+  overflow: visible;
+}
+
+/* Ringene kommer til syne innenfra og ut når kartet tegnes første gang. */
+.linjekart path {
+  stroke: var(--flate);
+  stroke-width: 0.8;
+  cursor: pointer;
+  transform-origin: 0 0;
+  transition: fill 500ms ease;
+  animation: kart-inn 600ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: calc(var(--ring) * 70ms);
+}
+
+@keyframes kart-inn {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+
+.kart-usett {
+  fill: var(--linje);
+  background: var(--linje);
+}
+
+.kart-sett {
+  fill: color-mix(in srgb, var(--aksent) 38%, var(--flate));
+  background: color-mix(in srgb, var(--aksent) 38%, var(--flate));
+}
+
+.kart-sitter {
+  fill: var(--aksent);
+  background: var(--aksent);
+}
+
+/* Bak dybden: svakt, og det som ikke er sett, bare som en stiplet kontur. */
+.linjekart path.utenfor {
+  opacity: 0.4;
+}
+
+.linjekart path.kart-usett.utenfor {
+  fill: transparent;
+  stroke: var(--dempet);
+  stroke-dasharray: 2 2;
+}
+
+/* Stillingen brukeren står i, i messing; den brukeren peker på, med blekk. */
+.linjekart path.kart-kant {
+  fill: none;
+  pointer-events: none;
+  animation: none;
+}
+
+.linjekart path.kart-kant.her {
+  stroke: var(--messing);
+  stroke-width: 2.6;
+}
+
+.linjekart path.kart-kant.valgt {
+  stroke: var(--tekst);
+  stroke-width: 1.6;
+}
+
+.kart-midt.hvit {
+  fill: #f6f1e4;
+  stroke: var(--linje);
+  stroke-width: 1.5;
+}
+
+.kart-midt.sort {
+  fill: #1d1c19;
+}
+
+.kart-linje {
+  min-height: 2.6em;
+  margin: 0;
+  text-align: center;
+  font-size: 14px;
+}
+
+.kart-forklaring {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 14px;
+  font-size: 13px;
+  color: var(--dempet);
+}
+
+.kart-forklaring li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.kart-prove {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+.kart-prove.utenfor {
+  background: transparent;
+  border: 1px dashed var(--dempet);
+}
+
+.linjekart > .dempet {
+  margin: 0;
+  text-align: center;
+  font-size: 14px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .linjekart path {
+    animation: none;
+    transition: none;
+  }
+}

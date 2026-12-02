@@ -41,6 +41,7 @@ import {
   erNesten,
   byggVidere,
   fremgangSiden,
+  linjekart,
   DAG,
   OPPLASINGSKRAV,
   rekkestatus,
@@ -70,6 +71,7 @@ import { type Feiring, Bildeavduking, Feiringskort, Kombo, Konfetti, Rekkestripe
 import { spillLyd } from './lyd';
 import { type Trofe, FEILFRI_LINJE, FORSTE_LINJE, KOMBOMAL, MIN_FEILFRI, MIN_PLETTFRI, fraBilder, funnI, figur, fraMilepaeler, fraSvar, kombotrofe, nye, stiger, apningstrofe, bildeFor, bildestillinger, bildetrofe } from './trofeer';
 import { Stegmaler } from './Stegmaler';
+import { Linjekart } from './Linjekart';
 import './apningstrener.css';
 
 const Trofehylle = lazy(() => import('./Trofehylle'));
@@ -1239,6 +1241,11 @@ function Okt() {
     () => (fraUtgang ? fremdrift(fraUtgang, farge, niva, trinn, rep, dybde) : null),
     [fraUtgang, farge, niva, trinn, rep, dybde],
   );
+  // Linjekartet: de samme stillingene som i dekningen og mestringen, og de neste bak dybden.
+  const kart = useMemo(
+    () => (fraUtgang ? linjekart(fraUtgang, farge, niva, trinn, rep, dybde) : []),
+    [fraUtgang, farge, niva, trinn, rep, dybde],
+  );
   // Neste steg på stigen. Fra en egen utgangsstilling gir stegene ikke trofeer, så da står ingen grad.
   const neste = useMemo(() => (paeler ? nesteSteg(paeler) : null), [paeler]);
   /** Hvorfor linjen sluttet: dataene tok slutt, eller brukeren har nådd dybden. */
@@ -2273,6 +2280,19 @@ function Okt() {
               </dl>
             </details>
           </section>
+
+          {kart.length > 0 && fraUtgang && (
+            <section className="kort">
+              <h2 className="liten-tittel">{t.linjekart}</h2>
+              <p className="dempet">{t.linjekartHjelp}</p>
+              <Linjekart
+                biter={kart}
+                start={fraUtgang.start.length}
+                farge={farge}
+                her={pos && pos.turn === bruker ? epd(pos) : undefined}
+              />
+            </section>
+          )}
         </aside>
       </div>
       {feiringer.length > 0 && (
