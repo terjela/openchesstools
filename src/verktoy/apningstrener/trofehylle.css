@@ -8,7 +8,9 @@
   justify-content: space-between;
   gap: 12px;
 }
+/* Knappen er inline-flex, så mellomrommet mellom pila og teksten forsvinner. Det kommer tilbake som gap. */
 .hylle-topp .knapp {
+  gap: 6px;
   text-decoration: none;
 }
 
@@ -118,7 +120,7 @@
 }
 .trofe-navn {
   font-family: var(--skrift-tittel);
-  font-weight: 600;
+  font-weight: 400;
 }
 /* På store skjermer er kortene så brede at de lengste navnene (Kongespringeråpning) står på én linje. */
 @media (min-width: 641px) {

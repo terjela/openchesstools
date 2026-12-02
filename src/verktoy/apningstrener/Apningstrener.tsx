@@ -314,20 +314,24 @@ function Velg() {
           </div>
           <ul className="anbefalte">
             {anbefalt.map(({ apning: a, farge }) => (
-              <li key={a.id} className="kort anbefalt">
-                <h3>{t.apningsnavn(a.navn)}</h3>
-                <p className="notasjon">{a.start.map(t.san).join(' ')}</p>
-                <p className="dempet">{t.partier(a.partier)}</p>
-                <div className="anbefalt-handling">
-                  <Link
-                    to={`${a.id}/${farge}`}
-                    className="knapp liten"
-                    aria-label={`${t.trenSom(t.apningsnavn(a.navn))} ${t[farge].toLowerCase()}`}
-                  >
-                    <span className={`fargeprikk ${farge}`} aria-hidden="true" />
+              <li key={a.id}>
+                {/* Hele kortet er lenken. Fargen står som en bonde nederst, slik brikkene tegnes i et diagram. */}
+                <Link
+                  to={`${a.id}/${farge}`}
+                  className="kort anbefalt"
+                  aria-label={`${t.trenSom(t.apningsnavn(a.navn))} ${t[farge].toLowerCase()}`}
+                >
+                  <h3>{t.apningsnavn(a.navn)}</h3>
+                  <p className="notasjon">{a.start.map(t.san).join(' ')}</p>
+                  <p className="dempet">{t.partier(a.partier)}</p>
+                  <span className="anbefalt-handling">
+                    <Bonde farge={farge} />
                     {t.trenSomFarge(t[farge])}
-                  </Link>
-                </div>
+                    <span className="anbefalt-pil" aria-hidden="true">
+                      →
+                    </span>
+                  </span>
+                </Link>
               </li>
             ))}
           </ul>
@@ -2043,6 +2047,17 @@ function Okt() {
         <Feiringskort feiring={feiringer[0]} flere={feiringer.length - 1} onLukk={lukkFeiring} />
       )}
     </div>
+  );
+}
+
+/** En bonde i brikkefargen, tegnet som i et diagram: den hvite med strek rundt, den sorte fylt. */
+function Bonde({ farge }: { farge: 'hvit' | 'sort' }) {
+  return (
+    <svg className={`bonde ${farge}`} viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+      <circle cx="12" cy="6.5" r="3.3" />
+      <path d="M9.4 10.6h5.2l-.9 1.3c1 1.7 1.7 3.7 2 5.7H8.3c.3-2 1-4 2-5.7z" />
+      <rect x="5.8" y="17.6" width="12.4" height="3.6" rx="1.2" />
+    </svg>
   );
 }
 

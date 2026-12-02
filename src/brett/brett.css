@@ -1,9 +1,12 @@
+/* Brettet er rammet inn med en tynn blekkstrek litt utenfor, som et diagram i en sjakkbok. */
 .brett {
   width: 100%;
   aspect-ratio: 1;
-  border-radius: 8px;
+  border-radius: 2px;
   overflow: hidden;
-  box-shadow: 0 1px 2px rgba(20, 32, 27, 0.16);
+  outline: 1px solid color-mix(in srgb, var(--tekst) 55%, transparent);
+  outline-offset: 3px;
+  box-shadow: 0 10px 28px -14px rgb(40 30 10 / 0.45);
 }
 
 .brett .cg-wrap {
@@ -39,7 +42,7 @@
 }
 
 .brett cg-board square.check {
-  background: radial-gradient(#d64545 0%, transparent 75%);
+  background: radial-gradient(#d0412c 0%, transparent 75%);
 }
 
 /* Et felt verktøyet vil peke på, f.eks. brikken et hint gjelder. */
@@ -57,8 +60,8 @@
  */
 .brett {
   container-type: inline-size;
-  --koord-pa-lys: #2f4a3d;
-  --koord-pa-mork: #ffffff;
+  --koord-pa-lys: #3f5c46;
+  --koord-pa-mork: #f8f3e7;
 }
 
 .brett .cg-wrap coords {
@@ -121,7 +124,7 @@
   height: 100%;
   overflow: hidden;
   border-radius: 4px;
-  background: #3a3a3a;
+  background: #2b2a27;
   /* Kanten skiller den hvite delen fra en lys bakgrunn. */
   box-shadow:
     0 0 0 1px var(--linje-sterk),
@@ -132,7 +135,7 @@
   position: absolute;
   inset: auto 0 0 0;
   height: calc(var(--hvit) * 100%);
-  background: #f4f4f1;
+  background: #f6f1e4;
   transition: height 0.4s ease;
 }
 
@@ -149,33 +152,36 @@
   background: rgba(128, 128, 128, 0.7);
 }
 
+/* Tekstskriften, ikke notasjonsskriften: den er smal nok til at «-0,3» og «#12» får plass i stolpen. */
 .vurderingsstolpe-tall {
   position: absolute;
-  inset: auto 0 2px 0;
+  inset: auto 0 3px 0;
   z-index: 1;
-  font-family: var(--skrift-notasjon);
+  font-family: var(--skrift);
   font-size: 10px;
-  font-weight: 600;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
   line-height: 1.2;
   text-align: center;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
 }
 
 .vurderingsstolpe-tall.hos-hvit {
-  color: #3a3a3a;
+  color: #2b2a27;
 }
 
 .vurderingsstolpe-tall.hos-sort {
-  inset: 2px 0 auto 0;
-  color: #f4f4f1;
+  inset: 3px 0 auto 0;
+  color: #f6f1e4;
 }
 
 .vurderingsstolpe.snudd .vurderingsstolpe-tall.hos-hvit {
-  inset: 2px 0 auto 0;
+  inset: 3px 0 auto 0;
 }
 
 .vurderingsstolpe.snudd .vurderingsstolpe-tall.hos-sort {
-  inset: auto 0 2px 0;
+  inset: auto 0 3px 0;
 }
 
 .vurderingsstolpe.gammel .vurderingsstolpe-tall {

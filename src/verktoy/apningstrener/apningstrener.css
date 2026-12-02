@@ -5,6 +5,11 @@
   gap: 24px;
 }
 
+/* Seksjonene på valgsidene har overskrift med dobbel linje under, og trenger mer luft over seg enn treningen. */
+.velg {
+  gap: 40px;
+}
+
 .velg-skjema {
   display: flex;
   flex-direction: column;
@@ -319,8 +324,9 @@
   gap: 16px;
 }
 
+/* Ingressen hører til tittelen over, ikke til seksjonen under: tettere opp, mer luft ned. */
 .kom-i-gang .ingress {
-  margin: 0;
+  margin: -16px 0 20px;
   max-width: 68ch;
 }
 
@@ -337,8 +343,30 @@
   gap: 16px;
 }
 
+/*
+ * Et startkort er én lenke. Det løfter seg og får messingkant øverst når pekeren er over det, som
+ * verktøykortene på forsiden. Nederst, under en tynn linje, står fargen man trener med og en pil.
+ */
+.anbefalte > li {
+  display: flex;
+}
+
 .anbefalt {
+  flex: 1;
   gap: 4px;
+  color: var(--tekst);
+  text-decoration: none;
+  border-top: 3px solid var(--linje);
+  transition:
+    transform 0.2s cubic-bezier(0.2, 0.7, 0.2, 1),
+    box-shadow 0.2s,
+    border-color 0.2s;
+}
+
+.anbefalt:hover {
+  transform: translateY(-3px);
+  border-top-color: var(--messing);
+  box-shadow: var(--skygge), 0 14px 28px -16px rgb(0 0 0 / 0.35);
 }
 
 .anbefalt p {
@@ -348,10 +376,52 @@
 .anbefalt-handling {
   margin-top: auto;
   padding-top: 12px;
+  border-top: 1px solid var(--linje);
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 8px 16px;
+  gap: 10px;
+  font-weight: 600;
+}
+
+/* Luft over linjen, så den ikke klistrer seg til antallet partier. */
+.anbefalt .dempet {
+  margin-bottom: 16px;
+}
+
+.anbefalt-pil {
+  margin-left: auto;
+  color: var(--aksent);
+  transition: transform 0.2s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.anbefalt:hover .anbefalt-pil {
+  transform: translateX(4px);
+}
+
+/*
+ * Bonden står på en brettrute, slik den ville stått på brettet: den hvite på en mørk rute og den sorte
+ * på en lys. Da synes begge i begge temaer. Brikkefargene er faste, som i fargevalget.
+ */
+.bonde {
+  flex: none;
+  box-sizing: border-box;
+  width: 30px;
+  height: 30px;
+  padding: 3px;
+  border-radius: 3px;
+  stroke: #1d1c19;
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+
+.bonde.hvit {
+  background: var(--felt-mork);
+  fill: #f6f1e4;
+}
+
+.bonde.sort {
+  background: var(--felt-lys);
+  fill: #1d1c19;
 }
 
 /* Nivå med forklaringen under. */
@@ -520,7 +590,7 @@
 
 .utfall {
   font-family: var(--skrift-tittel);
-  font-weight: 600;
+  font-weight: 400;
   font-size: 20px;
 }
 
@@ -824,6 +894,17 @@
   font-weight: 500;
 }
 
+/* Prosenten er et tall, ikke notasjon: i tekstskriften står «12 %» samlet, i den brede notasjonsskriften glipper det. */
+.maler-topp .notasjon,
+.dom-vurdering.notasjon {
+  font-family: var(--skrift);
+  font-variant-numeric: tabular-nums;
+}
+
+.maler-topp .notasjon {
+  font-weight: 600;
+}
+
 /* Brettet i åpningsvelgeren der brukeren setter opp stillingen selv. */
 .oppsett {
   display: flex;
@@ -856,7 +937,7 @@
 
 .oppsett-navn {
   font-family: var(--skrift-tittel);
-  font-weight: 600;
+  font-weight: 400;
   font-size: 20px;
 }
 
@@ -969,7 +1050,7 @@
 
 .okt-dom .linjetall {
   font-family: var(--skrift-tittel);
-  font-weight: 600;
+  font-weight: 400;
   font-size: 18px;
 }
 
@@ -1035,7 +1116,7 @@
 /* Vurderingsstolpen står til venstre for brettet, like høy som det. */
 .okt-brett.med-stolpe {
   display: grid;
-  grid-template-columns: 18px minmax(0, 1fr);
+  grid-template-columns: 22px minmax(0, 1fr);
   gap: 6px;
 }
 

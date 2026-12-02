@@ -133,7 +133,7 @@
 }
 .rekkestripe-dager {
   font-family: var(--skrift-tittel);
-  font-weight: 600;
+  font-weight: 400;
 }
 .rekkestripe.stor .rekkestripe-dager {
   font-size: 1.35rem;
@@ -181,7 +181,7 @@
   background: var(--aksent-svak);
   color: var(--aksent-svak-tekst);
   font-family: var(--skrift-tittel);
-  font-weight: 700;
+  font-weight: 400;
   white-space: nowrap;
   animation: kombo-sprett 0.35s cubic-bezier(0.2, 1.6, 0.4, 1);
 }
@@ -242,7 +242,7 @@
 }
 .feilfri {
   font-family: var(--skrift-tittel);
-  font-weight: 700;
+  font-weight: 400;
   color: var(--aksent);
   animation: kombo-sprett 0.4s cubic-bezier(0.2, 1.6, 0.4, 1);
 }
@@ -294,7 +294,7 @@
 .merke-tall {
   fill: #14201b;
   font-family: var(--skrift-tittel);
-  font-weight: 700;
+  font-weight: 400;
 }
 .merke-tekst {
   font-size: 19px;
@@ -344,7 +344,7 @@
 .feiring-tittel {
   font-family: var(--skrift-tittel);
   font-size: 1.5rem;
-  font-weight: 700;
+  font-weight: 400;
 }
 .feiring-bilde {
   margin: 0.5rem 0;
@@ -359,7 +359,7 @@
 .feiring-navn {
   font-family: var(--skrift-tittel);
   font-size: 1.15rem;
-  font-weight: 600;
+  font-weight: 400;
 }
 .feiring-kort .knapp {
   margin-top: 0.75rem;

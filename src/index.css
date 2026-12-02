@@ -1,53 +1,70 @@
 :root {
-  --bakgrunn: #f3f5f2;
-  --flate: #ffffff;
-  --tekst: #14201b;
-  --tekst-fast: #14201b;
-  --dempet: #55635b;
-  --linje: #d5dbd4;
-  --linje-sterk: #a9b4ab;
-  --aksent: #1f6b4a;
-  --aksent-tekst: #ffffff;
-  --aksent-svak: #ddebe2;
-  --aksent-svak-tekst: #14492f;
-  --markering: #f2c14e;
-  --advarsel: #8a5a00;
-  --advarsel-svak: #f7eedb;
+  /* Sjakkboka: elfenbensfarget papir, blekk i flaskegrønt og messing som skarp aksent (docs/design.md). */
+  --bakgrunn: #ebe3cf;
+  --flate: #f8f3e7;
+  --tekst: #13251c;
+  --tekst-fast: #13251c;
+  --dempet: #59604f;
+  --linje: #d8ccb1;
+  --linje-sterk: #a6977a;
+  /* Grønt er også fargen for et riktig trekk. */
+  --aksent: #1b5a3b;
+  --aksent-tekst: #f8f3e7;
+  --aksent-svak: #dbe3c9;
+  --aksent-svak-tekst: #123d28;
+  /* Messing er pynt og fremheving, aldri riktig eller galt. */
+  --messing: #b0801f;
+  --messing-tekst: #7d5a10;
+  --markering: #e3b33f;
+  --advarsel: #87570a;
+  --advarsel-svak: #f3e5c4;
   /* Rolig informasjon, som lappen «bedre» ved teoritrekk Stockfish foretrekker. */
-  --obs: #1f5f8b;
-  --obs-svak: #e3eef7;
-  --feil: #b3261e;
-  --felt-lys: #e6eae3;
-  --felt-mork: #6f9080;
-  --skrift: Inter, system-ui, sans-serif;
-  --skrift-tittel: 'Space Grotesk', Inter, system-ui, sans-serif;
-  --skrift-notasjon: 'JetBrains Mono', ui-monospace, monospace;
+  --obs: #1f5a80;
+  --obs-svak: #dfe7e6;
+  --feil: #ad2a1c;
+  --felt-lys: #efe4c6;
+  --felt-mork: #6c8a6f;
+  /* Bakgrunnen (se body): lys ovenfra, et svakt sjakkbrettmønster og litt papirkorn. */
+  --lys: rgb(255 250 235 / 0.75);
+  --monster: rgb(19 37 28 / 0.035);
+  --korn: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='k'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .28 0 0 0 0 .15 0 0 0 .2 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23k)'/%3E%3C/svg%3E");
+  --skygge: 0 1px 0 rgb(255 255 255 / 0.6) inset, 0 1px 2px rgb(60 45 15 / 0.08), 0 8px 24px -12px rgb(60 45 15 / 0.25);
+  --skrift: 'Schibsted Grotesk', ui-sans-serif, sans-serif;
+  --skrift-tittel: Gloock, 'Iowan Old Style', Georgia, serif;
+  --skrift-notasjon: 'Azeret Mono', ui-monospace, monospace;
   color-scheme: light;
 }
 
 /*
- * Det mørke temaet. `data-tema` settes av src/ramme/tema.ts (og av skriptet i index.html før siden
- * tegnes): det temaet brukeren har valgt, eller systemets.
+ * Det mørke temaet: klubblokalet om kvelden, med grønt filt og lys fra en messinglampe. `data-tema`
+ * settes av src/ramme/tema.ts (og av skriptet i index.html før siden tegnes): det temaet brukeren har
+ * valgt, eller systemets.
  */
 :root[data-tema='mork'] {
   color-scheme: dark;
-  --bakgrunn: #101613;
-  --flate: #18211c;
-  --tekst: #e8ede9;
-  --dempet: #a3b0a8;
-  --linje: #2b3831;
-  --linje-sterk: #4a5a51;
-  --aksent: #5fbf8f;
-  --aksent-tekst: #0c1410;
-  --aksent-svak: #1d3328;
-  --aksent-svak-tekst: #b9e3cd;
-  --advarsel: #f2c14e;
-  --advarsel-svak: #362c13;
-  --obs: #7fc3ee;
-  --obs-svak: #17303f;
-  --feil: #ff8a80;
-  --felt-lys: #c9d1c8;
-  --felt-mork: #5c7a6b;
+  --bakgrunn: #0c1813;
+  --flate: #13231b;
+  --tekst: #ece4d0;
+  --dempet: #a8ad9a;
+  --linje: #233a2e;
+  --linje-sterk: #42604e;
+  --aksent: #6cc896;
+  --aksent-tekst: #08130d;
+  --aksent-svak: #1a3527;
+  --aksent-svak-tekst: #bfe6cf;
+  --messing: #d8aa52;
+  --messing-tekst: #e2bb6c;
+  --advarsel: #e9b84e;
+  --advarsel-svak: #352a12;
+  --obs: #85c3e6;
+  --obs-svak: #142c36;
+  --feil: #ff8f7d;
+  --felt-lys: #d6caa8;
+  --felt-mork: #557560;
+  --lys: rgb(216 170 82 / 0.13);
+  --monster: rgb(236 228 208 / 0.025);
+  --korn: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='k'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .28 0 0 0 0 .15 0 0 0 .16 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23k)'/%3E%3C/svg%3E");
+  --skygge: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 10px 30px -14px rgb(0 0 0 / 0.7);
 }
 
 /*
@@ -65,13 +82,43 @@ html {
   }
 }
 
+/*
+ * Bakgrunnen er fire lag i én bakgrunn som ruller med siden, ovenfra og ned: papirkorn over hele, lyset
+ * ovenfra (lampa over brettet i det mørke temaet, dagslys på papiret i det lyse), en toning som dekker
+ * sjakkbrettmønsteret lenger ned, og mønsteret selv. Avstandene er faste fra toppen, ikke andeler av
+ * sidens høyde, så bakgrunnen ser lik ut på korte og lange sider. Ingen lag ligger fast i vinduet: da
+ * glir de forbi hverandre når siden ruller, og bakgrunnen ser todelt ut.
+ */
 body {
   margin: 0;
-  background: var(--bakgrunn);
+  background-color: var(--bakgrunn);
+  background-image:
+    var(--korn),
+    radial-gradient(ellipse 1400px 620px at 50% -60px, var(--lys), transparent 70%),
+    linear-gradient(to bottom, transparent 120px, var(--bakgrunn) 760px),
+    conic-gradient(var(--monster) 90deg, transparent 90deg 180deg, var(--monster) 180deg 270deg, transparent 270deg);
+  background-size:
+    180px 180px,
+    100% 100%,
+    100% 100%,
+    72px 72px;
+  background-repeat: repeat, no-repeat, no-repeat, repeat;
+  background-position:
+    0 0,
+    0 0,
+    0 0,
+    calc(50% - 36px) 0;
   color: var(--tekst);
   font-family: var(--skrift);
   font-size: 16px;
   line-height: 1.5;
+  /* Gloock finnes bare i én vekt. Ingen falsk fet eller kursiv (docs/design.md). */
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--messing) 40%, transparent);
 }
 
 h1,
@@ -83,6 +130,8 @@ p {
 
 a {
   color: var(--aksent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
 }
 
 :focus-visible {
@@ -96,9 +145,9 @@ a {
   flex-direction: column;
 }
 
+/* Toppen ligger rett på bakgrunnen og er skilt fra innholdet med dobbel linje, som i en trykt bok. */
 .topp {
-  background: var(--flate);
-  border-bottom: 1px solid var(--linje);
+  border-bottom: 3px double var(--linje-sterk);
 }
 
 .topp-inn,
@@ -127,9 +176,9 @@ a {
   color: var(--tekst);
   text-decoration: none;
   font-family: var(--skrift-tittel);
-  font-weight: 700;
-  font-size: 20px;
-  letter-spacing: -0.01em;
+  font-weight: 400;
+  font-size: 23px;
+  letter-spacing: 0;
 }
 
 .merke-ikon {
@@ -144,19 +193,40 @@ a {
   gap: 4px;
 }
 
+/* Den aktive fanen har en messingstrek under seg, som vokser frem fra midten når den blir aktiv. */
 .fane {
+  position: relative;
   padding: 10px 14px;
-  border-radius: 8px;
   color: var(--dempet);
   font-size: 15px;
   font-weight: 500;
   text-decoration: none;
+  transition: color 0.15s;
+}
+
+.fane::after {
+  content: '';
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 4px;
+  height: 2px;
+  background: var(--messing);
+  transform: scaleX(0);
+  transition: transform 0.25s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.fane:hover {
+  color: var(--tekst);
 }
 
 .fane.active {
-  background: var(--aksent-svak);
-  color: var(--aksent-svak-tekst);
+  color: var(--tekst);
   font-weight: 600;
+}
+
+.fane.active::after {
+  transform: scaleX(1);
 }
 
 .flaggvalg {
@@ -193,21 +263,35 @@ a {
 }
 
 .flaggknapp[aria-pressed='true'] {
-  border-color: var(--linje);
-  background: var(--aksent-svak);
+  border-color: var(--linje-sterk);
 }
 
 .ikonknapp {
   width: 44px;
   height: 44px;
   box-sizing: border-box;
-  border: 1px solid var(--linje);
-  border-radius: 8px;
-  background: var(--flate);
+  border: 1px solid var(--linje-sterk);
+  border-radius: 50%;
+  background: transparent;
   color: var(--tekst);
   display: flex;
   align-items: center;
   justify-content: center;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.ikonknapp:hover {
+  border-color: var(--tekst);
+  background: var(--flate);
+}
+
+.ikonknapp svg circle[fill] {
+  fill: var(--bakgrunn);
+}
+
+.ikonknapp:hover svg circle[fill] {
+  fill: var(--flate);
 }
 
 .innhold {
@@ -216,7 +300,7 @@ a {
 }
 
 .bunn {
-  border-top: 1px solid var(--linje);
+  border-top: 3px double var(--linje-sterk);
 }
 
 .bunn-inn {
@@ -269,35 +353,61 @@ a {
   gap: 24px;
 }
 
+/* Stikktittelen: messing, med en kort strek foran, som et kapittelmerke. */
 .stikk {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   font-family: var(--skrift-notasjon);
-  font-size: 13px;
-  letter-spacing: 0.08em;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  font-variant-ligatures: none;
   text-transform: uppercase;
-  color: var(--aksent);
+  color: var(--messing-tekst);
+}
+
+/* Ringen i Å og aksentene i Gloock står høyt over linjen. Litt luft, så de ikke treffer stikktittelen. */
+.stikk + .tittel,
+.stikk + .stor-tittel {
+  margin-top: 6px;
+}
+
+.stikk::before {
+  content: '';
+  flex: none;
+  width: 28px;
+  height: 1px;
+  background: currentColor;
 }
 
 .stor-tittel {
   font-family: var(--skrift-tittel);
-  font-weight: 700;
-  font-size: clamp(36px, 5vw, 56px);
-  line-height: 1.05;
-  letter-spacing: -0.02em;
+  font-weight: 400;
+  font-size: clamp(42px, 7vw, 80px);
+  line-height: 1.04;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
 }
 
 .tittel {
   font-family: var(--skrift-tittel);
-  font-weight: 700;
-  font-size: 32px;
-  line-height: 1.15;
+  font-weight: 400;
+  font-size: clamp(32px, 4.5vw, 42px);
+  line-height: 1.1;
   letter-spacing: -0.01em;
+  text-wrap: balance;
 }
 
+/* Seksjonstitlene har dobbel linje under seg, som i en trykt bok. */
 .seksjonstittel {
   margin-bottom: 16px;
+  padding-bottom: 8px;
+  border-bottom: 3px double var(--linje);
   font-family: var(--skrift-tittel);
-  font-weight: 600;
-  font-size: 22px;
+  font-weight: 400;
+  font-size: 26px;
+  line-height: 1.2;
 }
 
 .liten-tittel {
@@ -319,6 +429,8 @@ a {
 
 .notasjon {
   font-family: var(--skrift-notasjon);
+  /* Azeret Mono slår sammen fi og fl til ligaturer, som ikke hører hjemme i notasjon. */
+  font-variant-ligatures: none;
   font-size: 15px;
 }
 
@@ -346,7 +458,8 @@ a {
 .kort {
   background: var(--flate);
   border: 1px solid var(--linje);
-  border-radius: 12px;
+  border-radius: 6px;
+  box-shadow: var(--skygge);
   padding: 20px;
   display: flex;
   flex-direction: column;
@@ -356,8 +469,9 @@ a {
 .kort h2,
 .kort h3 {
   font-family: var(--skrift-tittel);
-  font-weight: 600;
-  font-size: 20px;
+  font-weight: 400;
+  font-size: 23px;
+  line-height: 1.2;
 }
 
 .kort h2.liten-tittel {
@@ -365,9 +479,26 @@ a {
   font-size: 14px;
 }
 
+/* Et verktøy man kan åpne, løfter seg og får en messingkant øverst når pekeren er over det. */
 .verktoykort {
   color: var(--tekst);
   text-decoration: none;
+  border-top: 3px solid var(--messing);
+  transition: transform 0.2s cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 0.2s;
+}
+
+.verktoykort:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--skygge), 0 14px 28px -16px rgb(0 0 0 / 0.35);
+}
+
+.verktoykort:hover .kort-lenke span {
+  transform: translateX(4px);
+}
+
+.kort-lenke span {
+  display: inline-block;
+  transition: transform 0.2s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
 .verktoykort p {
@@ -390,7 +521,7 @@ a {
   padding: 0 20px;
   box-sizing: border-box;
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: 6px;
   background: var(--aksent);
   color: var(--aksent-tekst);
   font: 600 16px var(--skrift);
@@ -399,12 +530,27 @@ a {
   align-items: center;
   justify-content: center;
   cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, transform 0.1s;
+}
+
+/* Lav spesifisitet, så varianter med egen bakgrunn (sekundær, fare) beholder sin. */
+.knapp:where(:hover:not(:disabled)) {
+  background: color-mix(in srgb, var(--aksent) 86%, var(--tekst));
+}
+
+.knapp:active:not(:disabled) {
+  transform: translateY(1px);
 }
 
 .knapp.sekundar {
   background: var(--flate);
   color: var(--tekst);
   border-color: var(--linje-sterk);
+}
+
+.knapp.sekundar:hover:not(:disabled) {
+  background: var(--flate);
+  border-color: var(--tekst);
 }
 
 .knapp.liten {
@@ -521,6 +667,10 @@ select.sprakvalg {
   color: var(--flate);
 }
 
+.knapp.fare:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--feil) 86%, var(--tekst));
+}
+
 /* Fører til en farlig handling, men er ikke selve handlingen: rød tekst uten fyll, så den ikke konkurrerer med vanlige knapper. */
 .knapp.fare-dempet {
   background: transparent;
@@ -557,7 +707,7 @@ select.sprakvalg {
   display: flex;
   align-items: center;
   justify-content: center;
-  font: 700 14px var(--skrift-tittel);
+  font: 400 15px var(--skrift-tittel);
 }
 
 /* Ingen er logget inn: en grå person i stedet for forbokstaven. */
@@ -575,15 +725,21 @@ select.sprakvalg {
   max-width: 220px;
   padding: 0 12px 0 8px;
   box-sizing: border-box;
-  border: 1px solid var(--linje);
+  border: 1px solid var(--linje-sterk);
   border-radius: 999px;
-  background: var(--flate);
+  background: transparent;
   color: var(--tekst);
   font: 600 15px var(--skrift);
+  transition: background 0.15s, border-color 0.15s;
   display: flex;
   align-items: center;
   gap: 8px;
   cursor: pointer;
+}
+
+.kontoknapp:hover {
+  border-color: var(--tekst);
+  background: var(--flate);
 }
 
 .kontoknapp[aria-expanded='true'] {
@@ -695,6 +851,14 @@ select.sprakvalg {
   .merke {
     flex: none;
     min-height: 40px;
+  }
+
+  .stikk {
+    letter-spacing: 0.08em;
+  }
+
+  .stikk::before {
+    display: none;
   }
 
   .merke-navn {
@@ -826,4 +990,100 @@ select.sprakvalg {
 .personvern section p {
   margin: 0 0 12px;
   line-height: 1.6;
+}
+
+/*
+ * Bevegelse (docs/design.md): ett koreografert øyeblikk når siden lastes, ellers ro. Springertrekket i
+ * logoen tegnes fra start til mål, og den gylne ruta lyser opp når springeren kommer frem. Innholdet
+ * på forsiden, innstillingene og valgsidene i verktøyene kommer til syne del for del. Treningen selv
+ * får ingen slik bevegelse, så brettet står stille.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .logo-trekk {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: tegn-trekk 0.7s 0.15s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+  }
+
+  .logo-mal {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: tenn-rute 0.45s 0.8s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+  }
+
+  .hjem > *,
+  .smal > *,
+  .velg > * {
+    animation: fremkall 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+
+  .hjem > :nth-child(2),
+  .smal > :nth-child(2),
+  .velg > :nth-child(2) {
+    animation-delay: 0.08s;
+  }
+
+  .hjem > :nth-child(3),
+  .smal > :nth-child(3),
+  .velg > :nth-child(3) {
+    animation-delay: 0.16s;
+  }
+
+  .hjem > :nth-child(4),
+  .smal > :nth-child(4),
+  .velg > :nth-child(4) {
+    animation-delay: 0.24s;
+  }
+
+  .hjem > :nth-child(n + 5),
+  .smal > :nth-child(n + 5),
+  .velg > :nth-child(n + 5) {
+    animation-delay: 0.32s;
+  }
+
+  /* På forsiden kommer også delene av innledningen hver for seg: stikk, tittel, ingress, knapp. */
+  .hjem-intro > * {
+    animation: fremkall 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+
+  .hjem-intro > :nth-child(2) {
+    animation-delay: 0.1s;
+  }
+
+  .hjem-intro > :nth-child(3) {
+    animation-delay: 0.22s;
+  }
+
+  .hjem-intro > :nth-child(4) {
+    animation-delay: 0.34s;
+  }
+
+  .hjem > :nth-child(2) {
+    animation-delay: 0.45s;
+  }
+
+  .hjem > :nth-child(n + 3) {
+    animation-delay: 0.55s;
+  }
+}
+
+@keyframes tegn-trekk {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes tenn-rute {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+}
+
+@keyframes fremkall {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+    filter: blur(3px);
+  }
 }
