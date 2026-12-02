@@ -2,6 +2,10 @@
 
 Se `GLOSSARY.md` for ordene i prosjektet og `docs/adr/` for beslutningene. Teksten i appen og i commits er på norsk.
 
+## Design
+
+Følg `docs/design.md` når noe skal se annerledes ut eller noe nytt tegnes. Unngå det generiske uttrykket: særegne skrifter, ett helhetlig fargetema i CSS-variabler, bakgrunner med dybde og bevegelse der den betyr noe.
+
 ## Issues
 
 Feil og ønsker ligger som issues på GitHub. Les dem med GitHub CLI:

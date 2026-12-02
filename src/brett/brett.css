@@ -1,9 +1,12 @@
+/* Brettet er rammet inn med en tynn blekkstrek litt utenfor, som et diagram i en sjakkbok. */
 .brett {
   width: 100%;
   aspect-ratio: 1;
-  border-radius: 8px;
+  border-radius: 2px;
   overflow: hidden;
-  box-shadow: 0 1px 2px rgba(20, 32, 27, 0.16);
+  outline: 1px solid color-mix(in srgb, var(--tekst) 55%, transparent);
+  outline-offset: 3px;
+  box-shadow: 0 10px 28px -14px rgb(40 30 10 / 0.45);
 }
 
 .brett .cg-wrap {
@@ -39,7 +42,7 @@
 }
 
 .brett cg-board square.check {
-  background: radial-gradient(#d64545 0%, transparent 75%);
+  background: radial-gradient(#d0412c 0%, transparent 75%);
 }
 
 /* Et felt verktøyet vil peke på, f.eks. brikken et hint gjelder. */
@@ -57,8 +60,8 @@
  */
 .brett {
   container-type: inline-size;
-  --koord-pa-lys: #2f4a3d;
-  --koord-pa-mork: #ffffff;
+  --koord-pa-lys: #3f5c46;
+  --koord-pa-mork: #f8f3e7;
 }
 
 .brett .cg-wrap coords {

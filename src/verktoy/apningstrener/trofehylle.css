@@ -118,7 +118,7 @@
 }
 .trofe-navn {
   font-family: var(--skrift-tittel);
-  font-weight: 600;
+  font-weight: 400;
 }
 /* På store skjermer er kortene så brede at de lengste navnene (Kongespringeråpning) står på én linje. */
 @media (min-width: 641px) {

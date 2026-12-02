@@ -105,7 +105,9 @@ function Hjem() {
             <Link key={v.id} to={`/${v.id}`} className="kort verktoykort">
               <h3>{v.navn}</h3>
               <p>{v.beskrivelse}</p>
-              <span className="kort-lenke">{t.apne} →</span>
+              <span className="kort-lenke">
+                {t.apne} <span aria-hidden="true">→</span>
+              </span>
             </Link>
           ))}
         </div>
