@@ -467,7 +467,7 @@
 /* ---------------------------------------------------------------- åpningsbildet som kommer frem */
 
 /* Bildet ligger to ganger: under i grått og uskarpt, over i farger, skåret til som kakestykker etter
-   hvor mange stillinger som sitter. Tynne streker deler det i bitene som gjenstår. */
+   hvor mange stillinger som sitter. Tynne streker deler resten i bitene som gjenstår. */
 @property --avduket {
   syntax: '<number>';
   inherits: true;
@@ -509,22 +509,23 @@
   mask-image: conic-gradient(#000 calc(var(--avduket) * 360deg), transparent 0);
 }
 
-.avduking::after {
-  content: '';
+.avduking-streker {
   position: absolute;
   inset: 0;
-  border-radius: 50%;
-  background: repeating-conic-gradient(var(--flate) 0 2deg, transparent 2deg calc(360deg / var(--biter)));
-  opacity: 0.8;
+  width: 100%;
+  height: 100%;
+  stroke: var(--flate);
+  stroke-width: 1.25px;
+  opacity: 0.9;
+}
+
+.avduking-streker line {
+  vector-effect: non-scaling-stroke;
 }
 
 /* Vunnet: hele bildet, uten streker, med gullkant som på medaljene. */
 .avduking.vunnet {
   box-shadow: 0 0 0 2px var(--gull);
-}
-
-.avduking.vunnet::after {
-  content: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

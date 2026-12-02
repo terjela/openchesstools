@@ -258,13 +258,22 @@ export function Bildeavduking({ bilde, navn, sitter, vunnet, storrelse = 52 }: {
   return (
     <span
       className={`avduking${vunnet ? ' vunnet' : ''}`}
-      style={{ '--avduket': biter / BILDEKRAV, '--biter': BILDEKRAV, width: storrelse, height: storrelse } as CSSProperties}
+      style={{ '--avduket': biter / BILDEKRAV, width: storrelse, height: storrelse } as CSSProperties}
       role="img"
       aria-label={vunnet ? t.bildeVunnet(navn) : t.bildeAvduket(navn, biter, BILDEKRAV)}
       title={vunnet ? t.bildeVunnet(navn) : t.bildeAvduket(navn, biter, BILDEKRAV)}
     >
       <img className="avduking-skygge" src={foto} alt="" />
       <img className="avduking-bilde" src={foto} alt="" />
+      {!vunnet && (
+        // Skillelinjer bare rundt bitene som gjenstår, så det som er kommet frem, står helt.
+        <svg className="avduking-streker" viewBox="-1 -1 2 2" aria-hidden="true">
+          {Array.from({ length: BILDEKRAV - biter + 1 }, (_, i) => {
+            const v = (((biter + i) % BILDEKRAV) / BILDEKRAV) * 2 * Math.PI;
+            return <line key={i} x1={0} y1={0} x2={Math.sin(v)} y2={-Math.cos(v)} />;
+          })}
+        </svg>
+      )}
     </span>
   );
 }
