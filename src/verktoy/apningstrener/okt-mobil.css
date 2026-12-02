@@ -7,9 +7,9 @@
 .mobil-okt {
   --topp: 52px;
   --stripe: 36px;
-  --stolpe: 14px;
+  --stolpe: 16px;
   /* Så høyt domkortet må være når det viser dommen og teoritrekkene. */
-  --dom-min: 250px;
+  --dom-min: 240px;
   --over: calc(var(--topp) + var(--stripe) + var(--stolpe) + env(safe-area-inset-top, 0px));
   --under: calc(var(--dom-min) + env(safe-area-inset-bottom, 0px));
   --side: min(100vw, 100vh - var(--over) - var(--under));
@@ -33,10 +33,14 @@
   }
 }
 
-/* På lave skjermer (i nettleseren med verktøylinjene fremme) går plassen til brettet; trekkene står i arket. */
+/*
+ * På lave skjermer (i nettleseren med verktøylinjene fremme) går trekkstripen bort, og trekkene står i
+ * arket. Domkortet får litt mer, så teoritrekkene etter et feil trekk får plass uten å rulle.
+ */
 @media (max-height: 720px) {
   .mobil-okt {
     --stripe: 0px;
+    --dom-min: 268px;
   }
 
   .mobil-stripe {
@@ -185,6 +189,11 @@
   align-items: center;
 }
 
+/* Trekkene står mot høyre, der det siste trekket er. Margen faller bort når stripen er full og ruller. */
+.mobil-stripe li:first-child {
+  margin-left: auto;
+}
+
 .mobil-nr {
   margin: 0 2px 0 8px;
   color: var(--dempet);
@@ -237,10 +246,12 @@
   width: var(--side);
   height: var(--stolpe);
   align-self: center;
+  box-sizing: border-box;
+  padding: 0 8px 4px 0;
 }
 
 .mobil-stolpe .vurderingsstolpe {
-  box-shadow: none;
+  height: 100%;
 }
 
 .mobil-brett {
@@ -290,13 +301,14 @@
 
 /* Rett kant med dobbel linje øverst, som en fotnote i en trykt bok. */
 .mobil-dom {
+  --kant: 18px;
   flex: 1;
   min-height: 0;
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 0 16px calc(12px + env(safe-area-inset-bottom, 0px));
+  gap: 8px;
+  padding: 0 var(--kant) calc(8px + env(safe-area-inset-bottom, 0px));
   border-top: 3px double var(--linje-sterk);
   background: var(--flate);
   box-shadow: var(--skygge-opp);
@@ -307,8 +319,8 @@
   align-self: center;
   position: relative;
   width: 64px;
-  height: 18px;
-  margin-bottom: -6px;
+  height: 14px;
+  margin-bottom: -4px;
   border: 0;
   background: none;
   cursor: pointer;
@@ -319,22 +331,14 @@
   position: absolute;
   left: 12px;
   right: 12px;
-  top: 7px;
+  top: 5px;
   height: 4px;
   border-radius: 4px;
   background: var(--linje-sterk);
+  opacity: 0.7;
 }
 
-.mobil-teller {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  font-size: 13px;
-  color: var(--dempet);
-}
-
-/* Dommen og oppgaven ruller inne i kortet når de ikke får plass; knappene står fast under. */
+/* Dommen og oppgaven ruller inne i kortet om de ikke får plass; knappene står fast under. */
 .mobil-dom .okt-dom {
   flex: 1;
   min-height: 0;
@@ -342,19 +346,55 @@
   gap: 8px;
 }
 
-/* Mens et teoritrekk vises, trengs plassen til brikkene og navnet på varianten; dommen står med én linje. */
-.mobil-dom.forhand .dom > p:not(.dom-topp) {
-  display: none;
+.mobil-rad {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
 }
 
-/* Brikkene med teoritrekk sier det samme, og plassen trengs til dem. */
-.mobil-dom .dom-frivillig {
-  display: none;
+.mobil-kortdom {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  font-size: 14px;
 }
 
+.mobil-merke {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--aksent-svak);
+  color: var(--aksent-svak-tekst);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.mobil-merke.messing {
+  background: color-mix(in srgb, var(--messing) 18%, transparent);
+  color: var(--messing-tekst);
+}
+
+.mobil-teller {
+  font-size: 13px;
+  color: var(--dempet);
+  white-space: nowrap;
+}
+
+.mobil-hjelp {
+  font-size: 14px;
+  color: var(--dempet);
+}
+
+/* Dommen er et bånd i fargen til utfallet, fra kant til kant. */
 .mobil-dom .dom {
-  margin: 0 -16px;
-  padding: 8px 16px 10px;
+  margin: 0 calc(-1 * var(--kant));
+  padding: 8px var(--kant) 10px;
+  gap: 2px;
   border-radius: 0;
   border-left: 0;
 }
@@ -364,7 +404,29 @@
   border-block: 1px solid var(--linje);
 }
 
-.mobil-dom .dom p {
+.mobil-dom .dom-topp {
+  flex-wrap: nowrap;
+  gap: 10px;
+}
+
+.mobil-dom .dom-trekk {
+  font-size: 18px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.mobil-dom .dom .utfall {
+  font-size: 20px;
+  line-height: 1.2;
+}
+
+.mobil-dom .dom-vurdering {
+  margin-left: auto;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.mobil-dom .dom p:not(.dom-topp) {
   font-size: 14px;
   line-height: 1.4;
 }
@@ -372,7 +434,7 @@
 .mobil-dom .oppgave {
   font-family: var(--skrift-tittel);
   font-weight: var(--skrift-tittel-vekt);
-  font-size: 20px;
+  font-size: 22px;
   line-height: 1.25;
   text-wrap: balance;
 }
@@ -385,12 +447,53 @@
   color: var(--messing-tekst);
 }
 
-/* Teoritrekkene som brikker på én rad. Raden ruller sidelengs når det er flere enn det er plass til. */
+/* De bedre teoritrekkene etter et avvik: små brikker nederst i dommen, i samme bånd. */
+.mobil-bedre {
+  margin: -8px calc(-1 * var(--kant)) 0;
+  padding: 0 var(--kant) 10px;
+  background: var(--dom-flate);
+}
+
+.mobil-bedre ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.mobil-bedre button,
+.mobil-valg button {
+  border: 1.5px solid var(--linje);
+  border-radius: 12px;
+  background: var(--bakgrunn);
+  color: var(--tekst);
+  font: inherit;
+  cursor: pointer;
+}
+
+.mobil-bedre button {
+  padding: 6px 12px;
+  font-family: var(--skrift-notasjon);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.mobil-bedre button[aria-pressed='true'],
+.mobil-valg button[aria-pressed='true'] {
+  border-color: var(--aksent);
+  background: var(--aksent-svak);
+  box-shadow: 0 0 0 1px var(--aksent) inset;
+}
+
+/* Teorien etter et feil trekk: brikker på én rad som ruller sidelengs om de ikke får plass. */
 .mobil-valg-tittel {
   margin-bottom: 6px;
   font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--dempet);
   white-space: nowrap;
@@ -399,8 +502,8 @@
 }
 
 .mobil-valg ul {
-  margin: 0 -16px;
-  padding: 2px 16px 4px;
+  margin: 0 calc(-1 * var(--kant));
+  padding: 2px var(--kant) 4px;
   list-style: none;
   display: flex;
   gap: 8px;
@@ -413,25 +516,12 @@
 }
 
 .mobil-valg button {
-  min-width: 76px;
+  min-width: 78px;
   display: grid;
-  grid-template-columns: auto 1fr;
-  align-items: baseline;
-  gap: 5px 8px;
+  gap: 5px;
+  justify-items: start;
   padding: 7px 12px 8px;
-  border: 1.5px solid var(--linje);
-  border-radius: 12px;
-  background: var(--bakgrunn);
-  color: var(--tekst);
-  font: inherit;
   text-align: left;
-  cursor: pointer;
-}
-
-.mobil-valg button[aria-pressed='true'] {
-  border-color: var(--aksent);
-  background: var(--aksent-svak);
-  box-shadow: 0 0 0 1px var(--aksent) inset;
 }
 
 .mobil-valg button:disabled {
@@ -441,16 +531,14 @@
 }
 
 .mobil-valg-trekk {
-  white-space: nowrap;
   font-family: var(--skrift-notasjon);
-  font-size: 17px;
+  font-size: 18px;
   font-weight: 700;
   line-height: 1;
+  white-space: nowrap;
 }
 
 .mobil-valg .stolpe {
-  grid-row: 2;
-  grid-column: 1 / -1;
   display: block;
   width: 100%;
   height: 4px;
@@ -466,11 +554,10 @@
 }
 
 .mobil-valg-andel {
-  justify-self: end;
-  white-space: nowrap;
   font-size: 12px;
   line-height: 1;
   color: var(--dempet);
+  white-space: nowrap;
 }
 
 .mobil-lenke {
@@ -488,7 +575,7 @@
 
 .mobil-slutt {
   display: grid;
-  gap: 10px;
+  gap: 12px;
 }
 
 .mobil-slutt h2 {
@@ -514,7 +601,7 @@
   margin: 0;
   font-family: var(--skrift-tittel);
   font-weight: var(--skrift-tittel-vekt);
-  font-size: 32px;
+  font-size: 34px;
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
@@ -524,21 +611,43 @@
   color: var(--dempet);
 }
 
-/* Knappene står alltid nederst, på samme sted. */
+/* Knappene står alltid nederst, på samme sted. Hovedknappen er fylt og bredest. */
 .mobil-knapper {
   flex: none;
   display: flex;
   gap: 10px;
 }
 
-.mobil-knapper:empty {
-  display: none;
-}
-
 .mobil-knapper .knapp {
   flex: 1;
   min-height: 50px;
-  border-radius: 12px;
+  padding: 0 12px;
+  gap: 8px;
+  border: 1.5px solid var(--linje-sterk);
+  border-radius: 14px;
+  background: var(--flate);
+  color: var(--tekst);
+}
+
+.mobil-knapper .knapp.hoved {
+  flex: 2;
+  border-color: var(--aksent);
+  background: var(--aksent);
+  color: var(--aksent-tekst);
+}
+
+.mobil-knapper .knapp:disabled {
+  opacity: 0.45;
+}
+
+.mobil-knapper .knapp svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 /* ---------------------------------------------------------------- arket */

@@ -8,7 +8,7 @@ På en smal skjerm ble økten i åpningstreneren en lang side: brettet øverst, 
 
 Derfor får vinduer som er 640 piksler brede eller smalere en egen visning av økten, bygd som en app på én skjerm uten rulling. Rammen viker (`useFullskjerm`), så toppen og bunnteksten er borte. Øverst står en topplinje med vei tilbake, en trekkstripe og en liggende vurderingsstolpe over brettet, som tar hele bredden. Nederst står domkortet med dommen, teoritrekkene som brikker, oppgaven og knappene. Fremdrift, linjekart, trekklisten og forklaringen ligger i et ark som dras opp. Brettet krymper heller enn at domkortet blir for lite, og på lave skjermer går trekkstripen bort.
 
-Logikken i økten er den samme: `Okt` har tilstanden og velger visning. Dommen og kortene i panelet er delt mellom visningene; bare oppsettet og teoritrekkene er egne. På mobil viser første trykk på et teoritrekk det på brettet, og en knapp spiller det.
+Logikken i økten er den samme: `Okt` har tilstanden og velger visning. Dommen og kortene i panelet er delt mellom visningene; bare oppsettet og teoritrekkene er egne. På mobil viser første trykk på et teoritrekk det på brettet, og en knapp spiller det. Et riktig trekk som motstanderen alt har svart på, står med én linje i domkortet, mens resten av dommene står hele.
 
 ## Considered Options
 

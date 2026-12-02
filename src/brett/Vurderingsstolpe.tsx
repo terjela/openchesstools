@@ -22,9 +22,26 @@ export function Vurderingsstolpe({ vurdering, nederst, gammel = false, liggende 
   const andel = vurdering ? hvitsAndel(vurdering) : 0.5;
   const hvitBest = !vurdering || vurdering.cp >= 0;
   const tall = vurdering ? b.vurderingKort(vurdering) : '';
+  // Liggende er stolpen en tynn stripe, og tallet står ved siden av den i stedet for inni.
+  if (liggende)
+    return (
+      <div
+        className={`vurderingsstolpe liggende${gammel || !vurdering ? ' gammel' : ''}`}
+        role="img"
+        aria-label={vurdering ? b.vurderingsstolpe(b.vurdering(vurdering)) : b.vurderingVenter}
+        style={{ '--hvit': andel } as CSSProperties}
+      >
+        <span className="vurderingsstolpe-felt">
+          <span className="vurderingsstolpe-hvit" />
+        </span>
+        <span className="vurderingsstolpe-tall" aria-hidden="true">
+          {tall}
+        </span>
+      </div>
+    );
   return (
     <div
-      className={`vurderingsstolpe${liggende ? ' liggende' : nederst === 'black' ? ' snudd' : ''}${gammel || !vurdering ? ' gammel' : ''}`}
+      className={`vurderingsstolpe${nederst === 'black' ? ' snudd' : ''}${gammel || !vurdering ? ' gammel' : ''}`}
       role="img"
       aria-label={vurdering ? b.vurderingsstolpe(b.vurdering(vurdering)) : b.vurderingVenter}
       style={{ '--hvit': andel } as CSSProperties}

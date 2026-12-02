@@ -398,6 +398,8 @@ export const nb = {
       spill: (trekk: string) => `Spill ${trekk}`,
       byttTil: (trekk: string) => `Bytt til ${trekk}`,
       viser: (trekk: string) => `Viser ${trekk}`,
+      flyttHjelp: 'Dra en brikke, eller trykk på brikken og så på feltet.',
+      velgTrekk: 'Velg et trekk',
       omStillingen: 'Les om stillingen',
       faner: { fremdrift: 'Fremdrift', linjekart: 'Linjekart', trekk: 'Trekk', forklaring: 'Forklaring' },
       godkjent: 'godkjent',

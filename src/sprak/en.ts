@@ -384,6 +384,8 @@ export const en: Tekst = {
       spill: (trekk: string) => `Play ${trekk}`,
       byttTil: (trekk: string) => `Switch to ${trekk}`,
       viser: (trekk: string) => `Showing ${trekk}`,
+      flyttHjelp: 'Drag a piece, or tap the piece and then the square.',
+      velgTrekk: 'Choose a move',
       omStillingen: 'Read about the position',
       faner: { fremdrift: 'Progress', linjekart: 'Line map', trekk: 'Moves', forklaring: 'Explanation' },
       godkjent: 'accepted',

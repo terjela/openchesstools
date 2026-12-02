@@ -188,9 +188,38 @@
   opacity: 0.45;
 }
 
-/* Liggende stolpe over brettet (økten på mobil): den hvite delen vokser fra venstre, og tallet står i enden til den som står best. */
+/*
+ * Liggende stolpe over brettet (økten på mobil): en tynn stripe der den hvite delen vokser fra venstre,
+ * med midten markert i messing og tallet til høyre for stripen.
+ */
 .vurderingsstolpe.liggende {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow: visible;
   border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.vurderingsstolpe.liggende::after {
+  content: none;
+}
+
+.vurderingsstolpe-felt {
+  flex: 1;
+  position: relative;
+  height: 6px;
+  overflow: hidden;
+  background: #2b2a27;
+}
+
+.vurderingsstolpe-felt::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 50%;
+  width: 1px;
+  background: var(--messing);
 }
 
 .vurderingsstolpe.liggende .vurderingsstolpe-hvit {
@@ -200,21 +229,14 @@
   transition: width 0.4s ease;
 }
 
-.vurderingsstolpe.liggende::after {
-  inset: 0 auto 0 50%;
-  width: 1px;
-  height: auto;
-}
-
 .vurderingsstolpe.liggende .vurderingsstolpe-tall {
-  inset: 0 auto 0 6px;
-  display: flex;
-  align-items: center;
-  line-height: 1;
-}
-
-.vurderingsstolpe.liggende .vurderingsstolpe-tall.hos-sort {
-  inset: 0 6px 0 auto;
+  position: static;
+  min-width: 4ch;
+  font-family: var(--skrift-notasjon);
+  font-size: 11px;
+  font-weight: 400;
+  text-align: right;
+  color: var(--dempet);
 }
 
 @media (prefers-reduced-motion: reduce) {
