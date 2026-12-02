@@ -222,7 +222,7 @@
 
 .ukefremgang strong {
   font-family: var(--skrift-tittel);
-  font-weight: 400;
+  font-weight: var(--skrift-tittel-vekt);
   font-size: 26px;
   line-height: 1;
   color: var(--tekst);
@@ -637,7 +637,7 @@
 
 .utfall {
   font-family: var(--skrift-tittel);
-  font-weight: 400;
+  font-weight: var(--skrift-tittel-vekt);
   font-size: 20px;
 }
 
@@ -1009,7 +1009,7 @@
 
 .oppsett-navn {
   font-family: var(--skrift-tittel);
-  font-weight: 400;
+  font-weight: var(--skrift-tittel-vekt);
   font-size: 20px;
 }
 
@@ -1122,7 +1122,7 @@
 
 .okt-dom .linjetall {
   font-family: var(--skrift-tittel);
-  font-weight: 400;
+  font-weight: var(--skrift-tittel-vekt);
   font-size: 18px;
 }
 
