@@ -374,7 +374,9 @@ export const nb = {
     altMestret: 'Alt er låst opp og mestret',
     /** Hva neste steg på stigen gir (`steg` som i trofeene: d1, t1, ferdig). */
     nesteSteg: (steg: string, dybde: number) =>
-      steg === 'ferdig'
+      steg === 'k'
+        ? 'Første steg er å kartlegge åpningen: når dekningen er 80 %, har du sett det meste motstanderne spiller i de første trekkene. Det kan du nå i dag.'
+        : steg === 'ferdig'
         ? 'Det siste steget kommer når alt som er låst opp, sitter: dekning og mestring begge minst 80 %.'
         : steg.startsWith('t')
           ? 'Neste steg låser opp sjeldnere mottrekk. Det kommer når dekning og mestring begge er minst 80 %.'
@@ -453,18 +455,20 @@ export const nb = {
       hylleFelles: 'Trofeer',
       hylleApninger: 'Åpningene dine',
       hylleApningerHjelp:
-        'Hver åpning har en stige for hver farge, og åpningene du trener, står her fra første svar. Du tar et steg hver gang linjene går dypere eller sjeldnere mottrekk låses opp, og det krever at dekning og mestring begge er minst 80 %. Måleren viser hvor langt du er kommet mot neste steg. Det siste steget får du når alt er låst opp og mestret.',
+        'Hver åpning har en stige for hver farge, og åpningene du trener, står her fra første svar. Det første steget får du når du har kartlagt åpningen, altså når dekningen er minst 80 %, ofte samme dag. Deretter tar du et steg hver gang linjene går dypere eller sjeldnere mottrekk låses opp, og da må mestringen også være minst 80 %. Måleren viser hvor langt du er kommet mot neste steg. Det siste steget får du når alt er låst opp og mestret.',
       ingenApninger: 'Ingen ennå. Åpningene du trener, kommer hit med det første svaret.',
       paVei: 'Ingen steg ennå',
       telt: (vunnet: number, alle: number) => `${vunnet} av ${alle}`,
       grader: { bronse: 'Bronse', solv: 'Sølv', gull: 'Gull', krone: 'Krone' },
       stige: (grad: string, steg: number) => `${grad} · ${steg === 1 ? '1 steg' : `${steg} steg`}`,
       steg: (steg: string) =>
-        steg === 'ferdig'
-          ? 'Alt er låst opp og mestret'
-          : steg.startsWith('t')
-            ? `Sjeldnere mottrekk låst opp (trinn ${Number(steg.slice(1)) + 1})`
-            : `Linjene går dypere (${Number(steg.slice(1))}. gang)`,
+        steg === 'k'
+          ? 'Kartlagt – du har sett det meste motstanderne spiller i de første trekkene'
+          : steg === 'ferdig'
+            ? 'Alt er låst opp og mestret'
+            : steg.startsWith('t')
+              ? `Sjeldnere mottrekk låst opp (trinn ${Number(steg.slice(1)) + 1})`
+              : `Linjene går dypere (${Number(steg.slice(1))}. gang)`,
       /** Navn og krav for de felles trofeene, etter id-en. */
       felles: (id: string): { navn: string; krav: string } => {
         const [slag, verdi] = id.split(':');

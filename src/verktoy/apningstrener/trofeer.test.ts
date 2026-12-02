@@ -42,14 +42,23 @@ describe('fraSvar', () => {
 
 describe('trofeene i en åpning', () => {
   it('gir ett trofé for hvert steg på stigen', () => {
-    const ider = fraMilepaeler('italian:game', 'sort', { dybdesteg: 2, trinn: 1, hele: true, ferdig: false, dekning: 0.5, mestring: 0.5 });
-    expect(ider).toEqual(['apning:sort:d1:italian:game', 'apning:sort:d2:italian:game', 'apning:sort:t1:italian:game']);
-    expect(apningstrofe(ider[2])).toEqual({ apning: 'italian:game', farge: 'sort', steg: 't1' });
+    const m = { dybdesteg: 2, trinn: 1, hele: true, ferdig: false, kartlagt: true, dekning: 0.5, mestring: 0.5 };
+    const ider = fraMilepaeler('italian:game', 'sort', m);
+    expect(ider).toEqual([
+      'apning:sort:k:italian:game',
+      'apning:sort:d1:italian:game',
+      'apning:sort:d2:italian:game',
+      'apning:sort:t1:italian:game',
+    ]);
+    expect(apningstrofe(ider[3])).toEqual({ apning: 'italian:game', farge: 'sort', steg: 't1' });
+    // Kartlagt kan komme alene, før noe sitter.
+    expect(fraMilepaeler('x', 'hvit', { ...m, dybdesteg: 0, trinn: 0, hele: false })).toEqual(['apning:hvit:k:x']);
+    expect(fraMilepaeler('x', 'hvit', { ...m, dybdesteg: 0, trinn: 0, kartlagt: false })).toEqual([]);
     expect(apningstrofe('rekke:7')).toBeNull();
   });
 
   it('setter graden etter hvor høyt steget er', () => {
-    expect(['d1', 'd2', 'd5', 't1', 'ferdig'].map(gradFor)).toEqual(['bronse', 'solv', 'solv', 'gull', 'krone']);
+    expect(['k', 'd1', 'd2', 'd5', 't1', 'ferdig'].map(gradFor)).toEqual(['bronse', 'bronse', 'solv', 'solv', 'gull', 'krone']);
   });
 
   it('samler trofeene til stiger med høyeste grad', () => {

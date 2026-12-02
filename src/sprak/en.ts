@@ -360,7 +360,9 @@ export const en: Tekst = {
     tilGrad: (pst: string, grad: string) => `${pst} to ${grad.toLowerCase()}`,
     altMestret: 'Everything unlocked and mastered',
     nesteSteg: (steg: string, dybde: number) =>
-      steg === 'ferdig'
+      steg === 'k'
+        ? 'The first step is mapping the opening: at 80% coverage you have seen most of what opponents play in the first moves. You can get there today.'
+        : steg === 'ferdig'
         ? 'The last step comes when everything unlocked has stuck: coverage and mastery both at least 80%.'
         : steg.startsWith('t')
           ? 'The next step unlocks rarer replies. It comes when coverage and mastery are both at least 80%.'
@@ -437,18 +439,20 @@ export const en: Tekst = {
       hylleFelles: 'Trophies',
       hylleApninger: 'Your openings',
       hylleApningerHjelp:
-        'Each opening has a ladder for each colour, and the openings you train appear here from your first answer. You climb a step every time the lines go deeper or rarer replies are unlocked, which needs coverage and mastery both at least 80%. The meter shows how far you are towards the next step. You get the last step when everything is unlocked and mastered.',
+        'Each opening has a ladder for each colour, and the openings you train appear here from your first answer. You get the first step when you have mapped the opening, meaning coverage is at least 80%, often on the same day. After that you climb a step every time the lines go deeper or rarer replies are unlocked, and then mastery must be at least 80% too. The meter shows how far you are towards the next step. You get the last step when everything is unlocked and mastered.',
       ingenApninger: 'None yet. The openings you train appear here with your first answer.',
       paVei: 'No steps yet',
       telt: (vunnet: number, alle: number) => `${vunnet} of ${alle}`,
       grader: { bronse: 'Bronze', solv: 'Silver', gull: 'Gold', krone: 'Crown' },
       stige: (grad: string, steg: number) => `${grad} · ${flertall(steg, 'step')}`,
       steg: (steg: string) =>
-        steg === 'ferdig'
-          ? 'Everything unlocked and mastered'
-          : steg.startsWith('t')
-            ? `Rarer replies unlocked (stage ${Number(steg.slice(1)) + 1})`
-            : `The lines go deeper (time ${Number(steg.slice(1))})`,
+        steg === 'k'
+          ? 'Mapped – you have seen most of what opponents play in the first moves'
+          : steg === 'ferdig'
+            ? 'Everything unlocked and mastered'
+            : steg.startsWith('t')
+              ? `Rarer replies unlocked (stage ${Number(steg.slice(1)) + 1})`
+              : `The lines go deeper (time ${Number(steg.slice(1))})`,
       felles: (id: string): { navn: string; krav: string } => {
         const [slag, verdi] = id.split(':');
         const n = Number(verdi);

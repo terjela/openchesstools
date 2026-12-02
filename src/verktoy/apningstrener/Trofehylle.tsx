@@ -59,7 +59,7 @@ const pust = () => new Promise<void>((ok) => setTimeout(ok));
  * vinner det sist vunne; vunnet samtidig, det lengst opp på stigen.
  */
 function toppen(stige: Stige, trofeer: Trofe[]): string {
-  const plass = (steg: string) => (steg === 'ferdig' ? Infinity : Number(steg.slice(1)));
+  const plass = (steg: string) => (steg === 'ferdig' ? Infinity : steg === 'k' ? 0 : Number(steg.slice(1)));
   let best: { id: string; tid: number; plass: number } | null = null;
   for (const tr of trofeer) {
     const a = apningstrofe(tr.id);

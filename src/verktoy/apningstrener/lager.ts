@@ -186,6 +186,9 @@ export type Stigestatus = Milepaeler & { merke: string };
  * Merket stigen i en åpning med én farge regnes ut fra. Repetisjonene i en stilling avhenger bare av
  * svarene med samme farge, så et nytt svar med den fargen, i hvilken som helst åpning, gir nytt merke.
  */
+/** Øker når det som lagres, endres, så det som er lagret før, regnes ut på nytt. */
+const STIGEVERSJON = 2;
+
 export function stigemerke(svar: Svar[], farge: Farge, niva: number): string {
   let antall = 0;
   let siste = 0;
@@ -194,7 +197,7 @@ export function stigemerke(svar: Svar[], farge: Farge, niva: number): string {
       antall++;
       siste = Math.max(siste, s.tid);
     }
-  return `${niva}:${antall}:${siste}`;
+  return `${STIGEVERSJON}:${niva}:${antall}:${siste}`;
 }
 
 /** Stigestatusene etter `<åpning>/<farge>`. */

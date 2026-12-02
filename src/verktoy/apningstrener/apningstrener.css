@@ -217,6 +217,11 @@
   border-top: 1px solid var(--linje);
 }
 
+/* En rad som nesten har nådd neste steg på stigen: en messingstrek langs kanten. */
+.pagaende-rader li.nesten {
+  box-shadow: inset 3px 0 var(--messing);
+}
+
 /* Lenken fyller raden, med menyen ved siden av. */
 .pagaende-rad {
   display: flex;

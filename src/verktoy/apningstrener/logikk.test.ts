@@ -473,16 +473,22 @@ describe('dybde', () => {
   });
 
   it('sier hva neste steg er, og hvor langt brukeren er kommet mot det', () => {
-    // Uten svar: linjene går dypere når de fire første trekkene sitter.
-    expect(nesteSteg(milepaeler(apning, 'sort', 1, new Map()))).toEqual({ steg: 'd1', andel: 0, mangler: 'dekning', dybde: START_DYBDE + DYBDE_STEG });
-    // Alle fire sett, ingen sitter ennå: dekningen er nådd, og mestringen er det som mangler.
-    const sett = repetisjoner(
-      Array.from({ length: START_DYBDE }, (_, k) => {
-        const i = 2 * k + 1;
-        return { ...svar(epd(spill(linje.slice(0, i))), k, 'riktig', linje[i]), farge: 'sort' as const };
-      }),
-    );
-    expect(nesteSteg(milepaeler(apning, 'sort', 1, sett))).toMatchObject({ steg: 'd1', andel: 0.5, mangler: 'mestring' });
+    // Uten svar: første steg er å kartlegge åpningen, og det teller bare dekningen.
+    expect(nesteSteg(milepaeler(apning, 'sort', 1, new Map()))).toEqual({ steg: 'k', andel: 0, mangler: 'dekning', dybde: START_DYBDE });
+    const sett = (antall: number) =>
+      repetisjoner(
+        Array.from({ length: antall }, (_, k) => {
+          const i = 2 * k + 1;
+          return { ...svar(epd(spill(linje.slice(0, i))), k, 'riktig', linje[i]), farge: 'sort' as const };
+        }),
+      );
+    // To av fire sett: halvveis mot 80 %.
+    expect(nesteSteg(milepaeler(apning, 'sort', 1, sett(2)))).toMatchObject({ steg: 'k', mangler: 'dekning' });
+    expect(nesteSteg(milepaeler(apning, 'sort', 1, sett(2)))?.andel).toBeCloseTo(0.5 / 0.8);
+    // Alle fire sett, ingen sitter ennå: kartlagt samme dag, og mestringen er det som mangler.
+    const alle = milepaeler(apning, 'sort', 1, sett(START_DYBDE));
+    expect(alle.kartlagt).toBe(true);
+    expect(nesteSteg(alle)).toEqual({ steg: 'd1', andel: 0.5, mangler: 'mestring', dybde: START_DYBDE + DYBDE_STEG });
     // Halvparten sitter: dekningen teller fullt, mestringen 0,5 av 0,8.
     const halve = milepaeler(apning, 'sort', 1, sitter(START_DYBDE / 2));
     expect(nesteSteg(halve)?.mangler).toBe('dekning');

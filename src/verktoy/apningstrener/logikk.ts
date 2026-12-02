@@ -519,18 +519,30 @@ export function opplasing(apning: Apning, farge: Farge, niva: number, rep: Map<s
  * Milepælene brukeren har passert i en åpning med én farge. Hver av dem krevde at dekning og
  * mestring var minst 80 %: `dybdesteg` ganger har dybden økt, `trinn` ganger er sjeldnere mottrekk
  * låst opp, og `ferdig` er alt som finnes låst opp og mestret. `hele`: linjene går så dypt dataene
- * rekker (det kan de også gjøre fra første stund, i en åpning med lite data). `dekning` og `mestring`:
- * slik de står med den dybden og det trinnet brukeren er på nå, altså det neste steg krever.
+ * rekker (det kan de også gjøre fra første stund, i en åpning med lite data). `kartlagt`: dekningen
+ * har nådd kravet med startdybden og de vanligste mottrekkene, det første steget, som ikke krever
+ * mestring og altså kan nås samme dag. `dekning` og `mestring`: slik de står med den dybden og det
+ * trinnet brukeren er på nå, altså det neste steg krever.
  */
-export type Milepaeler = { dybdesteg: number; trinn: number; hele: boolean; ferdig: boolean; dekning: number; mestring: number };
+export type Milepaeler = {
+  dybdesteg: number;
+  trinn: number;
+  hele: boolean;
+  ferdig: boolean;
+  kartlagt: boolean;
+  dekning: number;
+  mestring: number;
+};
 
 export function milepaeler(apning: Apning, farge: Farge, niva: number, rep: Map<string, Repetisjon>): Milepaeler {
   let trinn = 0;
   let dybdesteg = 0;
   let f: Fremdrift;
   let ferdig = false;
+  let kartlagt: boolean | null = null;
   for (;;) {
     f = fremdrift(apning, farge, niva, trinn, rep, START_DYBDE + dybdesteg * DYBDE_STEG);
+    kartlagt ??= f.dekning >= OPPLASINGSKRAV;
     if (f.dekning < OPPLASINGSKRAV || f.mestring < OPPLASINGSKRAV) break;
     if (f.avkortet) dybdesteg++;
     else if (trinn < OPPLASING.length - 1) trinn++;
@@ -539,19 +551,22 @@ export function milepaeler(apning: Apning, farge: Farge, niva: number, rep: Map<
       break;
     }
   }
-  return { dybdesteg, trinn, hele: !f.avkortet, ferdig, dekning: f.dekning, mestring: f.mestring };
+  return { dybdesteg, trinn, hele: !f.avkortet, ferdig, kartlagt, dekning: f.dekning, mestring: f.mestring };
 }
 
 /**
  * Neste steg på stigen i en åpning med én farge (se «Stige» i GLOSSARY.md), og hvor langt brukeren er
  * kommet mot det. `andel` er snittet av dekning og mestring, hver regnet opp til kravet, så begge
- * teller og ingen av dem kan veie opp for den andre. `mangler`: det som holder igjen; dekningen først,
- * for den kan brukeren gjøre noe med i dag. Null når alt er låst opp og mestret.
+ * teller og ingen av dem kan veie opp for den andre; før brukeren har kartlagt åpningen, teller bare
+ * dekningen. `mangler`: det som holder igjen; dekningen først, for den kan brukeren gjøre noe med i dag.
+ * `dybde`: dybden steget gir, når det er et dybdesteg. Null når alt er låst opp og mestret.
  */
 export type NesteSteg = { steg: string; andel: number; mangler: 'dekning' | 'mestring'; dybde: number };
 
 export function nesteSteg(m: Milepaeler): NesteSteg | null {
   if (m.ferdig) return null;
+  if (!m.kartlagt)
+    return { steg: 'k', andel: Math.min(m.dekning, OPPLASINGSKRAV) / OPPLASINGSKRAV, mangler: 'dekning', dybde: START_DYBDE };
   const steg = !m.hele ? `d${m.dybdesteg + 1}` : m.trinn < OPPLASING.length - 1 ? `t${m.trinn + 1}` : 'ferdig';
   const andel = (Math.min(m.dekning, OPPLASINGSKRAV) + Math.min(m.mestring, OPPLASINGSKRAV)) / (2 * OPPLASINGSKRAV);
   return {
@@ -561,6 +576,10 @@ export function nesteSteg(m: Milepaeler): NesteSteg | null {
     dybde: START_DYBDE + (m.dybdesteg + 1) * DYBDE_STEG,
   };
 }
+
+/** Så nær neste steg står det fremhevet, og raden står først i kortet. */
+export const NESTEN = 0.9;
+export const erNesten = (neste: NesteSteg | null) => neste !== null && neste.andel >= NESTEN;
 
 /** Hvor mange trekk brukeren har gjort på stien etter de første `fra` trekkene. */
 export function egneTrekk(start: string[], sti: string[], fra: number, farge: Farge): number {

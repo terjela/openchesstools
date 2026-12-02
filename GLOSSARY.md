@@ -180,7 +180,7 @@ En varig utmerkelse brukeren vinner ved å klare noe bestemt. Et trofé som er v
 _Avoid_: Merke, badge, premie
 
 **Stige**:
-Stegene brukeren tar i en **Åpning** med én farge: ett hver gang **Dybden** øker for alle linjene, ett for hvert trinn av **Opplåsing**, og det siste når alt er låst opp og sitter. Hvert steg krever at **Dekning** og **Mestring** begge er minst 80 %, og er et **Trofé**. Stegene har grader: bronse for det første, sølv når dybden øker igjen, gull for opplåsingen og krone for det siste. Hvor langt brukeren er kommet mot neste steg, er snittet av dekning og mestring, hver regnet bare opp til 80 %. Det vises fra første svar, så brukeren ser fremgang lenge før det første steget.
+Stegene brukeren tar i en **Åpning** med én farge, og hvert steg er et **Trofé**. Det første er at åpningen er kartlagt: **Dekningen** er minst 80 % med startdybden og de vanligste **Mottrekkene**. Det krever ikke **Mestring**, så det kan nås samme dag. Deretter ett steg hver gang **Dybden** øker for alle linjene, ett for hvert trinn av **Opplåsing**, og det siste når alt er låst opp og sitter. Disse krever at dekning og mestring begge er minst 80 %. Stegene har grader: bronse for kartlagt og første gang dybden øker, sølv når den øker igjen, gull for opplåsingen og krone for det siste. Hvor langt brukeren er kommet mot neste steg, er snittet av dekning og mestring, hver regnet bare opp til 80 %; før åpningen er kartlagt, er det bare dekningen. Det vises fra første svar, så brukeren ser fremgang lenge før det første steget. Er neste steg nesten nådd, står åpningen først i kortet sitt.
 _Avoid_: Level, nivå
 
 **Åpningsbilde**:

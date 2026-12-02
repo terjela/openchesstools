@@ -16,5 +16,6 @@ Derfor lagres resultatet, milepælene med dekning og mestring, i `localStorage` 
 ## Consequences
 
 - Mellomlagringen er ikke en del av **Fremdriften**: den følger ikke kontoen, kommer ikke med i sikkerhetskopien og slettes sammen med fremdriften. På en ny enhet regnes stigene ut første gang oversikten åpnes.
+- Merket har et versjonsnummer (`STIGEVERSJON`) som økes når det som lagres, endres, så det gamle regnes ut på nytt.
 - En ny versjon av åpningsdataene endrer ikke merket. Stigene kan da stå litt feil til neste svar med samme farge, eller til åpningen trenes eller hylla åpnes.
 - Oversikten deler også ut steg brukeren alt har nådd, i det stille, når den regner ut stigene, som hylla gjør.

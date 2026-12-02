@@ -38,6 +38,7 @@ import {
   nyttNavn,
   milepaeler,
   nesteSteg,
+  erNesten,
   OPPLASINGSKRAV,
   rekkestatus,
   DAGSKRAV,
@@ -304,6 +305,10 @@ function Velg() {
       avbrutt = true;
     };
   }, [svarHentet, svar, oversikt, niva]);
+  const nesten = (r: Pagaende) => {
+    const st = stigestatus[`${r.apning}/${r.farge}`];
+    return Boolean(st) && erNesten(nesteSteg(st));
+  };
   // Den høyeste graden brukeren har vunnet i hver åpning og farge.
   const grader = useMemo(() => new Map(stiger(trofeer).map((x) => [`${x.apning}/${x.farge}`, x.grad])), [trofeer]);
 
@@ -411,76 +416,79 @@ function Velg() {
               <section key={g.familie} className="kort pagaende">
                 <h3>{t.apningsnavn(g.familie)}</h3>
                 <ul className="pagaende-rader">
-                  {g.rader.map((r) => {
-                    // Når åpningen er familiens egen, står navnet alt i overskriften.
-                    const variant = nyttNavn(r.navn, g.familie);
-                    const navnet = t.apningsnavn(variant ?? g.familie);
-                    const nokkel = `${r.apning}/${r.farge}`;
-                    const menyApen = meny === nokkel;
-                    return (
-                      <li key={nokkel}>
-                        {/* Hele raden er lenken. Fargen står som prikk og ord; varianten, om noen, står først. */}
-                        <div className="pagaende-rad">
-                          <Link to={nokkel} className="pagaende-lenke" aria-label={t.fortsettHjelp(navnet, t[r.farge])}>
-                            <span className={`fargeprikk ${r.farge}`} aria-hidden="true" />
-                            <span className="pagaende-tekst">
-                              <span className="pagaende-navn">{variant ? t.apningsnavn(variant) : t[r.farge]}</span>
-                              <span className="dempet">
-                                {variant && `${t[r.farge]} · `}
-                                {repetisjonstekst(r.status)}
+                  {/* Rader som nesten har nådd neste steg, står først; ellers som i treet. */}
+                  {[...g.rader]
+                    .sort((x, y) => Number(nesten(y)) - Number(nesten(x)))
+                    .map((r) => {
+                      // Når åpningen er familiens egen, står navnet alt i overskriften.
+                      const variant = nyttNavn(r.navn, g.familie);
+                      const navnet = t.apningsnavn(variant ?? g.familie);
+                      const nokkel = `${r.apning}/${r.farge}`;
+                      const menyApen = meny === nokkel;
+                      return (
+                        <li key={nokkel} className={nesten(r) ? 'nesten' : undefined}>
+                          {/* Hele raden er lenken. Fargen står som prikk og ord; varianten, om noen, står først. */}
+                          <div className="pagaende-rad">
+                            <Link to={nokkel} className="pagaende-lenke" aria-label={t.fortsettHjelp(navnet, t[r.farge])}>
+                              <span className={`fargeprikk ${r.farge}`} aria-hidden="true" />
+                              <span className="pagaende-tekst">
+                                <span className="pagaende-navn">{variant ? t.apningsnavn(variant) : t[r.farge]}</span>
+                                <span className="dempet">
+                                  {variant && `${t[r.farge]} · `}
+                                  {repetisjonstekst(r.status)}
+                                </span>
+                                {stigestatus[nokkel] && (
+                                  <Stegmaler
+                                    neste={nesteSteg(stigestatus[nokkel])}
+                                    grad={grader.get(nokkel)}
+                                    belonninger={valg.belonninger}
+                                  />
+                                )}
                               </span>
-                              {stigestatus[nokkel] && (
-                                <Stegmaler
-                                  neste={nesteSteg(stigestatus[nokkel])}
-                                  grad={grader.get(nokkel)}
-                                  belonninger={valg.belonninger}
-                                />
-                              )}
-                            </span>
-                            <span className="pagaende-pil" aria-hidden="true">
-                              ›
-                            </span>
-                          </Link>
-                          <button
-                            type="button"
-                            className="meny-knapp"
-                            aria-expanded={menyApen}
-                            aria-label={t.flereValg(navnet, t[r.farge])}
-                            title={t.flereValg(navnet, t[r.farge])}
-                            onClick={() => setMeny(menyApen ? null : nokkel)}
-                          >
-                            <span aria-hidden="true">⋯</span>
-                          </button>
-                        </div>
-                        {menyApen && (
-                          <div className="pagaende-meny" onKeyDown={(e) => e.key === 'Escape' && setMeny(null)}>
+                              <span className="pagaende-pil" aria-hidden="true">
+                                ›
+                              </span>
+                            </Link>
                             <button
                               type="button"
-                              className="knapp sekundar liten"
-                              onClick={() => {
-                                setMeny(null);
-                                setSletter({ familie: g.familie, rader: [r], alle: false });
-                              }}
+                              className="meny-knapp"
+                              aria-expanded={menyApen}
+                              aria-label={t.flereValg(navnet, t[r.farge])}
+                              title={t.flereValg(navnet, t[r.farge])}
+                              onClick={() => setMeny(menyApen ? null : nokkel)}
                             >
-                              {t.slettDenne}
+                              <span aria-hidden="true">⋯</span>
                             </button>
-                            {g.rader.length > 1 && (
+                          </div>
+                          {menyApen && (
+                            <div className="pagaende-meny" onKeyDown={(e) => e.key === 'Escape' && setMeny(null)}>
                               <button
                                 type="button"
                                 className="knapp sekundar liten"
                                 onClick={() => {
                                   setMeny(null);
-                                  setSletter({ familie: g.familie, rader: g.rader, alle: true });
+                                  setSletter({ familie: g.familie, rader: [r], alle: false });
                                 }}
                               >
-                                {t.slettHeleFamilien(t.apningsnavn(g.familie))}
+                                {t.slettDenne}
                               </button>
-                            )}
-                          </div>
-                        )}
-                      </li>
-                    );
-                  })}
+                              {g.rader.length > 1 && (
+                                <button
+                                  type="button"
+                                  className="knapp sekundar liten"
+                                  onClick={() => {
+                                    setMeny(null);
+                                    setSletter({ familie: g.familie, rader: g.rader, alle: true });
+                                  }}
+                                >
+                                  {t.slettHeleFamilien(t.apningsnavn(g.familie))}
+                                </button>
+                              )}
+                            </div>
+                          )}
+                        </li>
+                      );
+                    })}
                 </ul>
                 {sletter?.familie === g.familie && (
                   <div className="bekreft" role="alertdialog" aria-label={t.slettTittel}>
