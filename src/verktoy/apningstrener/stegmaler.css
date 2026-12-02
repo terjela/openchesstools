@@ -1,0 +1,71 @@
+/* Måleren for neste steg: en smal stolpe i metallet steget gir, med hvor langt det er igjen ved siden av.
+   Uten belønninger er den grønn, som målerne for dekning og mestring. */
+
+.stegmaler {
+  --metall: var(--aksent);
+  --metall-lys: var(--aksent);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  font-size: 13px;
+  color: var(--dempet);
+}
+
+.stegmaler.grad-bronse {
+  --metall: var(--bronse);
+  --metall-lys: var(--bronse-lys);
+}
+
+.stegmaler.grad-solv {
+  --metall: var(--solv);
+  --metall-lys: var(--solv-lys);
+}
+
+.stegmaler.grad-gull,
+.stegmaler.grad-krone {
+  --metall: var(--gull);
+  --metall-lys: var(--gull-lys);
+}
+
+.stegmaler-stolpe {
+  flex: 1 1 56px;
+  max-width: 112px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--linje);
+  overflow: hidden;
+}
+
+/* Stolpen fylles når den kommer til syne, så det brukeren har fått til, synes. */
+.stegmaler-stolpe > span {
+  display: block;
+  height: 100%;
+  width: calc(var(--andel) * 100%);
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--metall-lys), var(--metall));
+  transform-origin: left;
+  animation: stegmaler-fyll 900ms cubic-bezier(0.2, 0.7, 0.2, 1) 200ms both;
+}
+
+@keyframes stegmaler-fyll {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.stegmaler-tekst {
+  white-space: nowrap;
+}
+
+/* Nær neste steg: teksten i messing, så det som nesten er nådd, trekker blikket. */
+.stegmaler.nesten .stegmaler-tekst {
+  color: var(--messing-tekst);
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stegmaler-stolpe > span {
+    animation: none;
+  }
+}

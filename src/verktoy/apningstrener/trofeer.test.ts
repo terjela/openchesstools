@@ -42,7 +42,7 @@ describe('fraSvar', () => {
 
 describe('trofeene i en åpning', () => {
   it('gir ett trofé for hvert steg på stigen', () => {
-    const ider = fraMilepaeler('italian:game', 'sort', { dybdesteg: 2, trinn: 1, hele: true, ferdig: false });
+    const ider = fraMilepaeler('italian:game', 'sort', { dybdesteg: 2, trinn: 1, hele: true, ferdig: false, dekning: 0.5, mestring: 0.5 });
     expect(ider).toEqual(['apning:sort:d1:italian:game', 'apning:sort:d2:italian:game', 'apning:sort:t1:italian:game']);
     expect(apningstrofe(ider[2])).toEqual({ apning: 'italian:game', farge: 'sort', steg: 't1' });
     expect(apningstrofe('rekke:7')).toBeNull();

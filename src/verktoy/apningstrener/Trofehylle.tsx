@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { tekst } from '../../tekst';
 import { useTittel } from '../../ramme/tittel';
-import { alleSvar, alleTrofeer, hentValg, lagreTrofeer, synkroniser } from './lager';
+import { type Stigestatus, alleSvar, alleTrofeer, hentStiger, hentValg, lagreStiger, lagreTrofeer, stigemerke, synkroniser } from './lager';
 import {
   type Apningsinfo,
   type Farge,
@@ -14,11 +14,13 @@ import {
   type Svar,
   lagApning,
   milepaeler,
+  nesteSteg,
   rekkestatus,
   repetisjoner,
 } from './logikk';
 import { ALLE_FUNN, BILDEKRAV, bildeFor, bildestillinger, bildetittel, bildetrofe, fraBilder, type Stige, type Trofe, FIGURER, apningstrofe, fraMilepaeler, fellesPaHylla, fraSvar, gradFor, nye, stiger } from './trofeer';
 import { Brikkefigur, Rekkestripe, Trofemerke, hentBilder, trofetekst, useTrofebilde } from './Belonninger';
+import { Stegmaler } from './Stegmaler';
 import { hentStillingslager } from './stillingslager';
 import './trofehylle.css';
 
@@ -143,6 +145,7 @@ export default function Trofehylle() {
   const [trofeer, setTrofeer] = useState<Trofe[]>([]);
   const [apninger, setApninger] = useState<Apningsinfo[]>([]);
   const [bildene, setBildene] = useState<ReadonlySet<string>>(new Set());
+  const [stigestatus, setStigestatus] = useState(() => hentStiger());
 
   useEffect(() => {
     let avbrutt = false;
@@ -207,12 +210,18 @@ export default function Trofehylle() {
       }
       const rep = repetisjoner(alle);
       const { niva } = hentValg();
+      const merker = { hvit: stigemerke(alle, 'hvit', niva), sort: stigemerke(alle, 'sort', niva) };
       const fortjent: string[] = [];
+      const utregnet: Record<string, Stigestatus> = {};
       for (const { apning, farge } of par.values()) {
         await pust();
         if (avbrutt) return;
-        fortjent.push(...fraMilepaeler(apning.id, farge, milepaeler(lagApning(apning, lager), farge, niva, rep)));
+        const m = milepaeler(lagApning(apning, lager), farge, niva, rep);
+        fortjent.push(...fraMilepaeler(apning.id, farge, m));
+        utregnet[`${apning.id}/${farge}`] = { ...m, merke: merker[farge] };
       }
+      lagreStiger(utregnet);
+      setStigestatus(hentStiger());
       try {
         await del(fortjent);
       } catch {
@@ -237,6 +246,27 @@ export default function Trofehylle() {
   const status = useMemo(() => rekkestatus(svar ?? [], na), [svar, na]);
   const vunne = useMemo(() => new Map(trofeer.map((x) => [x.id, x.tid])), [trofeer]);
   const stigene = useMemo(() => stiger(trofeer), [trofeer]);
+  // Åpningene brukeren trener, fra første svar, med stigen om den er begynt. Sist brukt først.
+  const apningene = useMemo(() => {
+    const per = new Map<string, { apning: string; farge: Farge; sist: number; stige?: Stige }>();
+    const hent = (apning: string, farge: Farge) => {
+      const n = `${apning}/${farge}`;
+      const x = per.get(n) ?? { apning, farge, sist: 0 };
+      per.set(n, x);
+      return x;
+    };
+    for (const s of svar ?? []) {
+      const x = hent(s.apning, s.farge);
+      x.sist = Math.max(x.sist, s.tid);
+    }
+    // Et trofé mistes aldri, så en stige står også om svarene i åpningen er slettet.
+    for (const st of stigene) {
+      const x = hent(st.apning, st.farge);
+      x.stige = st;
+      x.sist = Math.max(x.sist, st.sist);
+    }
+    return [...per.entries()].sort((a, b) => b[1].sist - a[1].sist);
+  }, [svar, stigene]);
   const navn = useMemo(() => new Map(apninger.map((a) => [a.id, a.navn])), [apninger]);
   const felles = fellesPaHylla((id) => vunne.has(id));
   const antallFelles = felles.filter((id) => vunne.has(id)).length;
@@ -357,21 +387,29 @@ export default function Trofehylle() {
               {t.hylleApninger}
             </h2>
             <p className="dempet hylle-hjelp">{t.hylleApningerHjelp}</p>
-            {stigene.length === 0 ? (
+            {apningene.length === 0 ? (
               <p className="dempet">{t.ingenApninger}</p>
             ) : (
               <ul className="stigeliste">
-                {stigene.map((s) => {
+                {apningene.map(([n, s]) => {
                   const apningsnavn = tekst.apningstrener.apningsnavn(navn.get(s.apning) ?? s.apning);
                   const farge = tekst.apningstrener[s.farge];
+                  const status = stigestatus[n];
                   return (
-                    <li key={`${s.farge} ${s.apning}`} className="kort stigekort">
-                      <Trofemerke id={toppen(s, trofeer)} apningsnavn={navn.get(s.apning)} storrelse={56} />
+                    <li key={n} className="kort stigekort">
+                      {/* Før første steg står det første trofeet låst, som et mål. */}
+                      <Trofemerke
+                        id={s.stige ? toppen(s.stige, trofeer) : `apning:${s.farge}:d1:${s.apning}`}
+                        apningsnavn={navn.get(s.apning)}
+                        storrelse={56}
+                        last={!s.stige}
+                      />
                       <div className="stigekort-tekst">
                         <h3>{apningsnavn}</h3>
                         <p className="dempet">
-                          {farge} · {t.stige(t.grader[s.grad], s.steg)}
+                          {farge} · {s.stige ? t.stige(t.grader[s.stige.grad], s.stige.steg) : t.paVei}
                         </p>
+                        {status && <Stegmaler neste={nesteSteg(status)} grad={s.stige?.grad} belonninger />}
                       </div>
                       <Link
                         to={`../${s.apning}/${s.farge}`}

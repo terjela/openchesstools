@@ -777,6 +777,31 @@
   background: var(--aksent);
 }
 
+/* Merket for det neste steg krever: en messingstrek tvers over stolpen. */
+.stolpe {
+  position: relative;
+}
+
+.stolpe > .stolpe-krav {
+  position: absolute;
+  top: 0;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 0;
+  background: var(--messing);
+}
+
+/* Neste steg på stigen, under målerne og når en linje er ferdig. */
+.neste-steg {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.neste-steg p {
+  margin: 0;
+}
+
 .trekkliste {
   margin: 0;
   padding: 0;

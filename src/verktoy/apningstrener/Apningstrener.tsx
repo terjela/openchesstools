@@ -8,7 +8,7 @@ import { Brett } from '../../brett/Brett';
 import { Vurderingsstolpe } from '../../brett/Vurderingsstolpe';
 import { type Vurdering, fraHvit } from '../../brett/vurdering';
 import { prosent, tekst } from '../../tekst';
-import { alleSvar, alleTrofeer, hentValg, lagreSvar, lagreTrofeer, lagreValg, slettSvar, synkroniser } from './lager';
+import { type Stigestatus, alleSvar, alleTrofeer, hentStiger, hentValg, lagreStiger, lagreSvar, lagreTrofeer, lagreValg, slettSvar, stigemerke, synkroniser } from './lager';
 import {
   type Apning,
   type Apningsinfo,
@@ -37,6 +37,8 @@ import {
   navnetre,
   nyttNavn,
   milepaeler,
+  nesteSteg,
+  OPPLASINGSKRAV,
   rekkestatus,
   DAGSKRAV,
   egneTrekk,
@@ -62,7 +64,8 @@ import { type Linje, analyser, kjentVurdering, vurderingAv, vurderStilling } fro
 import { hentStillingslager } from './stillingslager';
 import { type Feiring, Feiringskort, Kombo, Konfetti, Rekkestripe, hentBilder } from './Belonninger';
 import { spillLyd } from './lyd';
-import { type Trofe, FEILFRI_LINJE, FORSTE_LINJE, KOMBOMAL, MIN_FEILFRI, MIN_PLETTFRI, fraBilder, funnI, figur, fraMilepaeler, fraSvar, kombotrofe, nye } from './trofeer';
+import { type Trofe, FEILFRI_LINJE, FORSTE_LINJE, KOMBOMAL, MIN_FEILFRI, MIN_PLETTFRI, fraBilder, funnI, figur, fraMilepaeler, fraSvar, kombotrofe, nye, stiger } from './trofeer';
+import { Stegmaler } from './Stegmaler';
 import './apningstrener.css';
 
 const Trofehylle = lazy(() => import('./Trofehylle'));
@@ -109,6 +112,9 @@ const hentNavn = () =>
     },
   ));
 
+/** Gir nettleseren pusterom mellom tunge utregninger, så siden kan brukes mens de går. */
+const pust = () => new Promise<void>((ok) => setTimeout(ok));
+
 /** Åpningsnavnet med ECO-koden foran. */
 function Navn({ eco, navn }: { eco: string; navn: string }) {
   return (
@@ -144,7 +150,8 @@ function Velg() {
   const [svar, setSvar] = useState<Svar[]>([]);
   // Kom-i-gang vises først når svarene er hentet, så den ikke blinker forbi for en som har fremdrift.
   const [svarHentet, setSvarHentet] = useState(false);
-  const [antallTrofeer, setAntallTrofeer] = useState(0);
+  const [trofeer, setTrofeer] = useState<Trofe[]>([]);
+  const [stigestatus, setStigestatus] = useState(() => hentStiger());
   const [valg, setValg] = useState(() => hentValg());
   const [sok, setSok] = useState('');
   // Trekkene brukeren har satt opp på brettet ligger i adressen, så de er der igjen etter «tilbake».
@@ -163,17 +170,17 @@ function Velg() {
       .catch(() => setOversikt('mangler'));
     let avbrutt = false;
     const last = () =>
-      Promise.all([alleSvar(), alleTrofeer()]).then(async ([s, trofeer]) => {
+      Promise.all([alleSvar(), alleTrofeer()]).then(async ([s, har]) => {
         if (avbrutt) return;
         setSvar(s);
         setSvarHentet(true);
         // Trofeer brukeren alt har fortjent, deles ut i det stille, så tallet stemmer.
         const vunnet = nye(
-          trofeer.map((x) => x.id),
+          har.map((x) => x.id),
           fraSvar(s, Date.now()),
           Date.now(),
         );
-        setAntallTrofeer(trofeer.length + vunnet.length);
+        setTrofeer([...har, ...vunnet]);
         await lagreTrofeer(vunnet);
       });
     // Det som ligger her, vises med en gang. Er fremdriften koblet til en konto, hentes det på nytt når kopien
@@ -242,6 +249,64 @@ function Velg() {
     return [...grupper.values()].sort((a, b) => b.siste - a.siste);
   }, [svar, oversikt]);
 
+  // Stigene i åpningene brukeren trener. De som er regnet ut før, vises med en gang; de som mangler eller
+  // er utdatert, regnes ut i bakgrunnen. Det krever stillingslageret, men det er alt hentet når brukeren
+  // kommer rett fra en økt, og da er det bare åpninger med samme farge som må regnes ut på nytt.
+  const niva = valg.niva;
+  useEffect(() => {
+    if (!svarHentet || !oversikt || oversikt === 'mangler' || !svar.length) return;
+    const lagret = hentStiger();
+    const merker = { hvit: stigemerke(svar, 'hvit', niva), sort: stigemerke(svar, 'sort', niva) };
+    const etterId = new Map(oversikt.apninger.map((a) => [a.id, a]));
+    const utdatert = new Map<string, { apning: Apningsinfo; farge: Farge }>();
+    for (const s of svar) {
+      const n = `${s.apning}/${s.farge}`;
+      const apning = etterId.get(s.apning);
+      if (apning && lagret[n]?.merke !== merker[s.farge]) utdatert.set(n, { apning, farge: s.farge });
+    }
+    if (!utdatert.size) return;
+    let avbrutt = false;
+    void (async () => {
+      let lager: Stillingslager;
+      try {
+        lager = await hentLager();
+      } catch {
+        return;
+      }
+      const rep = repetisjoner(svar);
+      const utregnet: Record<string, Stigestatus> = {};
+      const fortjent: string[] = [];
+      for (const [n, { apning, farge }] of utdatert) {
+        await pust();
+        if (avbrutt) return;
+        const m = milepaeler(lagApning(apning, lager), farge, niva, rep);
+        utregnet[n] = { ...m, merke: merker[farge] };
+        fortjent.push(...fraMilepaeler(apning.id, farge, m));
+      }
+      lagreStiger(utregnet);
+      setStigestatus(hentStiger());
+      // Steg brukeren alt har nådd, deles ut i det stille, som på hylla.
+      try {
+        const har = await alleTrofeer();
+        const vunnet = nye(
+          har.map((x) => x.id),
+          fortjent,
+          Date.now(),
+        );
+        if (!vunnet.length) return;
+        await lagreTrofeer(vunnet);
+        if (!avbrutt) setTrofeer([...har, ...vunnet]);
+      } catch {
+        // Uten databasen vises stigene som de var.
+      }
+    })();
+    return () => {
+      avbrutt = true;
+    };
+  }, [svarHentet, svar, oversikt, niva]);
+  // Den høyeste graden brukeren har vunnet i hver åpning og farge.
+  const grader = useMemo(() => new Map(stiger(trofeer).map((x) => [`${x.apning}/${x.farge}`, x.grad])), [trofeer]);
+
   // `alle`: hele familien slettes, ellers bare den ene raden.
   const [sletter, setSletter] = useState<{ familie: string; rader: Pagaende[]; alle: boolean } | null>(null);
   // Er nettleseren logget inn, slettes fremdriften på serveren, og det krever nett.
@@ -298,7 +363,7 @@ function Velg() {
         <section className="kort rekkekort" aria-label={b.hylleRekke}>
           <Rekkestripe status={rekkestatus(svar, Date.now())} stor />
           <Link to="trofeer" className="knapp sekundar liten">
-            {b.seTrofeer(antallTrofeer)}
+            {b.seTrofeer(trofeer.length)}
           </Link>
         </section>
       )}
@@ -364,6 +429,13 @@ function Velg() {
                                 {variant && `${t[r.farge]} · `}
                                 {repetisjonstekst(r.status)}
                               </span>
+                              {stigestatus[nokkel] && (
+                                <Stegmaler
+                                  neste={nesteSteg(stigestatus[nokkel])}
+                                  grad={grader.get(nokkel)}
+                                  belonninger={valg.belonninger}
+                                />
+                              )}
                             </span>
                             <span className="pagaende-pil" aria-hidden="true">
                               ›
@@ -1029,6 +1101,8 @@ function Okt() {
     () => (fraUtgang ? fremdrift(fraUtgang, farge, niva, trinn, rep, dybde) : null),
     [fraUtgang, farge, niva, trinn, rep, dybde],
   );
+  // Neste steg på stigen. Fra en egen utgangsstilling gir stegene ikke trofeer, så da står ingen grad.
+  const neste = useMemo(() => (paeler ? nesteSteg(paeler) : null), [paeler]);
   /** Hvorfor linjen sluttet: dataene tok slutt, eller brukeren har nådd dybden. */
   const [sluttGrunn, setSluttGrunn] = useState<'data' | 'dybde'>('data');
   /** Hvor dypt denne linjen går (se `linjedybde`), og om den nettopp gikk dypere enn før. */
@@ -1144,6 +1218,16 @@ function Okt() {
     delUt(fraMilepaeler(data.id, farge, paeler), forstePaeler.current);
     forstePaeler.current = false;
   }, [lastet, data, paeler, utgang, farge, delUt]);
+  // Stigen lagres for kortene i oversikten, så de viser den uten å regne den ut på nytt.
+  useEffect(() => {
+    if (!data || !paeler || !svar || utgang.length) return;
+    lagreStiger({ [`${data.id}/${farge}`]: { ...paeler, merke: stigemerke(svar, farge, niva) } });
+  }, [data, paeler, svar, utgang, farge, niva]);
+  const grad = useMemo(
+    () =>
+      data && !utgang.length ? stiger(trofeer ?? []).find((x) => x.apning === data.id && x.farge === farge)?.grad : undefined,
+    [data, utgang, trofeer, farge],
+  );
 
   // Systemet trekker for motstanderen til det er brukerens tur eller linjen er slutt.
   useEffect(() => {
@@ -1765,6 +1849,12 @@ function Okt() {
                 </h2>
                 <p className="linjetall">{telte.length ? t.linjeTall(antallGodkjent, antallMedHjelp, antallFeil) : t.ingenTelte}</p>
                 {snart.length > 0 && <p>{t.tilbakeSnart(snart)}</p>}
+                {neste && (
+                  <div className="neste-steg">
+                    <Stegmaler neste={neste} grad={grad} belonninger={belonninger} />
+                    <p className="dempet">{t.hvaMangler[neste.mangler]}</p>
+                  </div>
+                )}
                 <p className="dempet">{sluttGrunn === 'dybde' ? t.sluttDybde(linjensDybde, LINJE_KLART, DYBDE_STEG) : t.slutt}</p>
               </>
             ) : (
@@ -2017,13 +2107,17 @@ function Okt() {
 
           <section className="kort">
             <h2 className="liten-tittel">{t.fremdrift}</h2>
-            <Maler navn={t.dekning} hjelp={t.dekningHjelp} verdi={status.dekning} />
-            <Maler navn={t.mestring} hjelp={t.mestringHjelp} verdi={status.mestring} />
+            <Maler navn={t.dekning} hjelp={t.dekningHjelp} verdi={status.dekning} krav={OPPLASINGSKRAV} />
+            <Maler navn={t.mestring} hjelp={t.mestringHjelp} verdi={status.mestring} krav={OPPLASINGSKRAV} />
             <p className="dempet">
               {t.dybde(dybde)} · {t.opplasing(trinn, OPPLASING.length)}
               {/* Med belønninger på står rekken allerede i rekkestripen øverst i kortet ved brettet. */}
               {!belonninger && ` · ${t.rekke(dager)}`}
             </p>
+            <div className="neste-steg">
+              <Stegmaler neste={neste} grad={grad} belonninger={belonninger} />
+              {neste && <p className="dempet">{t.nesteSteg(neste.steg, neste.dybde)}</p>}
+            </div>
             {/* Forklaringene står i en utvidbar del, så de kan leses med berøring og tastatur, ikke bare som verktøytips. */}
             <details className="forklaringer">
               <summary>{t.hvaBetyr}</summary>
@@ -2061,8 +2155,8 @@ function Bonde({ farge }: { farge: 'hvit' | 'sort' }) {
   );
 }
 
-/** En prosentmåler med en kort, synlig forklaring under. */
-function Maler({ navn, hjelp, verdi }: { navn: string; hjelp: string; verdi: number }) {
+/** En prosentmåler med en kort, synlig forklaring under. `krav`: et merke der neste steg krever at måleren står. */
+function Maler({ navn, hjelp, verdi, krav }: { navn: string; hjelp: string; verdi: number; krav?: number }) {
   const id = useId();
   return (
     <div className="maler">
@@ -2080,6 +2174,7 @@ function Maler({ navn, hjelp, verdi }: { navn: string; hjelp: string; verdi: num
         aria-valuenow={Math.round(verdi * 100)}
       >
         <span style={{ width: `${verdi * 100}%` }} />
+        {krav !== undefined && <span className="stolpe-krav" style={{ left: `${krav * 100}%` }} />}
       </div>
       <p className="dempet maler-hjelp" id={id}>
         {hjelp}

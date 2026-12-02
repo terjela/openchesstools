@@ -179,6 +179,10 @@ _Avoid_: Gamification, spillifisering
 En varig utmerkelse brukeren vinner ved å klare noe bestemt. Et trofé som er vunnet, mistes aldri, heller ikke om **Dekning** eller **Mestring** senere faller under det som krevdes.
 _Avoid_: Merke, badge, premie
 
+**Stige**:
+Stegene brukeren tar i en **Åpning** med én farge: ett hver gang **Dybden** øker for alle linjene, ett for hvert trinn av **Opplåsing**, og det siste når alt er låst opp og sitter. Hvert steg krever at **Dekning** og **Mestring** begge er minst 80 %, og er et **Trofé**. Stegene har grader: bronse for det første, sølv når dybden øker igjen, gull for opplåsingen og krone for det siste. Hvor langt brukeren er kommet mot neste steg, er snittet av dekning og mestring, hver regnet bare opp til 80 %. Det vises fra første svar, så brukeren ser fremgang lenge før det første steget.
+_Avoid_: Level, nivå
+
 **Åpningsbilde**:
 Et **Trofé** som viser en figur for en **Åpningsfamilie**. Det vinnes når nok **Stillinger** i familien sitter i **Repetisjonen** (har nådd samme trinn som **Mestring** regner som sittende), uansett farge og hvilken **Åpning** i den. Det tar altså minst to dager, så det kan ikke vinnes i én økt. Bare de mest spilte familiene har et åpningsbilde. Stigen i hver åpning bruker det samme bildet.
 _Avoid_: Maskot, figur

@@ -17,6 +17,8 @@ import {
   nyttNavn,
   norskSan,
   opplasing,
+  milepaeler,
+  nesteSteg,
   egneTrekk,
   navneledd,
   navnetre,
@@ -468,6 +470,33 @@ describe('dybde', () => {
 
   it('går hele linjen når alt sitter, og låser så opp sjeldnere mottrekk', () => {
     expect(opplasing(apning, 'sort', 1, sitter(9))).toEqual({ trinn: 3, dybde: Infinity });
+  });
+
+  it('sier hva neste steg er, og hvor langt brukeren er kommet mot det', () => {
+    // Uten svar: linjene går dypere når de fire første trekkene sitter.
+    expect(nesteSteg(milepaeler(apning, 'sort', 1, new Map()))).toEqual({ steg: 'd1', andel: 0, mangler: 'dekning', dybde: START_DYBDE + DYBDE_STEG });
+    // Alle fire sett, ingen sitter ennå: dekningen er nådd, og mestringen er det som mangler.
+    const sett = repetisjoner(
+      Array.from({ length: START_DYBDE }, (_, k) => {
+        const i = 2 * k + 1;
+        return { ...svar(epd(spill(linje.slice(0, i))), k, 'riktig', linje[i]), farge: 'sort' as const };
+      }),
+    );
+    expect(nesteSteg(milepaeler(apning, 'sort', 1, sett))).toMatchObject({ steg: 'd1', andel: 0.5, mangler: 'mestring' });
+    // Halvparten sitter: dekningen teller fullt, mestringen 0,5 av 0,8.
+    const halve = milepaeler(apning, 'sort', 1, sitter(START_DYBDE / 2));
+    expect(nesteSteg(halve)?.mangler).toBe('dekning');
+    expect(nesteSteg(milepaeler(apning, 'sort', 1, sitter(START_DYBDE)))?.steg).toBe('d2');
+  });
+
+  it('går over til sjeldnere mottrekk når linjene går hele veien, og er null når alt er mestret', () => {
+    const m = milepaeler(apning, 'sort', 1, sitter(9));
+    expect(m.ferdig).toBe(true);
+    expect(nesteSteg(m)).toBeNull();
+    const neste = nesteSteg({ ...m, ferdig: false, trinn: 1, dekning: 0.4, mestring: 1 });
+    expect(neste).toMatchObject({ steg: 't2', mangler: 'dekning' });
+    expect(neste?.andel).toBeCloseTo(0.75);
+    expect(nesteSteg({ ...m, ferdig: false, trinn: 3 })?.steg).toBe('ferdig');
   });
 
   it('teller brukerens egne trekk etter utgangsstillingen', () => {

@@ -368,6 +368,22 @@ export const nb = {
     opplasing: (trinn: number, antall: number) => `Mottrekk: trinn ${trinn + 1} av ${antall}`,
     dybde: (n: number) => (n === Infinity ? 'Dybde: hele linjen' : `Dybde: ${n} trekk`),
     fremdrift: 'Fremdrift i åpningen',
+    motNesteSteg: 'Mot neste steg',
+    tilNesteSteg: (pst: string) => `${pst} til neste steg`,
+    tilGrad: (pst: string, grad: string) => `${pst} til ${grad.toLowerCase()}`,
+    altMestret: 'Alt er låst opp og mestret',
+    /** Hva neste steg på stigen gir (`steg` som i trofeene: d1, t1, ferdig). */
+    nesteSteg: (steg: string, dybde: number) =>
+      steg === 'ferdig'
+        ? 'Det siste steget kommer når alt som er låst opp, sitter: dekning og mestring begge minst 80 %.'
+        : steg.startsWith('t')
+          ? 'Neste steg låser opp sjeldnere mottrekk. Det kommer når dekning og mestring begge er minst 80 %.'
+          : `Neste steg tar linjene til ${dybde} trekk. Det kommer når dekning og mestring begge er minst 80 %.`,
+    /** Hva som holder igjen før neste steg. */
+    hvaMangler: {
+      dekning: 'Spill flere linjer, så dekningen kommer opp i 80 %.',
+      mestring: 'Nå må stillingene sitte. Klarer du dem igjen når de kommer tilbake, tidligst i morgen, øker mestringen.',
+    },
     hvaBetyr: 'Hva betyr tallene?',
     dekningForklart:
       'Hvor stor del av stillingene motstanderne på ditt nivå fører deg inn i, du har svart på. De vanligste stillingene teller mest. Bare mottrekk som er låst opp, og stillinger innenfor dybden, teller med. Dekningen følger trekket du sist fikk godkjent i hver stilling. Spiller du et annet trekk enn sist, følger den det nye, så tallet kan falle. De gamle svarene er ikke borte, og teller igjen hvis du går tilbake til det gamle trekket.',
@@ -437,8 +453,9 @@ export const nb = {
       hylleFelles: 'Trofeer',
       hylleApninger: 'Åpningene dine',
       hylleApningerHjelp:
-        'Hver åpning har en stige for hver farge. Du tar et steg hver gang linjene går dypere eller sjeldnere mottrekk låses opp. Det siste steget får du når alt er låst opp og mestret.',
-      ingenApninger: 'Ingen ennå. Det første steget kommer når dekning og mestring begge er minst 80 % i en åpning.',
+        'Hver åpning har en stige for hver farge, og åpningene du trener, står her fra første svar. Du tar et steg hver gang linjene går dypere eller sjeldnere mottrekk låses opp, og det krever at dekning og mestring begge er minst 80 %. Måleren viser hvor langt du er kommet mot neste steg. Det siste steget får du når alt er låst opp og mestret.',
+      ingenApninger: 'Ingen ennå. Åpningene du trener, kommer hit med det første svaret.',
+      paVei: 'Ingen steg ennå',
       telt: (vunnet: number, alle: number) => `${vunnet} av ${alle}`,
       grader: { bronse: 'Bronse', solv: 'Sølv', gull: 'Gull', krone: 'Krone' },
       stige: (grad: string, steg: number) => `${grad} · ${steg === 1 ? '1 steg' : `${steg} steg`}`,

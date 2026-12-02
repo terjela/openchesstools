@@ -8,7 +8,7 @@
 
 import { kontoNaa, lagringsId } from '../../ramme/lagring';
 import { hentRader, sendRader, slettRader, type Rad } from '../../ramme/synk';
-import type { Farge, Svar } from './logikk';
+import type { Farge, Milepaeler, Svar } from './logikk';
 import type { Trofe } from './trofeer';
 
 const VERKTOY = 'apningstrener';
@@ -31,6 +31,8 @@ const valgNavn = (lager: string) => (lager === STANDARD ? 'apningstrener.valg' :
 // Kontoen fremdriften sist ble synkronisert med. Er det en annen enn kontoen den er koblet til nå, er
 // den nettopp koblet, og alt her sendes, så det slås sammen med det kontoen har fra før.
 const synketNavn = (lager: string) => `apningstrener.${lager}.synketMed`;
+// Stigene i åpningene, regnet ut sist (se `Stigestatus`).
+const stigeNavn = (lager: string) => `apningstrener.${lager}.stiger`;
 
 function apne(lager: string): Promise<IDBDatabase> {
   return new Promise((ok, feil) => {
@@ -161,6 +163,7 @@ export async function slett() {
   try {
     localStorage.removeItem(valgNavn(lager));
     localStorage.removeItem(synketNavn(lager));
+    localStorage.removeItem(stigeNavn(lager));
   } catch {
     // Valgene er bare en bekvemmelighet.
   }
@@ -169,6 +172,48 @@ export async function slett() {
     foresporsel.onsuccess = () => ok();
     foresporsel.onerror = () => feil(foresporsel.error);
   });
+}
+
+/**
+ * Hvor langt brukeren er kommet på stigen i en åpning med én farge, slik det sist ble regnet ut. Kortene
+ * i oversikten viser det uten å hente stillingslageret. Det er bare en mellomlagring: alt kan regnes ut
+ * fra svarene, så det følger ikke kontoen. `merke` sier hvilke svar og hvilket nivå det er regnet fra
+ * (se `stigemerke`); stemmer det ikke lenger, må det regnes ut på nytt.
+ */
+export type Stigestatus = Milepaeler & { merke: string };
+
+/**
+ * Merket stigen i en åpning med én farge regnes ut fra. Repetisjonene i en stilling avhenger bare av
+ * svarene med samme farge, så et nytt svar med den fargen, i hvilken som helst åpning, gir nytt merke.
+ */
+export function stigemerke(svar: Svar[], farge: Farge, niva: number): string {
+  let antall = 0;
+  let siste = 0;
+  for (const s of svar)
+    if (s.farge === farge) {
+      antall++;
+      siste = Math.max(siste, s.tid);
+    }
+  return `${niva}:${antall}:${siste}`;
+}
+
+/** Stigestatusene etter `<åpning>/<farge>`. */
+export function hentStiger(): Record<string, Stigestatus> {
+  try {
+    const lagret = JSON.parse(localStorage.getItem(stigeNavn(lagringsId())) ?? '{}');
+    return lagret && typeof lagret === 'object' ? lagret : {};
+  } catch {
+    return {};
+  }
+}
+
+/** Lagrer stigestatusene etter `<åpning>/<farge>`, sammen med dem som er lagret fra før. */
+export function lagreStiger(nye: Record<string, Stigestatus>) {
+  try {
+    localStorage.setItem(stigeNavn(lagringsId()), JSON.stringify({ ...hentStiger(), ...nye }));
+  } catch {
+    // Det er bare en mellomlagring; uten den regnes stigene ut på nytt.
+  }
 }
 
 /**
