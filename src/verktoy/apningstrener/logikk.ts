@@ -91,7 +91,7 @@ export const DARLIG_TAP = 100;
 export const OPPLASING = [0.2, 0.1, 0.05, 0.02];
 export const GULV = 0.75;
 const MIN_PARTIER_PA_NIVA = 50;
-const DAG = 24 * 60 * 60 * 1000;
+export const DAG = 24 * 60 * 60 * 1000;
 /**
  * Dager til neste repetisjon, per trinn. Trinn 0 regnes ikke i tid, men i svar: stillingen kommer
  * igjen senere i økta (se ETTER_FEIL), eller i neste økt.
@@ -425,6 +425,89 @@ export function anbefalinger(apninger: Apningsinfo[], antall: number): { apning:
       .flatMap((f) => (per[f][i] ? [{ apning: per[f][i], farge: f }] : []))
       .sort((x, y) => y.apning.partier - x.apning.partier);
     ut.push(...par.slice(0, antall - ut.length));
+  }
+  return ut;
+}
+
+/**
+ * Fremgangen siden `grense`: hvor mange stillinger brukeren har svart på for første gang (`nye`), og hvor
+ * mange flere som sitter nå enn da (`sitter`, aldri under null).
+ */
+export function fremgangSiden(svar: Svar[], grense: number): { nye: number; sitter: number } {
+  const for_ = repetisjoner(svar.filter((s) => s.tid < grense));
+  const na = repetisjoner(svar);
+  let nye = 0;
+  let sitter = 0;
+  for (const [k, r] of na) {
+    if (!for_.has(k)) nye++;
+    if (r.trinn >= MESTRET_TRINN) sitter++;
+  }
+  for (const r of for_.values()) if (r.trinn >= MESTRET_TRINN) sitter--;
+  return { nye, sitter: Math.max(0, sitter) };
+}
+
+/**
+ * Et forslag om å bygge videre fra en åpning brukeren har tatt minst ett steg i (`fra`): en variant i
+ * samme familie som går videre fra den, eller den samme åpningen med den andre fargen.
+ */
+export type Videre = { apning: Apningsinfo; farge: Farge; grunn: 'variant' | 'farge'; fra: Apningsinfo };
+
+/**
+ * Forslag om hva brukeren kan bygge videre med, høyst `antall`, fra åpningene i `fra` (de med minst ett
+ * steg, sist brukt først). For hver av dem først den mest spilte varianten i samme familie som går videre
+ * fra den, har et annet navn, og følger trekkene brukeren selv har fått godkjent, så den bygger på det
+ * brukeren kan.
+ * Deretter den samme åpningen med den andre fargen. Ingenting brukeren alt trener, foreslås, og høyst ett
+ * forslag per åpningsfamilie.
+ */
+export function byggVidere(
+  apninger: Apningsinfo[],
+  svar: Svar[],
+  fra: { apning: string; farge: Farge }[],
+  antall: number,
+): Videre[] {
+  const trent = new Set(svar.map((s) => `${s.apning}/${s.farge}`));
+  const etterId = new Map(apninger.map((a) => [a.id, a]));
+  const rep = repetisjoner(svar);
+  const familie = (a: Apningsinfo) => navneledd(a.navn)[0];
+  // Følger varianten trekkene brukeren har fått godkjent, der brukeren er i trekket etter `a`?
+  const folger = (a: Apningsinfo, b: Apningsinfo, farge: Farge) => {
+    const bruker = farge === 'hvit' ? 'white' : 'black';
+    for (let i = a.start.length; i < b.start.length; i++) {
+      const pos = spill(b.start.slice(0, i));
+      if (pos.turn !== bruker) continue;
+      const godkjent = rep.get(nokkel({ farge, epd: epd(pos) }))?.godkjent;
+      if (godkjent && rensSan(godkjent) !== rensSan(b.start[i])) return false;
+    }
+    return true;
+  };
+  const ut: Videre[] = [];
+  const familier = new Set<string>();
+  const legg = (v: Videre) => {
+    const f = familie(v.apning);
+    if (ut.length >= antall || familier.has(f) || trent.has(`${v.apning.id}/${v.farge}`)) return;
+    familier.add(f);
+    ut.push(v);
+  };
+  for (const { apning, farge } of fra) {
+    const a = etterId.get(apning);
+    if (!a) continue;
+    const variant = apninger
+      .filter(
+        (b) =>
+          b.start.length > a.start.length &&
+          familie(b) === familie(a) &&
+          b.navn !== a.navn &&
+          a.start.every((s, i) => b.start[i] === s) &&
+          !trent.has(`${b.id}/${farge}`) &&
+          folger(a, b, farge),
+      )
+      .sort((x, y) => y.partier - x.partier)[0];
+    if (variant) legg({ apning: variant, farge, grunn: 'variant', fra: a });
+  }
+  for (const { apning, farge } of fra) {
+    const a = etterId.get(apning);
+    if (a) legg({ apning: a, farge: farge === 'hvit' ? 'sort' : 'hvit', grunn: 'farge', fra: a });
   }
   return ut;
 }

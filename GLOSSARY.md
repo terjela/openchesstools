@@ -184,7 +184,7 @@ Stegene brukeren tar i en **Åpning** med én farge, og hvert steg er et **Trof�
 _Avoid_: Level, nivå
 
 **Åpningsbilde**:
-Et **Trofé** som viser en figur for en **Åpningsfamilie**. Det vinnes når nok **Stillinger** i familien sitter i **Repetisjonen** (har nådd samme trinn som **Mestring** regner som sittende), uansett farge og hvilken **Åpning** i den. Det tar altså minst to dager, så det kan ikke vinnes i én økt. Bare de mest spilte familiene har et åpningsbilde. Stigen i hver åpning bruker det samme bildet.
+Et **Trofé** som viser en figur for en **Åpningsfamilie**. Det vinnes når nok **Stillinger** i familien sitter i **Repetisjonen** (har nådd samme trinn som **Mestring** regner som sittende), uansett farge og hvilken **Åpning** i den. Det tar altså minst to dager, så det kan ikke vinnes i én økt. Bare de mest spilte familiene har et åpningsbilde. Stigen i hver åpning bruker det samme bildet. På kortet for familien i oversikten kommer bildet frem bit for bit, én bit for hver stilling som sitter.
 _Avoid_: Maskot, figur
 
 **Funn**:

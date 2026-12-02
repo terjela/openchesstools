@@ -210,6 +210,14 @@ export const nb = {
     },
     ingenRepetisjon: 'Ingenting å repetere ennå',
     pagaende: 'Fortsett der du slapp',
+    sisteUke: 'Siste sju dager',
+    ukeNye: (n: number): string => (n === 1 ? 'ny stilling' : 'nye stillinger'),
+    ukeSitter: (n: number): string => (n === 1 ? 'stilling til sitter' : 'flere stillinger sitter'),
+    ukeSteg: (n: number): string => (n === 1 ? 'nytt steg' : 'nye steg'),
+    byggVidere: 'Bygg videre',
+    byggVidereHjelp: 'Forslag ut fra åpningene du har tatt steg i.',
+    videreVariant: (fra: string) => `Går videre fra ${fra} og følger trekkene du alt spiller.`,
+    videreFarge: (farge: string) => `Du har tatt steg med ${farge.toLowerCase()}. Lær åpningen fra den andre siden også.`,
     slettTittel: 'Slett fremdrift',
     slettKreverNett: 'Fremdriften ble ikke slettet. Når du er logget inn, slettes den på serveren, og da må du være på nett.',
     slettEn: (variant: string, farge: string) =>
@@ -431,6 +439,8 @@ export const nb = {
       nyttBilde: 'Nytt åpningsbilde!',
       bildeKrav: (n: number) => `Få ${n} stillinger i denne åpningen til å sitte, med hvit og sort til sammen`,
       hylleBilder: 'Åpningsbilder',
+      bildeAvduket: (navn: string, n: number, krav: number) => `Åpningsbildet for ${navn}: ${n} av ${krav} stillinger sitter`,
+      bildeVunnet: (navn: string) => `Åpningsbildet for ${navn} er vunnet`,
       hylleBilderHjelp: (n: number) =>
         `De mest spilte åpningene har hvert sitt bilde. Du vinner det når ${n} stillinger i åpningen sitter, i hvilken som helst variant og med hvit og sort til sammen. En stilling sitter når du klarer den igjen når den kommer tilbake dagen etter.`,
       funnet: 'Du fant den!',

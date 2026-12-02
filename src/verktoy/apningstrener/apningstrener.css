@@ -200,9 +200,51 @@
   }
 }
 
+/* Fremgangen siste sju dager, over kortene: tallene i tittelskriften, som i en trykt oversikt. */
+.ukefremgang {
+  margin: -4px 0 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 20px;
+  color: var(--dempet);
+  font-size: 14px;
+}
+
+.ukefremgang-tittel {
+  font-family: var(--skrift-notasjon);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--messing-tekst);
+}
+
+.ukefremgang strong {
+  font-family: var(--skrift-tittel);
+  font-weight: 400;
+  font-size: 26px;
+  line-height: 1;
+  color: var(--tekst);
+}
+
 /* Kortene i «Fortsett der du slapp»: én åpningsfamilie per kort, med én rad per åpning og farge. */
 .pagaende {
   gap: 8px;
+}
+
+/* Familienavnet med åpningsbildet ved siden av. */
+.pagaende-topp {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.bygg-videre {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
 
 .pagaende-rader {

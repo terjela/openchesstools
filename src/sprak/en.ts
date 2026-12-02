@@ -205,6 +205,14 @@ export const en: Tekst = {
     },
     ingenRepetisjon: 'Nothing to review yet',
     pagaende: 'Continue where you left off',
+    sisteUke: 'Last seven days',
+    ukeNye: (n: number) => (n === 1 ? 'new position' : 'new positions'),
+    ukeSitter: (n: number) => (n === 1 ? 'more position sticks' : 'more positions stick'),
+    ukeSteg: (n: number) => (n === 1 ? 'new step' : 'new steps'),
+    byggVidere: 'Build on it',
+    byggVidereHjelp: 'Suggestions based on the openings you have climbed steps in.',
+    videreVariant: (fra: string) => `Continues from ${fra} and follows the moves you already play.`,
+    videreFarge: (farge: string) => `You have climbed steps as ${farge.toLowerCase()}. Learn the opening from the other side too.`,
     slettTittel: 'Delete progress',
     slettKreverNett: 'The progress was not deleted. When you are signed in, it is deleted on the server, so you need to be online.',
     slettEn: (variant: string, farge: string) =>
@@ -414,6 +422,8 @@ export const en: Tekst = {
       nyttFunn: 'New find!',
       nyttBilde: 'New opening picture!',
       bildeKrav: (n: number) => `Get ${n} positions in this opening to stick, with white and black together`,
+      bildeAvduket: (navn: string, n: number, krav: number) => `Opening picture for ${navn}: ${n} of ${krav} positions stick`,
+      bildeVunnet: (navn: string) => `Opening picture for ${navn} won`,
       hylleBilder: 'Opening pictures',
       hylleBilderHjelp: (n: number) =>
         `The most played openings each have their own picture. You win it once ${n} positions in the opening stick, in any variation and with white and black together. A position sticks when you get it right again when it comes back the next day.`,

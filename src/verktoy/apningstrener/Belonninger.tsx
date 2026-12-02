@@ -19,6 +19,7 @@ import {
   bildeFor,
   bildeI,
   bildetittel,
+  bildetrofe,
   figur,
   funnFor,
   gradFor,
@@ -243,6 +244,29 @@ export function useTrofebilde(id: string, apningsnavn?: string): string | null {
     ? `funn-${funn.id}`
     : (bildeI(id) ?? (apningstrofe(id) && apningsnavn ? bildeFor(apningsnavn) : null));
   return onsket && bilder.has(onsket) ? `${DATA}/trofeer/${onsket}.webp` : null;
+}
+
+/**
+ * Åpningsbildet på kortet for en åpningsfamilie i oversikten. Det kommer frem bit for bit, én bit for
+ * hver stilling som sitter, til det er vunnet (se «Åpningsbilde» i GLOSSARY.md). Det som ikke er kommet
+ * frem, skimtes i grått. Ingenting vises når familien ikke har noe bilde.
+ */
+export function Bildeavduking({ bilde, navn, sitter, vunnet, storrelse = 52 }: { bilde: string; navn: string; sitter: number; vunnet: boolean; storrelse?: number }) {
+  const foto = useTrofebilde(bildetrofe(bilde));
+  if (!foto) return null;
+  const biter = vunnet ? BILDEKRAV : Math.min(sitter, BILDEKRAV);
+  return (
+    <span
+      className={`avduking${vunnet ? ' vunnet' : ''}`}
+      style={{ '--avduket': biter / BILDEKRAV, '--biter': BILDEKRAV, width: storrelse, height: storrelse } as CSSProperties}
+      role="img"
+      aria-label={vunnet ? t.bildeVunnet(navn) : t.bildeAvduket(navn, biter, BILDEKRAV)}
+      title={vunnet ? t.bildeVunnet(navn) : t.bildeAvduket(navn, biter, BILDEKRAV)}
+    >
+      <img className="avduking-skygge" src={foto} alt="" />
+      <img className="avduking-bilde" src={foto} alt="" />
+    </span>
+  );
 }
 
 const IKON: Record<string, ReactNode> = {

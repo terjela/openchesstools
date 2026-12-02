@@ -39,6 +39,9 @@ import {
   milepaeler,
   nesteSteg,
   erNesten,
+  byggVidere,
+  fremgangSiden,
+  DAG,
   OPPLASINGSKRAV,
   rekkestatus,
   DAGSKRAV,
@@ -63,9 +66,9 @@ import { erStraff, mottrekkEtterBehov, tabberEtterBehov, tabbestorrelse, velgTab
 import type { Role } from 'chessops/types';
 import { type Linje, analyser, kjentVurdering, vurderingAv, vurderStilling } from './motor';
 import { hentStillingslager } from './stillingslager';
-import { type Feiring, Feiringskort, Kombo, Konfetti, Rekkestripe, hentBilder } from './Belonninger';
+import { type Feiring, Bildeavduking, Feiringskort, Kombo, Konfetti, Rekkestripe, hentBilder } from './Belonninger';
 import { spillLyd } from './lyd';
-import { type Trofe, FEILFRI_LINJE, FORSTE_LINJE, KOMBOMAL, MIN_FEILFRI, MIN_PLETTFRI, fraBilder, funnI, figur, fraMilepaeler, fraSvar, kombotrofe, nye, stiger } from './trofeer';
+import { type Trofe, FEILFRI_LINJE, FORSTE_LINJE, KOMBOMAL, MIN_FEILFRI, MIN_PLETTFRI, fraBilder, funnI, figur, fraMilepaeler, fraSvar, kombotrofe, nye, stiger, apningstrofe, bildeFor, bildestillinger, bildetrofe } from './trofeer';
 import { Stegmaler } from './Stegmaler';
 import './apningstrener.css';
 
@@ -112,6 +115,9 @@ const hentNavn = () =>
       return {};
     },
   ));
+
+/** Trofeene med de nye lagt til, uten å ta med et som alt er der. */
+const medNye = (har: Trofe[], nye: Trofe[]) => [...har, ...nye.filter((n) => !har.some((x) => x.id === n.id))];
 
 /** Gir nettleseren pusterom mellom tunge utregninger, så siden kan brukes mens de går. */
 const pust = () => new Promise<void>((ok) => setTimeout(ok));
@@ -296,7 +302,7 @@ function Velg() {
         );
         if (!vunnet.length) return;
         await lagreTrofeer(vunnet);
-        if (!avbrutt) setTrofeer([...har, ...vunnet]);
+        if (!avbrutt) setTrofeer((f) => medNye(f, vunnet));
       } catch {
         // Uten databasen vises stigene som de var.
       }
@@ -305,10 +311,62 @@ function Velg() {
       avbrutt = true;
     };
   }, [svarHentet, svar, oversikt, niva]);
+  // Åpningsbildene brukeren alt har fortjent, deles også ut i det stille, så et bilde som er kommet helt
+  // frem på kortet, også er vunnet.
+  useEffect(() => {
+    if (!svarHentet || !oversikt || oversikt === 'mangler' || !svar.length) return;
+    let avbrutt = false;
+    const navn = new Map(oversikt.apninger.map((a) => [a.id, a.navn]));
+    void (async () => {
+      try {
+        const [bilder, har] = await Promise.all([hentBilder(), alleTrofeer()]);
+        const vunnet = nye(
+          har.map((x) => x.id),
+          fraBilder(svar, (id) => navn.get(id), bilder),
+          Date.now(),
+        );
+        if (!vunnet.length) return;
+        await lagreTrofeer(vunnet);
+        if (!avbrutt) setTrofeer((f) => medNye(f, vunnet));
+      } catch {
+        // Som over.
+      }
+    })();
+    return () => {
+      avbrutt = true;
+    };
+  }, [svarHentet, svar, oversikt]);
   const nesten = (r: Pagaende) => {
     const st = stigestatus[`${r.apning}/${r.farge}`];
     return Boolean(st) && erNesten(nesteSteg(st));
   };
+  // Fremgangen siste sju dager, øverst over kortene.
+  const [apnet] = useState(() => Date.now());
+  const uka = useMemo(() => {
+    if (!svar.length) return null;
+    const grense = apnet - 7 * DAG;
+    return { ...fremgangSiden(svar, grense), steg: trofeer.filter((x) => x.tid >= grense && apningstrofe(x.id)).length };
+  }, [svar, trofeer, apnet]);
+  // Forslag om hva brukeren kan bygge videre med, fra åpningene med minst ett steg.
+  const videre = useMemo(
+    () =>
+      oversikt && oversikt !== 'mangler'
+        ? byggVidere(
+            oversikt.apninger,
+            svar,
+            stiger(trofeer).map(({ apning, farge }) => ({ apning, farge })),
+            3,
+          )
+        : [],
+    [oversikt, svar, trofeer],
+  );
+  // Hvor mange stillinger som sitter for hvert åpningsbilde, og hvilke bilder som er vunnet.
+  const bildeantall = useMemo(() => {
+    if (!oversikt || oversikt === 'mangler') return new Map<string, number>();
+    const navn = new Map(oversikt.apninger.map((a) => [a.id, a.navn]));
+    return bildestillinger(svar, (id) => navn.get(id));
+  }, [oversikt, svar]);
+  const vunneBilder = useMemo(() => new Set(trofeer.map((x) => x.id)), [trofeer]);
   // Den høyeste graden brukeren har vunnet i hver åpning og farge.
   const grader = useMemo(() => new Map(stiger(trofeer).map((x) => [`${x.apning}/${x.farge}`, x.grad])), [trofeer]);
 
@@ -411,106 +469,178 @@ function Velg() {
       {pagaende.length > 0 && (
         <section>
           <h2 className="seksjonstittel">{t.pagaende}</h2>
+          {uka && (uka.nye > 0 || uka.sitter > 0 || (valg.belonninger && uka.steg > 0)) && (
+            <p className="ukefremgang">
+              <span className="ukefremgang-tittel">{t.sisteUke}</span>
+              {uka.nye > 0 && (
+                <span>
+                  <strong>{uka.nye}</strong> {t.ukeNye(uka.nye)}
+                </span>
+              )}
+              {uka.sitter > 0 && (
+                <span>
+                  <strong>{uka.sitter}</strong> {t.ukeSitter(uka.sitter)}
+                </span>
+              )}
+              {valg.belonninger && uka.steg > 0 && (
+                <span>
+                  <strong>{uka.steg}</strong> {t.ukeSteg(uka.steg)}
+                </span>
+              )}
+            </p>
+          )}
           <div className="kortnett">
-            {pagaende.map((g) => (
-              <section key={g.familie} className="kort pagaende">
-                <h3>{t.apningsnavn(g.familie)}</h3>
-                <ul className="pagaende-rader">
-                  {/* Rader som nesten har nådd neste steg, står først; ellers som i treet. */}
-                  {[...g.rader]
-                    .sort((x, y) => Number(nesten(y)) - Number(nesten(x)))
-                    .map((r) => {
-                      // Når åpningen er familiens egen, står navnet alt i overskriften.
-                      const variant = nyttNavn(r.navn, g.familie);
-                      const navnet = t.apningsnavn(variant ?? g.familie);
-                      const nokkel = `${r.apning}/${r.farge}`;
-                      const menyApen = meny === nokkel;
-                      return (
-                        <li key={nokkel} className={nesten(r) ? 'nesten' : undefined}>
-                          {/* Hele raden er lenken. Fargen står som prikk og ord; varianten, om noen, står først. */}
-                          <div className="pagaende-rad">
-                            <Link to={nokkel} className="pagaende-lenke" aria-label={t.fortsettHjelp(navnet, t[r.farge])}>
-                              <span className={`fargeprikk ${r.farge}`} aria-hidden="true" />
-                              <span className="pagaende-tekst">
-                                <span className="pagaende-navn">{variant ? t.apningsnavn(variant) : t[r.farge]}</span>
-                                <span className="dempet">
-                                  {variant && `${t[r.farge]} · `}
-                                  {repetisjonstekst(r.status)}
+            {pagaende.map((g) => {
+              // Bildet til åpningen i familien som er brukt sist.
+              const sist = g.rader.reduce((a, b) => (b.siste > a.siste ? b : a));
+              const bilde = bildeFor(sist.navn);
+              return (
+                <section key={g.familie} className="kort pagaende">
+                  <div className="pagaende-topp">
+                    <h3>{t.apningsnavn(g.familie)}</h3>
+                    {valg.belonninger && (
+                      <Bildeavduking
+                        bilde={bilde}
+                        navn={t.apningsnavn(g.familie)}
+                        sitter={bildeantall.get(bilde) ?? 0}
+                        vunnet={vunneBilder.has(bildetrofe(bilde))}
+                      />
+                    )}
+                  </div>
+                  <ul className="pagaende-rader">
+                    {/* Rader som nesten har nådd neste steg, står først; ellers som i treet. */}
+                    {[...g.rader]
+                      .sort((x, y) => Number(nesten(y)) - Number(nesten(x)))
+                      .map((r) => {
+                        // Når åpningen er familiens egen, står navnet alt i overskriften.
+                        const variant = nyttNavn(r.navn, g.familie);
+                        const navnet = t.apningsnavn(variant ?? g.familie);
+                        const nokkel = `${r.apning}/${r.farge}`;
+                        const menyApen = meny === nokkel;
+                        return (
+                          <li key={nokkel} className={nesten(r) ? 'nesten' : undefined}>
+                            {/* Hele raden er lenken. Fargen står som prikk og ord; varianten, om noen, står først. */}
+                            <div className="pagaende-rad">
+                              <Link to={nokkel} className="pagaende-lenke" aria-label={t.fortsettHjelp(navnet, t[r.farge])}>
+                                <span className={`fargeprikk ${r.farge}`} aria-hidden="true" />
+                                <span className="pagaende-tekst">
+                                  <span className="pagaende-navn">{variant ? t.apningsnavn(variant) : t[r.farge]}</span>
+                                  <span className="dempet">
+                                    {variant && `${t[r.farge]} · `}
+                                    {repetisjonstekst(r.status)}
+                                  </span>
+                                  {stigestatus[nokkel] && (
+                                    <Stegmaler
+                                      neste={nesteSteg(stigestatus[nokkel])}
+                                      grad={grader.get(nokkel)}
+                                      belonninger={valg.belonninger}
+                                    />
+                                  )}
                                 </span>
-                                {stigestatus[nokkel] && (
-                                  <Stegmaler
-                                    neste={nesteSteg(stigestatus[nokkel])}
-                                    grad={grader.get(nokkel)}
-                                    belonninger={valg.belonninger}
-                                  />
-                                )}
-                              </span>
-                              <span className="pagaende-pil" aria-hidden="true">
-                                ›
-                              </span>
-                            </Link>
-                            <button
-                              type="button"
-                              className="meny-knapp"
-                              aria-expanded={menyApen}
-                              aria-label={t.flereValg(navnet, t[r.farge])}
-                              title={t.flereValg(navnet, t[r.farge])}
-                              onClick={() => setMeny(menyApen ? null : nokkel)}
-                            >
-                              <span aria-hidden="true">⋯</span>
-                            </button>
-                          </div>
-                          {menyApen && (
-                            <div className="pagaende-meny" onKeyDown={(e) => e.key === 'Escape' && setMeny(null)}>
+                                <span className="pagaende-pil" aria-hidden="true">
+                                  ›
+                                </span>
+                              </Link>
                               <button
                                 type="button"
-                                className="knapp sekundar liten"
-                                onClick={() => {
-                                  setMeny(null);
-                                  setSletter({ familie: g.familie, rader: [r], alle: false });
-                                }}
+                                className="meny-knapp"
+                                aria-expanded={menyApen}
+                                aria-label={t.flereValg(navnet, t[r.farge])}
+                                title={t.flereValg(navnet, t[r.farge])}
+                                onClick={() => setMeny(menyApen ? null : nokkel)}
                               >
-                                {t.slettDenne}
+                                <span aria-hidden="true">⋯</span>
                               </button>
-                              {g.rader.length > 1 && (
+                            </div>
+                            {menyApen && (
+                              <div className="pagaende-meny" onKeyDown={(e) => e.key === 'Escape' && setMeny(null)}>
                                 <button
                                   type="button"
                                   className="knapp sekundar liten"
                                   onClick={() => {
                                     setMeny(null);
-                                    setSletter({ familie: g.familie, rader: g.rader, alle: true });
+                                    setSletter({ familie: g.familie, rader: [r], alle: false });
                                   }}
                                 >
-                                  {t.slettHeleFamilien(t.apningsnavn(g.familie))}
+                                  {t.slettDenne}
                                 </button>
-                              )}
-                            </div>
-                          )}
-                        </li>
-                      );
-                    })}
-                </ul>
-                {sletter?.familie === g.familie && (
-                  <div className="bekreft" role="alertdialog" aria-label={t.slettTittel}>
-                    <p>
-                      {sletter.alle
-                        ? t.slettAlle(t.apningsnavn(g.familie))
-                        : t.slettEn(t.apningsnavn(nyttNavn(sletter.rader[0].navn, g.familie) ?? g.familie), t[sletter.rader[0].farge])}
-                    </p>
-                    {kunneIkkeSlette === sletter && <p role="alert">{t.slettKreverNett}</p>}
-                    <div className="knapperad">
-                      <button type="button" className="knapp fare liten" onClick={bekreftSlett}>
-                        {t.slett}
-                      </button>
-                      <button type="button" className="knapp sekundar liten" onClick={() => setSletter(null)}>
-                        {t.avbryt}
-                      </button>
+                                {g.rader.length > 1 && (
+                                  <button
+                                    type="button"
+                                    className="knapp sekundar liten"
+                                    onClick={() => {
+                                      setMeny(null);
+                                      setSletter({ familie: g.familie, rader: g.rader, alle: true });
+                                    }}
+                                  >
+                                    {t.slettHeleFamilien(t.apningsnavn(g.familie))}
+                                  </button>
+                                )}
+                              </div>
+                            )}
+                          </li>
+                        );
+                      })}
+                  </ul>
+                  {sletter?.familie === g.familie && (
+                    <div className="bekreft" role="alertdialog" aria-label={t.slettTittel}>
+                      <p>
+                        {sletter.alle
+                          ? t.slettAlle(t.apningsnavn(g.familie))
+                          : t.slettEn(t.apningsnavn(nyttNavn(sletter.rader[0].navn, g.familie) ?? g.familie), t[sletter.rader[0].farge])}
+                      </p>
+                      {kunneIkkeSlette === sletter && <p role="alert">{t.slettKreverNett}</p>}
+                      <div className="knapperad">
+                        <button type="button" className="knapp fare liten" onClick={bekreftSlett}>
+                          {t.slett}
+                        </button>
+                        <button type="button" className="knapp sekundar liten" onClick={() => setSletter(null)}>
+                          {t.avbryt}
+                        </button>
+                      </div>
                     </div>
-                  </div>
-                )}
-              </section>
-            ))}
+                  )}
+                </section>
+              );
+            })}
           </div>
+        </section>
+      )}
+
+      {videre.length > 0 && (
+        <section className="bygg-videre" aria-labelledby="bygg-videre-tittel">
+          <div>
+            <h2 id="bygg-videre-tittel" className="seksjonstittel">
+              {t.byggVidere}
+            </h2>
+            <p className="dempet">{t.byggVidereHjelp}</p>
+          </div>
+          <ul className="anbefalte">
+            {videre.map((v) => (
+              <li key={`${v.apning.id}/${v.farge}`}>
+                <Link
+                  to={`${v.apning.id}/${v.farge}`}
+                  className="kort anbefalt"
+                  aria-label={`${t.trenSom(t.apningsnavn(v.apning.navn))} ${t[v.farge].toLowerCase()}`}
+                >
+                  <h3>{t.apningsnavn(v.apning.navn)}</h3>
+                  <p className="notasjon">{v.apning.start.map(t.san).join(' ')}</p>
+                  <p className="dempet">
+                    {v.grunn === 'variant'
+                      ? t.videreVariant(t.apningsnavn(v.fra.navn))
+                      : t.videreFarge(t[v.farge === 'hvit' ? 'sort' : 'hvit'])}
+                  </p>
+                  <span className="anbefalt-handling">
+                    <Bonde farge={v.farge} />
+                    {t.trenSomFarge(t[v.farge])}
+                    <span className="anbefalt-pil" aria-hidden="true">
+                      →
+                    </span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
 

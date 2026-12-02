@@ -35,6 +35,8 @@ import {
   velgMottrekk,
   vurderTrekk,
   anbefalinger,
+  byggVidere,
+  fremgangSiden,
   repetisjonsstatus,
   ETTER_FEIL,
   OKTPAUSE,
@@ -319,6 +321,69 @@ describe('repetisjon', () => {
     expect(to.get('hvit p')).toMatchObject({ trinn: 2, bom: 2, forfall: 3 * DAG + 1.5 * DAG });
     const toForste = repetisjoner([svar('p', 0, 'feil'), svar('p', DAG, 'feil'), svar('p', 2 * DAG, 'riktig')]);
     expect(toForste.get('hvit p')!.forfall).toBe(3 * DAG);
+  });
+});
+
+describe('fremgang siden', () => {
+  const a = epd(spill(['e4']));
+  const b = epd(spill(['d4']));
+  it('teller nye stillinger og hvor mange flere som sitter', () => {
+    const alle = [svar(a, 0, 'riktig'), svar(a, DAG, 'riktig'), svar(b, 3 * DAG, 'riktig'), svar(b, 4 * DAG, 'riktig')];
+    // Før dag 2 var a sett, men satt ikke. Etter: a sitter, b er ny og sitter.
+    expect(fremgangSiden(alle, DAG / 2)).toEqual({ nye: 1, sitter: 2 });
+    expect(fremgangSiden(alle, 5 * DAG)).toEqual({ nye: 0, sitter: 0 });
+  });
+  it('går aldri under null når stillinger faller ut', () => {
+    expect(fremgangSiden([svar(a, 0, 'riktig'), svar(a, DAG, 'riktig'), svar(a, 2 * DAG, 'feil')], 1.5 * DAG).sitter).toBe(0);
+  });
+});
+
+describe('bygg videre', () => {
+  const info = (id: string, navn: string, start: string, partier: number): Apningsinfo => ({
+    id,
+    eco: 'C50',
+    navn,
+    start: start.split(' '),
+    startEpd: '',
+    partier,
+  });
+  const liste = [
+    info('it', 'Italian Game', 'e4 e5 Nf3 Nc6 Bc4', 300),
+    info('tk', 'Italian Game: Two Knights Defense', 'e4 e5 Nf3 Nc6 Bc4 Nf6', 200),
+    info('gp', 'Italian Game: Giuoco Piano', 'e4 e5 Nf3 Nc6 Bc4 Bc5', 250),
+    info('ruy', 'Ruy Lopez', 'e4 e5 Nf3 Nc6 Bb5', 100),
+  ];
+  const hvit = (trekk: string[], san: string, tid = 0): Svar => ({ ...svar(epd(spill(trekk)), tid, 'riktig', san), farge: 'hvit', apning: 'it' });
+
+  it('foreslår den mest spilte varianten videre, så den andre fargen', () => {
+    const s = [hvit(['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Nf6'], 'Ng5')];
+    expect(byggVidere(liste, s, [{ apning: 'it', farge: 'hvit' }], 3).map((v) => `${v.apning.id} ${v.farge} ${v.grunn}`)).toEqual([
+      'gp hvit variant',
+    ]);
+    // Den andre fargen er i samme familie, så den kommer bare når familien ikke alt har et forslag.
+    expect(byggVidere(liste.slice(0, 1), s, [{ apning: 'it', farge: 'hvit' }], 3).map((v) => `${v.apning.id} ${v.farge} ${v.grunn}`)).toEqual([
+      'it sort farge',
+    ]);
+  });
+
+  it('hopper over varianter som bryter med trekkene brukeren spiller', () => {
+    // Sort i trekket etter 5...Bc5 er ikke brukerens; men som sort har brukeren valgt 3...Nf6, ikke 3...Bc5.
+    const sort: Svar = { ...svar(epd(spill(['e4', 'e5', 'Nf3', 'Nc6', 'Bc4'])), 0, 'riktig', 'Nf6'), farge: 'sort', apning: 'it' };
+    const v = byggVidere(liste, [sort], [{ apning: 'it', farge: 'sort' }], 3);
+    expect(v.map((x) => x.apning.id)).toEqual(['tk']);
+  });
+
+  it('hopper over varianter med samme navn som åpningen de går videre fra', () => {
+    const s = [hvit(['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Nf6'], 'Ng5')];
+    const medSamme = [...liste, info('it2', 'Italian Game', 'e4 e5 Nf3 Nc6 Bc4 Bc5 c3', 900)];
+    expect(byggVidere(medSamme, s, [{ apning: 'it', farge: 'hvit' }], 3).map((v) => v.apning.id)).toEqual(['gp']);
+  });
+
+  it('foreslår ikke det brukeren alt trener', () => {
+    const s = [hvit(['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Nf6'], 'Ng5'), { ...hvit(['e4'], 'x'), apning: 'gp' }, { ...hvit(['e4'], 'x'), apning: 'tk' }];
+    // Variantene trenes alt som hvit, så det som er igjen, er den andre fargen.
+    expect(byggVidere(liste, s, [{ apning: 'it', farge: 'hvit' }], 3).map((v) => `${v.apning.id} ${v.farge}`)).toEqual(['it sort']);
+    expect(byggVidere(liste, [...s, { ...hvit(['e4'], 'x'), farge: 'sort' }], [{ apning: 'it', farge: 'hvit' }], 3)).toEqual([]);
   });
 });
 
