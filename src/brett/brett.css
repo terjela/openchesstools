@@ -188,8 +188,38 @@
   opacity: 0.45;
 }
 
+/* Liggende stolpe over brettet (økten på mobil): den hvite delen vokser fra venstre, og tallet står i enden til den som står best. */
+.vurderingsstolpe.liggende {
+  border-radius: 0;
+}
+
+.vurderingsstolpe.liggende .vurderingsstolpe-hvit {
+  inset: 0 auto 0 0;
+  height: auto;
+  width: calc(var(--hvit) * 100%);
+  transition: width 0.4s ease;
+}
+
+.vurderingsstolpe.liggende::after {
+  inset: 0 auto 0 50%;
+  width: 1px;
+  height: auto;
+}
+
+.vurderingsstolpe.liggende .vurderingsstolpe-tall {
+  inset: 0 auto 0 6px;
+  display: flex;
+  align-items: center;
+  line-height: 1;
+}
+
+.vurderingsstolpe.liggende .vurderingsstolpe-tall.hos-sort {
+  inset: 0 6px 0 auto;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .vurderingsstolpe-hvit {
+  .vurderingsstolpe-hvit,
+  .vurderingsstolpe.liggende .vurderingsstolpe-hvit {
     transition: none;
   }
 }
