@@ -441,7 +441,14 @@ export const nb = {
       nesteFigur: (brikke: string, om: number) =>
         `${om === 1 ? '1 dag' : `${om} dager`} til ${brikke.toLowerCase()}`,
       sisteFigur: 'Du har nådd den siste figuren.',
-      fridager: (n: number) => (n === 1 ? '1 fridag spart' : `${n} fridager spart`),
+      fridager: (n: number) => (n === 0 ? 'Ingen fridager spart' : n === 1 ? '1 fridag spart' : `${n} fridager spart`),
+      nesteFridag: (om: number) => `neste om ${om === 1 ? '1 dag' : `${om} dager`}`,
+      paRad: (dager: number): string => (dager === 1 ? 'dag på rad' : 'dager på rad'),
+      om: (dager: number) => `om ${dager === 1 ? '1 dag' : `${dager} dager`}`,
+      brettBeskrevet: (trent: number, av: number) => `De siste ${av} dagene på et sjakkbrett: du har trent ${trent} av dem`,
+      brettForklart: (igjen: number) =>
+        `De siste 64 dagene, fra a1 til i dag på h8. Hold rekken i ${igjen === 1 ? '1 dag' : `${igjen} dager`} til, så er hele brettet ditt.`,
+      brettFullt: (n: number) => (n === 1 ? 'Hele brettet er ditt: 64 dager på rad.' : `Hele brettet er ditt, ${n} ganger: ${n * 64} dager på rad.`),
       lengst: (n: number) => `Lengste rekke: ${n === 1 ? '1 dag' : `${n} dager`}`,
       kombo: (n: number) => `Kombo ×${n}`,
       komboHjelp: 'Svar på rad uten feil og uten hint',
@@ -462,7 +469,7 @@ export const nb = {
       hylleFunn: 'Funn',
       hylleFunnHjelp:
         'Åpninger og varianter med navn som er verdt å samle på. Du finner dem ved å spille deg inn i dem uten feil mens du trener, i hvilken som helst åpning.',
-      nyFigur: 'Ny rekkefigur!',
+      nyFigur: (brikke: string) => `Forfremmet til ${brikke.toLowerCase()}!`,
       rekkenVokser: 'Rekken vokser!',
       videre: 'Videre',
       flere: (n: number) => `+ ${n} til`,

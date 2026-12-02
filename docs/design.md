@@ -26,6 +26,7 @@ Prinsippene over er retningen. Dette er hvordan de er brukt her, så nye deler p
 - **Skriftene.** Newsreader til overskrifter og store tall, i vekt 600 (`--skrift-tittel-vekt`). Den har optisk størrelse, så den er like lesbar i små titler som i store, og tallene står på linjen. Schibsted Grotesk til brødtekst – laget for Schibsted i Oslo, så den har norsk opphav. Azeret Mono til notasjon og koordinater.
 - **Bakgrunnen.** Et svakt sjakkbrettmønster som toner ut nedover, et lys ovenfra og litt papirkorn, alt i én bakgrunn som ruller med siden. Ingen lag ligger fast i vinduet, for da glir de forbi hverandre og bakgrunnen ser todelt ut. Toppen ligger rett på bakgrunnen, skilt fra innholdet med dobbel linje.
 - **Bevegelse.** Når siden lastes, tegnes springertrekket i logoen, og innholdet kommer til syne del for del. Ellers er det rolig: brettet og treningen skal ikke forstyrres.
+- **Belønningene.** Rekkefigurene er laget av tre og metall – buksbom, valnøtt, bronse, sølv og gull – i samme rekkefølge som gradene på trofeene, ikke i godterifarger. Som brikkefargene følger materialene ikke temaet. Rekken vises også på et sjakkbrett med de siste 64 dagene, der dagene lyser i messing.
 - **Brett og brikkefarger.** Brettet følger temaet. Hvitt og sort som brikkefarger (fargevalg, vurderingsstolpen) er faste og følger ikke temaet.
 
 Skriftene hentes fra Google Fonts i `index.html`. Bytter man skrift, må personvernerklæringen fortsatt stemme (den nevner Google Fonts), og `sw.js` tar vare på skriftene så appen virker uten nett.

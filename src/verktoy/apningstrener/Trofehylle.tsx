@@ -16,10 +16,11 @@ import {
   milepaeler,
   nesteSteg,
   rekkestatus,
+  rekkebrett,
   repetisjoner,
 } from './logikk';
-import { ALLE_FUNN, BILDEKRAV, bildeFor, bildestillinger, bildetittel, bildetrofe, fraBilder, type Stige, type Trofe, FIGURER, apningstrofe, fraMilepaeler, fellesPaHylla, fraSvar, gradFor, nye, stiger } from './trofeer';
-import { Brikkefigur, Rekkestripe, Trofemerke, hentBilder, trofetekst, useTrofebilde } from './Belonninger';
+import { ALLE_FUNN, BILDEKRAV, bildeFor, bildestillinger, bildetittel, bildetrofe, fraBilder, type Stige, type Trofe, apningstrofe, fraMilepaeler, fellesPaHylla, fraSvar, gradFor, nye, stiger } from './trofeer';
+import { Rekkebrett, Rekkestripe, Rekkevei, Trofemerke, hentBilder, trofetekst, useTrofebilde } from './Belonninger';
 import { Stegmaler } from './Stegmaler';
 import { hentStillingslager } from './stillingslager';
 import './trofehylle.css';
@@ -244,6 +245,7 @@ export default function Trofehylle() {
   // Rekken regnes fra da siden ble åpnet; den endrer seg ikke mens hylla står åpen.
   const [na] = useState(() => Date.now());
   const status = useMemo(() => rekkestatus(svar ?? [], na), [svar, na]);
+  const brettet = useMemo(() => rekkebrett(svar ?? [], na), [svar, na]);
   const vunne = useMemo(() => new Map(trofeer.map((x) => [x.id, x.tid])), [trofeer]);
   const stigene = useMemo(() => stiger(trofeer), [trofeer]);
   // Åpningene brukeren trener, fra første svar, med stigen om den er begynt. Sist brukt først.
@@ -307,24 +309,8 @@ export default function Trofehylle() {
             </h2>
             <div className="kort hylle-rekke">
               <Rekkestripe status={status} stor />
-              <p className="dempet">
-                {t.lengst(status.lengst)} · {t.fridager(status.fridager)}
-              </p>
-              <ol className="figurstige" aria-label={t.figurene}>
-                {FIGURER.map((f) => {
-                  const nadd = status.lengst >= f.fra;
-                  return (
-                    <li key={f.brikke} className={nadd ? 'nadd' : undefined}>
-                      <Brikkefigur brikke={f.brikke} storrelse={44} last={!nadd} />
-                      <span className="figur-navn">
-                        {t.brikker[f.brikke]}
-                        <span className="kun-skjermleser">, {nadd ? t.nadd : t.ikkeNadd}</span>
-                      </span>
-                      <span className="dempet">{t.dager(f.fra)}</span>
-                    </li>
-                  );
-                })}
-              </ol>
+              <Rekkebrett dager={brettet} status={status} />
+              <Rekkevei status={status} />
             </div>
           </section>
 

@@ -28,6 +28,8 @@ import {
   plasser,
   rekke,
   rekkestatus,
+  rekkebrett,
+  BRETTDAGER,
   DAGSKRAV,
   MAKS_FRIDAGER,
   repetisjoner,
@@ -676,6 +678,26 @@ describe('rekke', () => {
   it('husker den lengste rekken etter at den er brutt', () => {
     const alle = [...dagene(1, 5), ...dagene(10, 11)];
     expect(rekkestatus(alle, dag(11))).toMatchObject({ dager: 2, lengst: 5 });
+  });
+
+  it('viser de siste dagene på brettet, med rekken, fridagene og treningen før', () => {
+    // Dag 1–2 trent, så et brudd. Dag 5–11 er en uke som gir en fridag, dag 12 dekkes av den.
+    const alle = [...dagene(1, 2), ...dagene(5, 11), ...trent(13)];
+    const brett = rekkebrett(alle, dag(14));
+    expect(brett).toHaveLength(BRETTDAGER);
+    const siste = brett.slice(-14); // dag 1 til dag 14
+    expect(siste).toEqual([
+      'trent', 'trent', null, null,
+      'rekke', 'rekke', 'rekke', 'rekke', 'rekke', 'rekke', 'rekke',
+      'fridag', 'rekke', null,
+    ]);
+  });
+
+  it('glemmer fridagene i en rekke som har røket', () => {
+    const alle = [...dagene(1, 7), ...trent(9), ...trent(13)];
+    const siste = rekkebrett(alle, dag(13)).slice(-13);
+    expect(siste.slice(0, 9)).toEqual(Array(7).fill('trent').concat([null, 'trent']));
+    expect(siste[12]).toBe('rekke');
   });
 });
 

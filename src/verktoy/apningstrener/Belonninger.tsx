@@ -1,9 +1,9 @@
 // Det som vises når belønninger er på: rekke-figuren, trofeene, kombo og feiringene.
 // Reglene ligger i trofeer.ts og logikk.ts; her er bare tegningene.
 
-import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react';
+import { type CSSProperties, type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { tekst } from '../../tekst';
-import { type Rekkestatus, DAGSKRAV, MAKS_FRIDAGER } from './logikk';
+import { type Rekkedag, type Rekkestatus, BRETTDAGER, DAGSKRAV, FRIDAG_HVER, MAKS_FRIDAGER } from './logikk';
 import {
   type Brikke,
   type Grad,
@@ -79,72 +79,108 @@ const ANSIKT: Record<Brikke, { x: number; y: number; ett?: boolean }> = {
   konge: { x: 32, y: 31 },
 };
 
-/** En sjakkbrikke med ansikt, tegnet i 64 × 64. */
-function Brikketegning({ brikke, sover }: { brikke: Brikke; sover?: boolean }) {
+/**
+ * Hva figurene er laget av: tre først, så metall i samme rekkefølge som gradene på trofeene. Fargene
+ * står i belonninger.css.
+ */
+const MATERIALE: Record<Brikke, string> = {
+  bonde: 'buksbom',
+  springer: 'valnott',
+  loper: 'bronse',
+  tarn: 'solv',
+  dronning: 'gull',
+  konge: 'gull',
+};
+
+/**
+ * En sjakkbrikke i sitt materiale, med et ansikt som er gravert inn, tegnet i 64 × 64. `omriss`: en
+ * figur som ikke er nådd ennå, bare stiplet kant.
+ */
+function Brikketegning({ brikke, sover, omriss }: { brikke: Brikke; sover?: boolean; omriss?: boolean }) {
+  // Hver tegning har sin egen toning, så den virker selv om en annen tegning på siden er skjult.
+  const toning = `materiale-${useId().replace(/[^a-z0-9]/gi, '')}`;
   const a = ANSIKT[brikke];
   const oyne = a.ett ? [a.x] : [a.x - 4.5, a.x + 4.5];
   return (
-    <g className="brikke">
-      <g className="brikke-kropp">
+    <g className={`brikke materiale-${MATERIALE[brikke]}${omriss ? ' omriss' : ''}`}>
+      {!omriss && (
+        <defs>
+          <linearGradient id={toning} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" className="m-lys" />
+            <stop offset="0.38" className="m-midt" />
+            <stop offset="0.7" className="m-glans" />
+            <stop offset="1" className="m-mork" />
+          </linearGradient>
+        </defs>
+      )}
+      <g className="brikke-kropp" fill={omriss ? undefined : `url(#${toning})`}>
         {KROPP[brikke]}
         <rect x="14" y="52" width="36" height="7" rx="3.5" />
       </g>
-      {oyne.map((x) =>
-        sover ? (
-          <path key={x} className="brikke-strek" d={`M${x - 2.5} ${a.y} q2.5 2 5 0`} />
-        ) : (
-          <g key={x}>
-            <circle className="brikke-oye" cx={x} cy={a.y} r="3" />
-            <circle className="brikke-pupill" cx={x + 0.6} cy={a.y + 0.4} r="1.5" />
-          </g>
-        ),
+      {!omriss && (
+        <g className="brikke-ansikt">
+          {oyne.map((x) =>
+            sover ? (
+              <path key={x} className="brikke-strek" d={`M${x - 2.5} ${a.y} q2.5 2 5 0`} />
+            ) : (
+              <circle key={x} className="brikke-oye" cx={x} cy={a.y} r="1.9" />
+            ),
+          )}
+          {!a.ett && <path className="brikke-strek" d={`M${a.x - 3.5} ${a.y + 5.5} q3.5 ${sover ? 1 : 3} 7 0`} />}
+        </g>
       )}
-      {!a.ett && <path className="brikke-strek" d={`M${a.x - 4} ${a.y + 6} q4 ${sover ? 1 : 4} 8 0`} />}
     </g>
   );
 }
 
 const FLAMME = 'M32 -6 C42 8 56 16 54 34 C53 50 42 60 32 60 C22 60 11 50 10 34 C9 22 17 18 19 8 C24 15 27 14 32 -6 Z';
 
+/** Hvor stor flammen er: den vokser jevnt med dagene og er full etter rundt to måneder. */
+const flammestorrelse = (dager: number) => Math.min(1, 0.6 + dager / 75);
+
 /**
- * Rekke-figuren: en sjakkbrikke som bytter form etter hvor lenge rekken har vart, med flammer bak
- * som vokser. Før rekken er i gang er den en bonde som sover.
+ * Rekke-figuren: en sjakkbrikke som bytter form og materiale etter hvor lenge rekken har vart. Bak den
+ * stiger det glør de første dagene, så kommer flammer som vokser. Før rekken er i gang er den en bonde
+ * som sover. `forfrem`: brikken har nettopp byttet form, og snur seg inn.
  */
-export function Rekkefigur({ dager, storrelse = 56 }: { dager: number; storrelse?: number }) {
+export function Rekkefigur({ dager, storrelse = 56, forfrem }: { dager: number; storrelse?: number; forfrem?: boolean }) {
   const f = figur(dager);
-  const trinn = FIGURER.findIndex((x) => x.brikke === f.brikke);
   const navn = t.brikker[f.brikke];
   return (
     <svg
-      className={`rekkefigur rekke-trinn-${trinn}${dager === 0 ? ' sover' : ''}`}
+      className={`rekkefigur figur-${f.brikke}${dager === 0 ? ' sover' : ''}${forfrem ? ' forfrem' : ''}`}
       viewBox="-4 -10 72 74"
       width={storrelse}
       height={storrelse}
       role="img"
       aria-label={dager === 0 ? t.ingenRekke : t.figur(navn, dager)}
     >
-      {dager >= FIGURER[1].fra && (
-        <g className="flammer">
-          <path className="flamme ytre" d={FLAMME} />
-          <path className="flamme indre" d={FLAMME} transform="translate(32 40) scale(0.62) translate(-32 -34)" />
+      {dager >= FIGURER[1].fra ? (
+        <g transform={`translate(32 60) scale(${flammestorrelse(dager)}) translate(-32 -60)`}>
+          <g className="flammer">
+            <path className="flamme ytre" d={FLAMME} />
+            <path className="flamme indre" d={FLAMME} transform="translate(32 40) scale(0.58) translate(-32 -34)" />
+          </g>
         </g>
+      ) : (
+        dager > 0 && (
+          <g className="glor">
+            <circle cx="22" cy="40" r="1.6" />
+            <circle cx="43" cy="34" r="1.3" />
+            <circle cx="33" cy="22" r="1.1" />
+          </g>
+        )
       )}
       <Brikketegning brikke={f.brikke} sover={dager === 0} />
     </svg>
   );
 }
 
-/** Bare brikken, uten flammer: stigen av figurer på trofé-hylla. */
+/** Bare brikken, uten flammer: på rekkebrettet og veien av figurer. `last`: ikke nådd ennå. */
 export function Brikkefigur({ brikke, storrelse = 40, last }: { brikke: Brikke; storrelse?: number; last?: boolean }) {
   return (
-    <svg
-      className={`rekkefigur rekke-trinn-${FIGURER.findIndex((x) => x.brikke === brikke)}${last ? ' last' : ''}`}
-      viewBox="0 0 64 64"
-      width={storrelse}
-      height={storrelse}
-      aria-hidden="true"
-    >
-      <Brikketegning brikke={brikke} />
+    <svg className={`rekkefigur${last ? '' : ` figur-${brikke}`}`} viewBox="0 0 64 64" width={storrelse} height={storrelse} aria-hidden="true">
+      <Brikketegning brikke={brikke} omriss={last} />
     </svg>
   );
 }
@@ -157,47 +193,173 @@ function Skjold({ fylt }: { fylt: boolean }) {
   );
 }
 
-/** Rekken slik den står i økta og på åpningsvelgeren: figuren, dagene, dagens krav og fridagene. */
+/** Dagens krav som små ruter fra et brett. Når alle er fylt, teller dagen, og rutene tennes. */
+function Dagsruter({ idag }: { idag: number }) {
+  return (
+    <span className={`dagsruter${idag >= DAGSKRAV ? ' tent' : ''}`} aria-hidden="true">
+      {Array.from({ length: DAGSKRAV }, (_, i) => (
+        <span key={i} className={i < idag ? 'fylt' : undefined} />
+      ))}
+    </span>
+  );
+}
+
+/**
+ * Rekken slik den står i økta og på åpningsvelgeren: figuren, tallet, dagens krav og fridagene. Den
+ * store har figuren på en sokkel i lampelyset, og sier hva som kommer.
+ */
 export function Rekkestripe({ status, stor }: { status: Rekkestatus; stor?: boolean }) {
+  const f = figur(status.dager);
   const neste = nesteFigur(status.dager);
   const dagenTeller = status.idag >= DAGSKRAV;
+  // Tallet blir messing når rekken er den lengste brukeren har hatt, og har vart noen dager.
+  const rekord = status.dager >= REKKEMAL[0] && status.dager >= status.lengst;
+  const figuren = <Rekkefigur dager={status.dager} storrelse={stor ? 104 : 46} />;
   return (
     <div className={`rekkestripe${stor ? ' stor' : ''}`}>
-      <Rekkefigur dager={status.dager} storrelse={stor ? 84 : 48} />
+      {stor ? <span className="sokkel">{figuren}</span> : figuren}
       <div className="rekkestripe-tekst">
-        <span className="rekkestripe-dager">
-          {status.dager === 0 ? t.ingenRekke : tekst.apningstrener.rekke(status.dager)}
+        {status.dager === 0 ? (
+          <span className="rekkestripe-dager">{t.ingenRekke}</span>
+        ) : (
+          <span className="rekkestripe-tall">
+            <b className={rekord ? 'rekord' : undefined}>{status.dager}</b> <span>{t.paRad(status.dager)}</span>
+          </span>
+        )}
+        {stor && status.dager > 0 && (
+          <span className="dempet">
+            {t.brikker[f.brikke]} · {neste ? t.nesteFigur(t.brikker[neste.brikke], neste.om) : t.sisteFigur} ·{' '}
+            {t.lengst(status.lengst)}
+          </span>
+        )}
+        <span className="rekkestripe-dagen">
+          <Dagsruter idag={status.idag} />
+          <span className="dempet">
+            {dagenTeller ? t.dagenTeller : status.dager === 0 && status.idag === 0 ? t.startRekke(DAGSKRAV) : t.idag(status.idag, DAGSKRAV)}
+          </span>
         </span>
-        <span className="dempet">
-          {dagenTeller ? (
-            <>
-              <span className="hake" aria-hidden="true">
-                ✓
-              </span>{' '}
-              {t.dagenTeller}
-            </>
-          ) : status.dager === 0 && status.idag === 0 ? (
-            t.startRekke(DAGSKRAV)
-          ) : (
-            t.idag(status.idag, DAGSKRAV)
-          )}
-          {stor && status.dager > 0 && <> · {neste ? t.nesteFigur(t.brikker[neste.brikke], neste.om) : t.sisteFigur}</>}
-        </span>
-        {!dagenTeller && (
-          <span className="dagskrav" aria-hidden="true">
-            {Array.from({ length: DAGSKRAV }, (_, i) => (
-              <span key={i} className={i < status.idag ? 'fylt' : undefined} />
-            ))}
+        {stor && (
+          <span className="rekkestripe-fridager dempet">
+            <span className="fridager" aria-hidden="true">
+              {Array.from({ length: MAKS_FRIDAGER }, (_, i) => (
+                <Skjold key={i} fylt={i < status.fridager} />
+              ))}
+            </span>
+            {t.fridager(status.fridager)}
+            {status.fridager < MAKS_FRIDAGER && <> · {t.nesteFridag(FRIDAG_HVER - (status.dager % FRIDAG_HVER))}</>}
           </span>
         )}
       </div>
-      {status.fridager > 0 && (
+      {!stor && status.fridager > 0 && (
         <span className="fridager" role="img" aria-label={t.fridager(status.fridager)} title={t.fridager(status.fridager)}>
           {Array.from({ length: MAKS_FRIDAGER }, (_, i) => (
             <Skjold key={i} fylt={i < status.fridager} />
           ))}
         </span>
       )}
+    </div>
+  );
+}
+
+const RUTE = 30;
+const KANT = 16;
+
+/**
+ * De siste 64 dagene på et sjakkbrett, fra a1 til i dag på h8. Dagene i rekken lyser i messing, eldre
+ * treningsdager svakere, og fridagene er skjold. Figuren står på dagens rute. Er hele brettet en rekke,
+ * får det messingramme.
+ */
+export function Rekkebrett({ dager, status }: { dager: Rekkedag[]; status: Rekkestatus }) {
+  const fullt = status.dager >= BRETTDAGER;
+  const trent = dager.filter(Boolean).length;
+  const side = KANT * 2 + RUTE * 8;
+  const ruter = dager.map((dag, i) => {
+    const kol = i % 8;
+    const rad = Math.floor(i / 8);
+    const x = KANT + kol * RUTE;
+    const y = KANT + (7 - rad) * RUTE;
+    return (
+      <g key={i}>
+        <rect className={(kol + rad) % 2 ? 'felt-lyst' : 'felt-morkt'} x={x} y={y} width={RUTE} height={RUTE} />
+        {dag === 'rekke' && <rect className="dag-rekke" x={x + 3} y={y + 3} width={RUTE - 6} height={RUTE - 6} rx="3" />}
+        {dag === 'trent' && <rect className="dag-trent" x={x + 7} y={y + 7} width={RUTE - 14} height={RUTE - 14} rx="2" />}
+        {dag === 'fridag' && (
+          <path
+            className="dag-fridag"
+            transform={`translate(${x + 5} ${y + 4}) scale(0.85)`}
+            d="M12 2 l8 3 v6 c0 5 -3.5 9 -8 11 c-4.5 -2 -8 -6 -8 -11 V5 Z"
+          />
+        )}
+      </g>
+    );
+  });
+  const h8 = KANT + 7 * RUTE;
+  return (
+    <figure className="rekkebrett">
+      <svg viewBox={`0 0 ${side} ${side}`} width={side} height={side} role="img" aria-label={t.brettBeskrevet(trent, BRETTDAGER)}>
+        {ruter}
+        <rect className="brett-idag" x={h8 + 1.5} y={KANT + 1.5} width={RUTE - 3} height={RUTE - 3} />
+        {status.dager > 0 && (
+          <svg className="rekkefigur" x={h8 + 2} y={KANT} width={RUTE - 4} height={RUTE - 4} viewBox="0 0 64 64" overflow="visible">
+            <Brikketegning brikke={figur(status.dager).brikke} />
+          </svg>
+        )}
+        {'abcdefgh'.split('').map((b, k) => (
+          <text key={b} className="brett-koord" x={KANT + k * RUTE + RUTE / 2} y={KANT + 8 * RUTE + 11} textAnchor="middle">
+            {b}
+          </text>
+        ))}
+        {Array.from({ length: 8 }, (_, r) => (
+          <text key={r} className="brett-koord" x={KANT - 7} y={KANT + (7 - r) * RUTE + RUTE / 2 + 3} textAnchor="middle">
+            {r + 1}
+          </text>
+        ))}
+        <rect className={`brett-ramme${fullt ? ' fullt' : ''}`} x={KANT} y={KANT} width={RUTE * 8} height={RUTE * 8} />
+      </svg>
+      <figcaption className="dempet">
+        {fullt ? t.brettFullt(Math.floor(status.dager / BRETTDAGER)) : t.brettForklart(BRETTDAGER - status.dager)}
+      </figcaption>
+    </figure>
+  );
+}
+
+/**
+ * Figurene i rekken som en vei fra bonde til konge. Linjen fylles etter hvor langt rekken er kommet
+ * mellom to figurer, og neste figur sier hvor mange dager det er igjen. `lengst` avgjør hvilke figurer
+ * som er nådd, for en figur man har hatt, er nådd selv om rekken har røket.
+ */
+export function Rekkevei({ status }: { status: Rekkestatus }) {
+  const naa = status.dager > 0 ? FIGURER.indexOf(figur(status.dager)) : -1;
+  const neste = nesteFigur(status.dager);
+  const etter = FIGURER[naa + 1];
+  const del = naa < 0 ? 0 : etter ? naa + (status.dager - FIGURER[naa].fra) / (etter.fra - FIGURER[naa].fra) : naa;
+  return (
+    <div className="rekkevei">
+      <div className="vei-spor" aria-hidden="true">
+        <span style={{ width: `${(del / (FIGURER.length - 1)) * 100}%` }} />
+      </div>
+      <ol aria-label={t.figurene}>
+        {FIGURER.map((f, i) => {
+          const nadd = status.lengst >= f.fra;
+          return (
+            <li key={f.brikke} className={`${nadd ? 'nadd' : ''}${i === naa ? ' naa' : ''}`}>
+              <span className="vei-figur">
+                {i === naa ? <Rekkefigur dager={status.dager} storrelse={60} /> : <Brikkefigur brikke={f.brikke} storrelse={40} last={!nadd} />}
+              </span>
+              <span className="vei-knute" aria-hidden="true" />
+              <span className="figur-navn">
+                {t.brikker[f.brikke]}
+                <span className="kun-skjermleser">, {nadd ? t.nadd : t.ikkeNadd}</span>
+              </span>
+              {neste?.brikke === f.brikke ? (
+                <span className="vei-om">{t.om(neste.om)}</span>
+              ) : (
+                <span className="dempet vei-dager">{t.dager(f.fra)}</span>
+              )}
+            </li>
+          );
+        })}
+      </ol>
     </div>
   );
 }
@@ -480,7 +642,7 @@ export function Feiringskort({ feiring, flere, onLukk }: { feiring: Feiring; fle
   const tittel =
     feiring.slag === 'rekke'
       ? feiring.nyFigur
-        ? t.nyFigur
+        ? t.nyFigur(t.brikker[figur(feiring.status.dager).brikke])
         : t.rekkenVokser
       : funnFor(feiring.id)
         ? t.nyttFunn
@@ -498,7 +660,7 @@ export function Feiringskort({ feiring, flere, onLukk }: { feiring: Feiring; fle
           ) : feiring.slag === 'trofe' ? (
             <Trofemerke id={feiring.id} apningsnavn={feiring.apningsnavn} storrelse={128} />
           ) : (
-            <Rekkefigur dager={feiring.status.dager} storrelse={128} />
+            <Rekkefigur dager={feiring.status.dager} storrelse={128} forfrem={feiring.nyFigur} />
           )}
         </div>
         {trofe ? (
@@ -511,12 +673,10 @@ export function Feiringskort({ feiring, flere, onLukk }: { feiring: Feiring; fle
             <>
               <p className="feiring-navn">{tekst.apningstrener.rekke(feiring.status.dager)}</p>
               <p className="dempet">
-                {feiring.nyFigur
-                  ? t.brikker[figur(feiring.status.dager).brikke]
-                  : (() => {
-                      const neste = nesteFigur(feiring.status.dager);
-                      return neste ? t.nesteFigur(t.brikker[neste.brikke], neste.om) : t.sisteFigur;
-                    })()}
+                {(() => {
+                  const neste = nesteFigur(feiring.status.dager);
+                  return neste ? t.nesteFigur(t.brikker[neste.brikke], neste.om) : t.sisteFigur;
+                })()}
               </p>
             </>
           )

@@ -35,42 +35,23 @@
 /* ---------------------------------------------------------------- rekken */
 
 .hylle-rekke {
-  gap: 16px;
-}
-.trofehylle .figurstige {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 8px;
-  padding-top: 12px;
-  border-top: 1px solid var(--linje);
-}
-.figurstige li {
-  display: flex;
-  flex-direction: column;
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
-  gap: 2px;
-  text-align: center;
+  gap: 20px 24px;
+}
+.hylle-rekke .rekkestripe {
+  flex: 1 1 18rem;
   min-width: 0;
 }
-.figurstige .figur-navn {
-  font-size: 14px;
-  font-weight: 600;
-  hyphens: auto;
-  overflow-wrap: break-word;
+.hylle-rekke .rekkebrett {
+  flex: 0 1 auto;
 }
-.figurstige li:not(.nadd) .figur-navn {
-  color: var(--dempet);
-  font-weight: 400;
-}
-/* Figurene på stigen står stille; de vugger bare der rekken vises i økta. */
-.figurstige .rekkefigur .brikke {
-  animation: none;
-}
-@media (max-width: 480px) {
-  .trofehylle .figurstige {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    row-gap: 16px;
-  }
+.hylle-rekke .rekkevei {
+  flex: 1 1 100%;
+  padding-top: 16px;
+  border-top: 1px solid var(--linje);
 }
 
 /* ---------------------------------------------------------------- de felles trofeene */
