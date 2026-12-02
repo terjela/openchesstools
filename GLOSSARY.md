@@ -179,8 +179,16 @@ _Avoid_: Gamification, spillifisering
 En varig utmerkelse brukeren vinner ved å klare noe bestemt. Et trofé som er vunnet, mistes aldri, heller ikke om **Dekning** eller **Mestring** senere faller under det som krevdes.
 _Avoid_: Merke, badge, premie
 
+**Stige**:
+Stegene brukeren tar i en **Åpning** med én farge, og hvert steg er et **Trofé**. Det første er at åpningen er kartlagt: **Dekningen** er minst 80 % med startdybden og de vanligste **Mottrekkene**. Det krever ikke **Mestring**, så det kan nås samme dag. Deretter ett steg hver gang **Dybden** øker for alle linjene, ett for hvert trinn av **Opplåsing**, og det siste når alt er låst opp og sitter. Disse krever at dekning og mestring begge er minst 80 %. Stegene har grader: bronse for kartlagt og første gang dybden øker, sølv når den øker igjen, gull for opplåsingen og krone for det siste. Hvor langt brukeren er kommet mot neste steg, er snittet av dekning og mestring, hver regnet bare opp til 80 %; før åpningen er kartlagt, er det bare dekningen. Det vises fra første svar, så brukeren ser fremgang lenge før det første steget. Er neste steg nesten nådd, står åpningen først i kortet sitt.
+_Avoid_: Level, nivå
+
+**Linjekart**:
+Stillingene som teller i **Dekning** og **Mestring**, tegnet som ringer rundt **Utgangsstillingen**: én ring for hvert av brukerens trekk, og hver **Stilling** så stor som hvor ofte motstanderne fører brukeren dit. Fargen viser om stillingen er sett og om den sitter, og ringene bak **Dybden** viser hvor linjene går når neste steg på **Stigen** er nådd.
+_Avoid_: Tre, diagram
+
 **Åpningsbilde**:
-Et **Trofé** som viser en figur for en **Åpningsfamilie**. Det vinnes når nok **Stillinger** i familien sitter i **Repetisjonen** (har nådd samme trinn som **Mestring** regner som sittende), uansett farge og hvilken **Åpning** i den. Det tar altså minst to dager, så det kan ikke vinnes i én økt. Bare de mest spilte familiene har et åpningsbilde. Stigen i hver åpning bruker det samme bildet.
+Et **Trofé** som viser en figur for en **Åpningsfamilie**. Det vinnes når nok **Stillinger** i familien sitter i **Repetisjonen** (har nådd samme trinn som **Mestring** regner som sittende), uansett farge og hvilken **Åpning** i den. Det tar altså minst to dager, så det kan ikke vinnes i én økt. Bare de mest spilte familiene har et åpningsbilde. Stigen i hver åpning bruker det samme bildet. På kortet for familien i oversikten kommer bildet frem bit for bit, én bit for hver stilling som sitter.
 _Avoid_: Maskot, figur
 
 **Funn**:

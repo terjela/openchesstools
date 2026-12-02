@@ -200,9 +200,51 @@
   }
 }
 
+/* Fremgangen siste sju dager, over kortene: tallene i tittelskriften, som i en trykt oversikt. */
+.ukefremgang {
+  margin: -4px 0 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 20px;
+  color: var(--dempet);
+  font-size: 14px;
+}
+
+.ukefremgang-tittel {
+  font-family: var(--skrift-notasjon);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--messing-tekst);
+}
+
+.ukefremgang strong {
+  font-family: var(--skrift-tittel);
+  font-weight: 400;
+  font-size: 26px;
+  line-height: 1;
+  color: var(--tekst);
+}
+
 /* Kortene i «Fortsett der du slapp»: én åpningsfamilie per kort, med én rad per åpning og farge. */
 .pagaende {
   gap: 8px;
+}
+
+/* Familienavnet med åpningsbildet ved siden av. */
+.pagaende-topp {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.bygg-videre {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
 
 .pagaende-rader {
@@ -215,6 +257,11 @@
 
 .pagaende-rader li + li {
   border-top: 1px solid var(--linje);
+}
+
+/* En rad som nesten har nådd neste steg på stigen: en messingstrek langs kanten. */
+.pagaende-rader li.nesten {
+  box-shadow: inset 3px 0 var(--messing);
 }
 
 /* Lenken fyller raden, med menyen ved siden av. */
@@ -775,6 +822,31 @@
   height: 100%;
   border-radius: 4px;
   background: var(--aksent);
+}
+
+/* Merket for det neste steg krever: en messingstrek tvers over stolpen. */
+.stolpe {
+  position: relative;
+}
+
+.stolpe > .stolpe-krav {
+  position: absolute;
+  top: 0;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 0;
+  background: var(--messing);
+}
+
+/* Neste steg på stigen, under målerne og når en linje er ferdig. */
+.neste-steg {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.neste-steg p {
+  margin: 0;
 }
 
 .trekkliste {

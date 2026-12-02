@@ -91,7 +91,7 @@ export const DARLIG_TAP = 100;
 export const OPPLASING = [0.2, 0.1, 0.05, 0.02];
 export const GULV = 0.75;
 const MIN_PARTIER_PA_NIVA = 50;
-const DAG = 24 * 60 * 60 * 1000;
+export const DAG = 24 * 60 * 60 * 1000;
 /**
  * Dager til neste repetisjon, per trinn. Trinn 0 regnes ikke i tid, men i svar: stillingen kommer
  * igjen senere i økta (se ETTER_FEIL), eller i neste økt.
@@ -429,6 +429,89 @@ export function anbefalinger(apninger: Apningsinfo[], antall: number): { apning:
   return ut;
 }
 
+/**
+ * Fremgangen siden `grense`: hvor mange stillinger brukeren har svart på for første gang (`nye`), og hvor
+ * mange flere som sitter nå enn da (`sitter`, aldri under null).
+ */
+export function fremgangSiden(svar: Svar[], grense: number): { nye: number; sitter: number } {
+  const for_ = repetisjoner(svar.filter((s) => s.tid < grense));
+  const na = repetisjoner(svar);
+  let nye = 0;
+  let sitter = 0;
+  for (const [k, r] of na) {
+    if (!for_.has(k)) nye++;
+    if (r.trinn >= MESTRET_TRINN) sitter++;
+  }
+  for (const r of for_.values()) if (r.trinn >= MESTRET_TRINN) sitter--;
+  return { nye, sitter: Math.max(0, sitter) };
+}
+
+/**
+ * Et forslag om å bygge videre fra en åpning brukeren har tatt minst ett steg i (`fra`): en variant i
+ * samme familie som går videre fra den, eller den samme åpningen med den andre fargen.
+ */
+export type Videre = { apning: Apningsinfo; farge: Farge; grunn: 'variant' | 'farge'; fra: Apningsinfo };
+
+/**
+ * Forslag om hva brukeren kan bygge videre med, høyst `antall`, fra åpningene i `fra` (de med minst ett
+ * steg, sist brukt først). For hver av dem først den mest spilte varianten i samme familie som går videre
+ * fra den, har et annet navn, og følger trekkene brukeren selv har fått godkjent, så den bygger på det
+ * brukeren kan.
+ * Deretter den samme åpningen med den andre fargen. Ingenting brukeren alt trener, foreslås, og høyst ett
+ * forslag per åpningsfamilie.
+ */
+export function byggVidere(
+  apninger: Apningsinfo[],
+  svar: Svar[],
+  fra: { apning: string; farge: Farge }[],
+  antall: number,
+): Videre[] {
+  const trent = new Set(svar.map((s) => `${s.apning}/${s.farge}`));
+  const etterId = new Map(apninger.map((a) => [a.id, a]));
+  const rep = repetisjoner(svar);
+  const familie = (a: Apningsinfo) => navneledd(a.navn)[0];
+  // Følger varianten trekkene brukeren har fått godkjent, der brukeren er i trekket etter `a`?
+  const folger = (a: Apningsinfo, b: Apningsinfo, farge: Farge) => {
+    const bruker = farge === 'hvit' ? 'white' : 'black';
+    for (let i = a.start.length; i < b.start.length; i++) {
+      const pos = spill(b.start.slice(0, i));
+      if (pos.turn !== bruker) continue;
+      const godkjent = rep.get(nokkel({ farge, epd: epd(pos) }))?.godkjent;
+      if (godkjent && rensSan(godkjent) !== rensSan(b.start[i])) return false;
+    }
+    return true;
+  };
+  const ut: Videre[] = [];
+  const familier = new Set<string>();
+  const legg = (v: Videre) => {
+    const f = familie(v.apning);
+    if (ut.length >= antall || familier.has(f) || trent.has(`${v.apning.id}/${v.farge}`)) return;
+    familier.add(f);
+    ut.push(v);
+  };
+  for (const { apning, farge } of fra) {
+    const a = etterId.get(apning);
+    if (!a) continue;
+    const variant = apninger
+      .filter(
+        (b) =>
+          b.start.length > a.start.length &&
+          familie(b) === familie(a) &&
+          b.navn !== a.navn &&
+          a.start.every((s, i) => b.start[i] === s) &&
+          !trent.has(`${b.id}/${farge}`) &&
+          folger(a, b, farge),
+      )
+      .sort((x, y) => y.partier - x.partier)[0];
+    if (variant) legg({ apning: variant, farge, grunn: 'variant', fra: a });
+  }
+  for (const { apning, farge } of fra) {
+    const a = etterId.get(apning);
+    if (a) legg({ apning: a, farge: farge === 'hvit' ? 'sort' : 'hvit', grunn: 'farge', fra: a });
+  }
+  return ut;
+}
+
 /** `avkortet`: det finnes stillinger der brukeren er i trekket, dypere enn dybden. */
 export type Fremdrift = { dekning: number; mestring: number; sett: number; avkortet: boolean };
 
@@ -497,6 +580,76 @@ export function fremdrift(
   return { dekning: total ? dekket / total : 0, mestring: dekket ? mestret / dekket : 0, sett, avkortet };
 }
 
+/**
+ * Én stilling i linjekartet: en stilling der brukeren er i trekket. `sti`: trekkene dit fra
+ * utgangsstillingen. `ring`: hvor mange trekk brukeren har gjort før den. `fra` og `til`: hvor stor del
+ * av sirkelen den har, etter hvor ofte motstanderne fører brukeren dit, som i dekningen. `utenfor`: den
+ * ligger bak dybden, der linjene går når neste steg er nådd.
+ */
+export type Kartbit = {
+  epd: string;
+  sti: string[];
+  ring: number;
+  fra: number;
+  til: number;
+  status: 'usett' | 'sett' | 'sitter';
+  utenfor: boolean;
+};
+
+/**
+ * Linjekartet: stillingene som teller i dekningen og mestringen, i samme utvalg og med samme vekt som i
+ * `fremdrift`, og stillingene videre der linjene går når dybden øker neste gang. Høyst `maks` stillinger.
+ */
+export function linjekart(
+  apning: Apning,
+  farge: Farge,
+  niva: number,
+  trinn: number,
+  rep: Map<string, Repetisjon>,
+  dybde = Infinity,
+  maks = 1500,
+): Kartbit[] {
+  const ut: Kartbit[] = [];
+  const bruker = farge === 'hvit' ? 'white' : 'black';
+  const besokt = new Set<string>();
+  const grense = dybde + DYBDE_STEG;
+  const ga = (pos: Chess, sti: string[], fra: number, til: number, gjort: number) => {
+    if (ut.length >= maks) return;
+    const e = epd(pos);
+    const stilling = apning.stilling(e);
+    if (!stilling || !stilling.m.length || besokt.has(e)) return;
+    if (pos.turn === bruker && gjort >= grense) return;
+    besokt.add(e);
+    if (pos.turn === bruker) {
+      const r = rep.get(nokkel({ farge, epd: e }));
+      const status = !r ? 'usett' : r.trinn >= MESTRET_TRINN ? 'sitter' : 'sett';
+      ut.push({ epd: e, sti, ring: gjort, fra, til, status, utenfor: gjort >= dybde });
+      const valgt = r?.godkjent ?? (teori(stilling)?.[0] ?? andeler(stilling, niva)[0]).trekk.s;
+      const t = parseSan(pos, valgt);
+      if (!t) return;
+      const neste = pos.clone();
+      neste.play(t);
+      ga(neste, [...sti, valgt], fra, til, gjort + 1);
+    } else {
+      const kandidater = mottrekk(stilling, niva, trinn);
+      const sum = kandidater.reduce((s, k) => s + k.andel, 0);
+      let a = fra;
+      for (const k of kandidater) {
+        const b = a + ((til - fra) * k.andel) / sum;
+        const t = parseSan(pos, k.trekk.s);
+        if (t) {
+          const neste = pos.clone();
+          neste.play(t);
+          ga(neste, [...sti, k.trekk.s], a, b, gjort);
+        }
+        a = b;
+      }
+    }
+  };
+  ga(spill(apning.start), [], 0, 1, 0);
+  return ut;
+}
+
 export const OPPLASINGSKRAV = 0.8;
 /** Dybden linjene begynner med, og hvor mye den øker hver gang, i brukerens egne trekk. */
 export const START_DYBDE = 4;
@@ -519,18 +672,30 @@ export function opplasing(apning: Apning, farge: Farge, niva: number, rep: Map<s
  * Milepælene brukeren har passert i en åpning med én farge. Hver av dem krevde at dekning og
  * mestring var minst 80 %: `dybdesteg` ganger har dybden økt, `trinn` ganger er sjeldnere mottrekk
  * låst opp, og `ferdig` er alt som finnes låst opp og mestret. `hele`: linjene går så dypt dataene
- * rekker (det kan de også gjøre fra første stund, i en åpning med lite data).
+ * rekker (det kan de også gjøre fra første stund, i en åpning med lite data). `kartlagt`: dekningen
+ * har nådd kravet med startdybden og de vanligste mottrekkene, det første steget, som ikke krever
+ * mestring og altså kan nås samme dag. `dekning` og `mestring`: slik de står med den dybden og det
+ * trinnet brukeren er på nå, altså det neste steg krever.
  */
-export type Milepaeler = { dybdesteg: number; trinn: number; hele: boolean; ferdig: boolean };
+export type Milepaeler = {
+  dybdesteg: number;
+  trinn: number;
+  hele: boolean;
+  ferdig: boolean;
+  kartlagt: boolean;
+  dekning: number;
+  mestring: number;
+};
 
 export function milepaeler(apning: Apning, farge: Farge, niva: number, rep: Map<string, Repetisjon>): Milepaeler {
   let trinn = 0;
   let dybdesteg = 0;
-  let avkortet = true;
+  let f: Fremdrift;
   let ferdig = false;
+  let kartlagt: boolean | null = null;
   for (;;) {
-    const f = fremdrift(apning, farge, niva, trinn, rep, START_DYBDE + dybdesteg * DYBDE_STEG);
-    avkortet = f.avkortet;
+    f = fremdrift(apning, farge, niva, trinn, rep, START_DYBDE + dybdesteg * DYBDE_STEG);
+    kartlagt ??= f.dekning >= OPPLASINGSKRAV;
     if (f.dekning < OPPLASINGSKRAV || f.mestring < OPPLASINGSKRAV) break;
     if (f.avkortet) dybdesteg++;
     else if (trinn < OPPLASING.length - 1) trinn++;
@@ -539,8 +704,35 @@ export function milepaeler(apning: Apning, farge: Farge, niva: number, rep: Map<
       break;
     }
   }
-  return { dybdesteg, trinn, hele: !avkortet, ferdig };
+  return { dybdesteg, trinn, hele: !f.avkortet, ferdig, kartlagt, dekning: f.dekning, mestring: f.mestring };
 }
+
+/**
+ * Neste steg på stigen i en åpning med én farge (se «Stige» i GLOSSARY.md), og hvor langt brukeren er
+ * kommet mot det. `andel` er snittet av dekning og mestring, hver regnet opp til kravet, så begge
+ * teller og ingen av dem kan veie opp for den andre; før brukeren har kartlagt åpningen, teller bare
+ * dekningen. `mangler`: det som holder igjen; dekningen først, for den kan brukeren gjøre noe med i dag.
+ * `dybde`: dybden steget gir, når det er et dybdesteg. Null når alt er låst opp og mestret.
+ */
+export type NesteSteg = { steg: string; andel: number; mangler: 'dekning' | 'mestring'; dybde: number };
+
+export function nesteSteg(m: Milepaeler): NesteSteg | null {
+  if (m.ferdig) return null;
+  if (!m.kartlagt)
+    return { steg: 'k', andel: Math.min(m.dekning, OPPLASINGSKRAV) / OPPLASINGSKRAV, mangler: 'dekning', dybde: START_DYBDE };
+  const steg = !m.hele ? `d${m.dybdesteg + 1}` : m.trinn < OPPLASING.length - 1 ? `t${m.trinn + 1}` : 'ferdig';
+  const andel = (Math.min(m.dekning, OPPLASINGSKRAV) + Math.min(m.mestring, OPPLASINGSKRAV)) / (2 * OPPLASINGSKRAV);
+  return {
+    steg,
+    andel,
+    mangler: m.dekning < OPPLASINGSKRAV ? 'dekning' : 'mestring',
+    dybde: START_DYBDE + (m.dybdesteg + 1) * DYBDE_STEG,
+  };
+}
+
+/** Så nær neste steg står det fremhevet, og raden står først i kortet. */
+export const NESTEN = 0.9;
+export const erNesten = (neste: NesteSteg | null) => neste !== null && neste.andel >= NESTEN;
 
 /** Hvor mange trekk brukeren har gjort på stien etter de første `fra` trekkene. */
 export function egneTrekk(start: string[], sti: string[], fra: number, farge: Farge): number {

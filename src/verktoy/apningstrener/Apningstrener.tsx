@@ -8,7 +8,7 @@ import { Brett } from '../../brett/Brett';
 import { Vurderingsstolpe } from '../../brett/Vurderingsstolpe';
 import { type Vurdering, fraHvit } from '../../brett/vurdering';
 import { prosent, tekst } from '../../tekst';
-import { alleSvar, alleTrofeer, hentValg, lagreSvar, lagreTrofeer, lagreValg, slettSvar, synkroniser } from './lager';
+import { type Stigestatus, alleSvar, alleTrofeer, hentStiger, hentValg, lagreStiger, lagreSvar, lagreTrofeer, lagreValg, slettSvar, stigemerke, synkroniser } from './lager';
 import {
   type Apning,
   type Apningsinfo,
@@ -37,6 +37,13 @@ import {
   navnetre,
   nyttNavn,
   milepaeler,
+  nesteSteg,
+  erNesten,
+  byggVidere,
+  fremgangSiden,
+  linjekart,
+  DAG,
+  OPPLASINGSKRAV,
   rekkestatus,
   DAGSKRAV,
   egneTrekk,
@@ -60,9 +67,11 @@ import { erStraff, mottrekkEtterBehov, tabberEtterBehov, tabbestorrelse, velgTab
 import type { Role } from 'chessops/types';
 import { type Linje, analyser, kjentVurdering, vurderingAv, vurderStilling } from './motor';
 import { hentStillingslager } from './stillingslager';
-import { type Feiring, Feiringskort, Kombo, Konfetti, Rekkestripe, hentBilder } from './Belonninger';
+import { type Feiring, Bildeavduking, Feiringskort, Kombo, Konfetti, Rekkestripe, hentBilder } from './Belonninger';
 import { spillLyd } from './lyd';
-import { type Trofe, FEILFRI_LINJE, FORSTE_LINJE, KOMBOMAL, MIN_FEILFRI, MIN_PLETTFRI, fraBilder, funnI, figur, fraMilepaeler, fraSvar, kombotrofe, nye } from './trofeer';
+import { type Trofe, FEILFRI_LINJE, FORSTE_LINJE, KOMBOMAL, MIN_FEILFRI, MIN_PLETTFRI, fraBilder, funnI, figur, fraMilepaeler, fraSvar, kombotrofe, nye, stiger, apningstrofe, bildeFor, bildestillinger, bildetrofe } from './trofeer';
+import { Stegmaler } from './Stegmaler';
+import { Linjekart } from './Linjekart';
 import './apningstrener.css';
 
 const Trofehylle = lazy(() => import('./Trofehylle'));
@@ -109,6 +118,12 @@ const hentNavn = () =>
     },
   ));
 
+/** Trofeene med de nye lagt til, uten å ta med et som alt er der. */
+const medNye = (har: Trofe[], nye: Trofe[]) => [...har, ...nye.filter((n) => !har.some((x) => x.id === n.id))];
+
+/** Gir nettleseren pusterom mellom tunge utregninger, så siden kan brukes mens de går. */
+const pust = () => new Promise<void>((ok) => setTimeout(ok));
+
 /** Åpningsnavnet med ECO-koden foran. */
 function Navn({ eco, navn }: { eco: string; navn: string }) {
   return (
@@ -131,9 +146,15 @@ export default function Apningstrener() {
           </Suspense>
         }
       />
-      <Route path=":id/:farge" element={<Okt />} />
+      <Route path=":id/:farge" element={<OktHerfra />} />
     </Routes>
   );
+}
+
+/** Økta bygges på nytt når utgangsstillingen i adressen endres, for eksempel fra linjekartet. */
+function OktHerfra() {
+  const [params] = useSearchParams();
+  return <Okt key={params.get('fra') ?? ''} />;
 }
 
 // ------------------------------------------------------------------ velg åpning
@@ -144,7 +165,8 @@ function Velg() {
   const [svar, setSvar] = useState<Svar[]>([]);
   // Kom-i-gang vises først når svarene er hentet, så den ikke blinker forbi for en som har fremdrift.
   const [svarHentet, setSvarHentet] = useState(false);
-  const [antallTrofeer, setAntallTrofeer] = useState(0);
+  const [trofeer, setTrofeer] = useState<Trofe[]>([]);
+  const [stigestatus, setStigestatus] = useState(() => hentStiger());
   const [valg, setValg] = useState(() => hentValg());
   const [sok, setSok] = useState('');
   // Trekkene brukeren har satt opp på brettet ligger i adressen, så de er der igjen etter «tilbake».
@@ -163,17 +185,17 @@ function Velg() {
       .catch(() => setOversikt('mangler'));
     let avbrutt = false;
     const last = () =>
-      Promise.all([alleSvar(), alleTrofeer()]).then(async ([s, trofeer]) => {
+      Promise.all([alleSvar(), alleTrofeer()]).then(async ([s, har]) => {
         if (avbrutt) return;
         setSvar(s);
         setSvarHentet(true);
         // Trofeer brukeren alt har fortjent, deles ut i det stille, så tallet stemmer.
         const vunnet = nye(
-          trofeer.map((x) => x.id),
+          har.map((x) => x.id),
           fraSvar(s, Date.now()),
           Date.now(),
         );
-        setAntallTrofeer(trofeer.length + vunnet.length);
+        setTrofeer([...har, ...vunnet]);
         await lagreTrofeer(vunnet);
       });
     // Det som ligger her, vises med en gang. Er fremdriften koblet til en konto, hentes det på nytt når kopien
@@ -242,6 +264,120 @@ function Velg() {
     return [...grupper.values()].sort((a, b) => b.siste - a.siste);
   }, [svar, oversikt]);
 
+  // Stigene i åpningene brukeren trener. De som er regnet ut før, vises med en gang; de som mangler eller
+  // er utdatert, regnes ut i bakgrunnen. Det krever stillingslageret, men det er alt hentet når brukeren
+  // kommer rett fra en økt, og da er det bare åpninger med samme farge som må regnes ut på nytt.
+  const niva = valg.niva;
+  useEffect(() => {
+    if (!svarHentet || !oversikt || oversikt === 'mangler' || !svar.length) return;
+    const lagret = hentStiger();
+    const merker = { hvit: stigemerke(svar, 'hvit', niva), sort: stigemerke(svar, 'sort', niva) };
+    const etterId = new Map(oversikt.apninger.map((a) => [a.id, a]));
+    const utdatert = new Map<string, { apning: Apningsinfo; farge: Farge }>();
+    for (const s of svar) {
+      const n = `${s.apning}/${s.farge}`;
+      const apning = etterId.get(s.apning);
+      if (apning && lagret[n]?.merke !== merker[s.farge]) utdatert.set(n, { apning, farge: s.farge });
+    }
+    if (!utdatert.size) return;
+    let avbrutt = false;
+    void (async () => {
+      let lager: Stillingslager;
+      try {
+        lager = await hentLager();
+      } catch {
+        return;
+      }
+      const rep = repetisjoner(svar);
+      const utregnet: Record<string, Stigestatus> = {};
+      const fortjent: string[] = [];
+      for (const [n, { apning, farge }] of utdatert) {
+        await pust();
+        if (avbrutt) return;
+        const m = milepaeler(lagApning(apning, lager), farge, niva, rep);
+        utregnet[n] = { ...m, merke: merker[farge] };
+        fortjent.push(...fraMilepaeler(apning.id, farge, m));
+      }
+      lagreStiger(utregnet);
+      setStigestatus(hentStiger());
+      // Steg brukeren alt har nådd, deles ut i det stille, som på hylla.
+      try {
+        const har = await alleTrofeer();
+        const vunnet = nye(
+          har.map((x) => x.id),
+          fortjent,
+          Date.now(),
+        );
+        if (!vunnet.length) return;
+        await lagreTrofeer(vunnet);
+        if (!avbrutt) setTrofeer((f) => medNye(f, vunnet));
+      } catch {
+        // Uten databasen vises stigene som de var.
+      }
+    })();
+    return () => {
+      avbrutt = true;
+    };
+  }, [svarHentet, svar, oversikt, niva]);
+  // Åpningsbildene brukeren alt har fortjent, deles også ut i det stille, så et bilde som er kommet helt
+  // frem på kortet, også er vunnet.
+  useEffect(() => {
+    if (!svarHentet || !oversikt || oversikt === 'mangler' || !svar.length) return;
+    let avbrutt = false;
+    const navn = new Map(oversikt.apninger.map((a) => [a.id, a.navn]));
+    void (async () => {
+      try {
+        const [bilder, har] = await Promise.all([hentBilder(), alleTrofeer()]);
+        const vunnet = nye(
+          har.map((x) => x.id),
+          fraBilder(svar, (id) => navn.get(id), bilder),
+          Date.now(),
+        );
+        if (!vunnet.length) return;
+        await lagreTrofeer(vunnet);
+        if (!avbrutt) setTrofeer((f) => medNye(f, vunnet));
+      } catch {
+        // Som over.
+      }
+    })();
+    return () => {
+      avbrutt = true;
+    };
+  }, [svarHentet, svar, oversikt]);
+  const nesten = (r: Pagaende) => {
+    const st = stigestatus[`${r.apning}/${r.farge}`];
+    return Boolean(st) && erNesten(nesteSteg(st));
+  };
+  // Fremgangen siste sju dager, øverst over kortene.
+  const [apnet] = useState(() => Date.now());
+  const uka = useMemo(() => {
+    if (!svar.length) return null;
+    const grense = apnet - 7 * DAG;
+    return { ...fremgangSiden(svar, grense), steg: trofeer.filter((x) => x.tid >= grense && apningstrofe(x.id)).length };
+  }, [svar, trofeer, apnet]);
+  // Forslag om hva brukeren kan bygge videre med, fra åpningene med minst ett steg.
+  const videre = useMemo(
+    () =>
+      oversikt && oversikt !== 'mangler'
+        ? byggVidere(
+            oversikt.apninger,
+            svar,
+            stiger(trofeer).map(({ apning, farge }) => ({ apning, farge })),
+            3,
+          )
+        : [],
+    [oversikt, svar, trofeer],
+  );
+  // Hvor mange stillinger som sitter for hvert åpningsbilde, og hvilke bilder som er vunnet.
+  const bildeantall = useMemo(() => {
+    if (!oversikt || oversikt === 'mangler') return new Map<string, number>();
+    const navn = new Map(oversikt.apninger.map((a) => [a.id, a.navn]));
+    return bildestillinger(svar, (id) => navn.get(id));
+  }, [oversikt, svar]);
+  const vunneBilder = useMemo(() => new Set(trofeer.map((x) => x.id)), [trofeer]);
+  // Den høyeste graden brukeren har vunnet i hver åpning og farge.
+  const grader = useMemo(() => new Map(stiger(trofeer).map((x) => [`${x.apning}/${x.farge}`, x.grad])), [trofeer]);
+
   // `alle`: hele familien slettes, ellers bare den ene raden.
   const [sletter, setSletter] = useState<{ familie: string; rader: Pagaende[]; alle: boolean } | null>(null);
   // Er nettleseren logget inn, slettes fremdriften på serveren, og det krever nett.
@@ -298,7 +434,7 @@ function Velg() {
         <section className="kort rekkekort" aria-label={b.hylleRekke}>
           <Rekkestripe status={rekkestatus(svar, Date.now())} stor />
           <Link to="trofeer" className="knapp sekundar liten">
-            {b.seTrofeer(antallTrofeer)}
+            {b.seTrofeer(trofeer.length)}
           </Link>
         </section>
       )}
@@ -341,96 +477,178 @@ function Velg() {
       {pagaende.length > 0 && (
         <section>
           <h2 className="seksjonstittel">{t.pagaende}</h2>
+          {uka && (uka.nye > 0 || uka.sitter > 0 || (valg.belonninger && uka.steg > 0)) && (
+            <p className="ukefremgang">
+              <span className="ukefremgang-tittel">{t.sisteUke}</span>
+              {uka.nye > 0 && (
+                <span>
+                  <strong>{uka.nye}</strong> {t.ukeNye(uka.nye)}
+                </span>
+              )}
+              {uka.sitter > 0 && (
+                <span>
+                  <strong>{uka.sitter}</strong> {t.ukeSitter(uka.sitter)}
+                </span>
+              )}
+              {valg.belonninger && uka.steg > 0 && (
+                <span>
+                  <strong>{uka.steg}</strong> {t.ukeSteg(uka.steg)}
+                </span>
+              )}
+            </p>
+          )}
           <div className="kortnett">
-            {pagaende.map((g) => (
-              <section key={g.familie} className="kort pagaende">
-                <h3>{t.apningsnavn(g.familie)}</h3>
-                <ul className="pagaende-rader">
-                  {g.rader.map((r) => {
-                    // Når åpningen er familiens egen, står navnet alt i overskriften.
-                    const variant = nyttNavn(r.navn, g.familie);
-                    const navnet = t.apningsnavn(variant ?? g.familie);
-                    const nokkel = `${r.apning}/${r.farge}`;
-                    const menyApen = meny === nokkel;
-                    return (
-                      <li key={nokkel}>
-                        {/* Hele raden er lenken. Fargen står som prikk og ord; varianten, om noen, står først. */}
-                        <div className="pagaende-rad">
-                          <Link to={nokkel} className="pagaende-lenke" aria-label={t.fortsettHjelp(navnet, t[r.farge])}>
-                            <span className={`fargeprikk ${r.farge}`} aria-hidden="true" />
-                            <span className="pagaende-tekst">
-                              <span className="pagaende-navn">{variant ? t.apningsnavn(variant) : t[r.farge]}</span>
-                              <span className="dempet">
-                                {variant && `${t[r.farge]} · `}
-                                {repetisjonstekst(r.status)}
-                              </span>
-                            </span>
-                            <span className="pagaende-pil" aria-hidden="true">
-                              ›
-                            </span>
-                          </Link>
-                          <button
-                            type="button"
-                            className="meny-knapp"
-                            aria-expanded={menyApen}
-                            aria-label={t.flereValg(navnet, t[r.farge])}
-                            title={t.flereValg(navnet, t[r.farge])}
-                            onClick={() => setMeny(menyApen ? null : nokkel)}
-                          >
-                            <span aria-hidden="true">⋯</span>
-                          </button>
-                        </div>
-                        {menyApen && (
-                          <div className="pagaende-meny" onKeyDown={(e) => e.key === 'Escape' && setMeny(null)}>
-                            <button
-                              type="button"
-                              className="knapp sekundar liten"
-                              onClick={() => {
-                                setMeny(null);
-                                setSletter({ familie: g.familie, rader: [r], alle: false });
-                              }}
-                            >
-                              {t.slettDenne}
-                            </button>
-                            {g.rader.length > 1 && (
+            {pagaende.map((g) => {
+              // Bildet til åpningen i familien som er brukt sist.
+              const sist = g.rader.reduce((a, b) => (b.siste > a.siste ? b : a));
+              const bilde = bildeFor(sist.navn);
+              return (
+                <section key={g.familie} className="kort pagaende">
+                  <div className="pagaende-topp">
+                    <h3>{t.apningsnavn(g.familie)}</h3>
+                    {valg.belonninger && (
+                      <Bildeavduking
+                        bilde={bilde}
+                        navn={t.apningsnavn(g.familie)}
+                        sitter={bildeantall.get(bilde) ?? 0}
+                        vunnet={vunneBilder.has(bildetrofe(bilde))}
+                      />
+                    )}
+                  </div>
+                  <ul className="pagaende-rader">
+                    {/* Rader som nesten har nådd neste steg, står først; ellers som i treet. */}
+                    {[...g.rader]
+                      .sort((x, y) => Number(nesten(y)) - Number(nesten(x)))
+                      .map((r) => {
+                        // Når åpningen er familiens egen, står navnet alt i overskriften.
+                        const variant = nyttNavn(r.navn, g.familie);
+                        const navnet = t.apningsnavn(variant ?? g.familie);
+                        const nokkel = `${r.apning}/${r.farge}`;
+                        const menyApen = meny === nokkel;
+                        return (
+                          <li key={nokkel} className={nesten(r) ? 'nesten' : undefined}>
+                            {/* Hele raden er lenken. Fargen står som prikk og ord; varianten, om noen, står først. */}
+                            <div className="pagaende-rad">
+                              <Link to={nokkel} className="pagaende-lenke" aria-label={t.fortsettHjelp(navnet, t[r.farge])}>
+                                <span className={`fargeprikk ${r.farge}`} aria-hidden="true" />
+                                <span className="pagaende-tekst">
+                                  <span className="pagaende-navn">{variant ? t.apningsnavn(variant) : t[r.farge]}</span>
+                                  <span className="dempet">
+                                    {variant && `${t[r.farge]} · `}
+                                    {repetisjonstekst(r.status)}
+                                  </span>
+                                  {stigestatus[nokkel] && (
+                                    <Stegmaler
+                                      neste={nesteSteg(stigestatus[nokkel])}
+                                      grad={grader.get(nokkel)}
+                                      belonninger={valg.belonninger}
+                                    />
+                                  )}
+                                </span>
+                                <span className="pagaende-pil" aria-hidden="true">
+                                  ›
+                                </span>
+                              </Link>
                               <button
                                 type="button"
-                                className="knapp sekundar liten"
-                                onClick={() => {
-                                  setMeny(null);
-                                  setSletter({ familie: g.familie, rader: g.rader, alle: true });
-                                }}
+                                className="meny-knapp"
+                                aria-expanded={menyApen}
+                                aria-label={t.flereValg(navnet, t[r.farge])}
+                                title={t.flereValg(navnet, t[r.farge])}
+                                onClick={() => setMeny(menyApen ? null : nokkel)}
                               >
-                                {t.slettHeleFamilien(t.apningsnavn(g.familie))}
+                                <span aria-hidden="true">⋯</span>
                               </button>
+                            </div>
+                            {menyApen && (
+                              <div className="pagaende-meny" onKeyDown={(e) => e.key === 'Escape' && setMeny(null)}>
+                                <button
+                                  type="button"
+                                  className="knapp sekundar liten"
+                                  onClick={() => {
+                                    setMeny(null);
+                                    setSletter({ familie: g.familie, rader: [r], alle: false });
+                                  }}
+                                >
+                                  {t.slettDenne}
+                                </button>
+                                {g.rader.length > 1 && (
+                                  <button
+                                    type="button"
+                                    className="knapp sekundar liten"
+                                    onClick={() => {
+                                      setMeny(null);
+                                      setSletter({ familie: g.familie, rader: g.rader, alle: true });
+                                    }}
+                                  >
+                                    {t.slettHeleFamilien(t.apningsnavn(g.familie))}
+                                  </button>
+                                )}
+                              </div>
                             )}
-                          </div>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
-                {sletter?.familie === g.familie && (
-                  <div className="bekreft" role="alertdialog" aria-label={t.slettTittel}>
-                    <p>
-                      {sletter.alle
-                        ? t.slettAlle(t.apningsnavn(g.familie))
-                        : t.slettEn(t.apningsnavn(nyttNavn(sletter.rader[0].navn, g.familie) ?? g.familie), t[sletter.rader[0].farge])}
-                    </p>
-                    {kunneIkkeSlette === sletter && <p role="alert">{t.slettKreverNett}</p>}
-                    <div className="knapperad">
-                      <button type="button" className="knapp fare liten" onClick={bekreftSlett}>
-                        {t.slett}
-                      </button>
-                      <button type="button" className="knapp sekundar liten" onClick={() => setSletter(null)}>
-                        {t.avbryt}
-                      </button>
+                          </li>
+                        );
+                      })}
+                  </ul>
+                  {sletter?.familie === g.familie && (
+                    <div className="bekreft" role="alertdialog" aria-label={t.slettTittel}>
+                      <p>
+                        {sletter.alle
+                          ? t.slettAlle(t.apningsnavn(g.familie))
+                          : t.slettEn(t.apningsnavn(nyttNavn(sletter.rader[0].navn, g.familie) ?? g.familie), t[sletter.rader[0].farge])}
+                      </p>
+                      {kunneIkkeSlette === sletter && <p role="alert">{t.slettKreverNett}</p>}
+                      <div className="knapperad">
+                        <button type="button" className="knapp fare liten" onClick={bekreftSlett}>
+                          {t.slett}
+                        </button>
+                        <button type="button" className="knapp sekundar liten" onClick={() => setSletter(null)}>
+                          {t.avbryt}
+                        </button>
+                      </div>
                     </div>
-                  </div>
-                )}
-              </section>
-            ))}
+                  )}
+                </section>
+              );
+            })}
           </div>
+        </section>
+      )}
+
+      {videre.length > 0 && (
+        <section className="bygg-videre" aria-labelledby="bygg-videre-tittel">
+          <div>
+            <h2 id="bygg-videre-tittel" className="seksjonstittel">
+              {t.byggVidere}
+            </h2>
+            <p className="dempet">{t.byggVidereHjelp}</p>
+          </div>
+          <ul className="anbefalte">
+            {videre.map((v) => (
+              <li key={`${v.apning.id}/${v.farge}`}>
+                <Link
+                  to={`${v.apning.id}/${v.farge}`}
+                  className="kort anbefalt"
+                  aria-label={`${t.trenSom(t.apningsnavn(v.apning.navn))} ${t[v.farge].toLowerCase()}`}
+                >
+                  <h3>{t.apningsnavn(v.apning.navn)}</h3>
+                  <p className="notasjon">{v.apning.start.map(t.san).join(' ')}</p>
+                  <p className="dempet">
+                    {v.grunn === 'variant'
+                      ? t.videreVariant(t.apningsnavn(v.fra.navn))
+                      : t.videreFarge(t[v.farge === 'hvit' ? 'sort' : 'hvit'])}
+                  </p>
+                  <span className="anbefalt-handling">
+                    <Bonde farge={v.farge} />
+                    {t.trenSomFarge(t[v.farge])}
+                    <span className="anbefalt-pil" aria-hidden="true">
+                      →
+                    </span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
 
@@ -1029,6 +1247,14 @@ function Okt() {
     () => (fraUtgang ? fremdrift(fraUtgang, farge, niva, trinn, rep, dybde) : null),
     [fraUtgang, farge, niva, trinn, rep, dybde],
   );
+  // Linjekartet: de samme stillingene som i dekningen og mestringen, og de neste bak dybden.
+  const kart = useMemo(
+    () => (fraUtgang ? linjekart(fraUtgang, farge, niva, trinn, rep, dybde) : []),
+    [fraUtgang, farge, niva, trinn, rep, dybde],
+  );
+  // Neste steg på stigen. Fra en egen utgangsstilling gir stegene ikke trofeer, så da står ingen grad,
+  // og måleren sier bare «neste steg».
+  const neste = useMemo(() => (paeler ? nesteSteg(paeler) : null), [paeler]);
   /** Hvorfor linjen sluttet: dataene tok slutt, eller brukeren har nådd dybden. */
   const [sluttGrunn, setSluttGrunn] = useState<'data' | 'dybde'>('data');
   /** Hvor dypt denne linjen går (se `linjedybde`), og om den nettopp gikk dypere enn før. */
@@ -1144,6 +1370,16 @@ function Okt() {
     delUt(fraMilepaeler(data.id, farge, paeler), forstePaeler.current);
     forstePaeler.current = false;
   }, [lastet, data, paeler, utgang, farge, delUt]);
+  // Stigen lagres for kortene i oversikten, så de viser den uten å regne den ut på nytt.
+  useEffect(() => {
+    if (!data || !paeler || !svar || utgang.length) return;
+    lagreStiger({ [`${data.id}/${farge}`]: { ...paeler, merke: stigemerke(svar, farge, niva) } });
+  }, [data, paeler, svar, utgang, farge, niva]);
+  const grad = useMemo(
+    () =>
+      data && !utgang.length ? stiger(trofeer ?? []).find((x) => x.apning === data.id && x.farge === farge)?.grad : undefined,
+    [data, utgang, trofeer, farge],
+  );
 
   // Systemet trekker for motstanderen til det er brukerens tur eller linjen er slutt.
   useEffect(() => {
@@ -1765,6 +2001,12 @@ function Okt() {
                 </h2>
                 <p className="linjetall">{telte.length ? t.linjeTall(antallGodkjent, antallMedHjelp, antallFeil) : t.ingenTelte}</p>
                 {snart.length > 0 && <p>{t.tilbakeSnart(snart)}</p>}
+                {neste && (
+                  <div className="neste-steg">
+                    <Stegmaler neste={neste} grad={grad} belonninger={belonninger && !utgang.length} />
+                    <p className="dempet">{t.hvaMangler[neste.mangler]}</p>
+                  </div>
+                )}
                 <p className="dempet">{sluttGrunn === 'dybde' ? t.sluttDybde(linjensDybde, LINJE_KLART, DYBDE_STEG) : t.slutt}</p>
               </>
             ) : (
@@ -2017,13 +2259,17 @@ function Okt() {
 
           <section className="kort">
             <h2 className="liten-tittel">{t.fremdrift}</h2>
-            <Maler navn={t.dekning} hjelp={t.dekningHjelp} verdi={status.dekning} />
-            <Maler navn={t.mestring} hjelp={t.mestringHjelp} verdi={status.mestring} />
+            <Maler navn={t.dekning} hjelp={t.dekningHjelp} verdi={status.dekning} krav={OPPLASINGSKRAV} />
+            <Maler navn={t.mestring} hjelp={t.mestringHjelp} verdi={status.mestring} krav={OPPLASINGSKRAV} />
             <p className="dempet">
               {t.dybde(dybde)} · {t.opplasing(trinn, OPPLASING.length)}
               {/* Med belønninger på står rekken allerede i rekkestripen øverst i kortet ved brettet. */}
               {!belonninger && ` · ${t.rekke(dager)}`}
             </p>
+            <div className="neste-steg">
+              <Stegmaler neste={neste} grad={grad} belonninger={belonninger && !utgang.length} />
+              {neste && <p className="dempet">{t.nesteSteg(neste.steg, neste.dybde)}</p>}
+            </div>
             {/* Forklaringene står i en utvidbar del, så de kan leses med berøring og tastatur, ikke bare som verktøytips. */}
             <details className="forklaringer">
               <summary>{t.hvaBetyr}</summary>
@@ -2041,6 +2287,25 @@ function Okt() {
               </dl>
             </details>
           </section>
+
+          {kart.length > 0 && fraUtgang && (
+            <section className="kort">
+              <h2 className="liten-tittel">{t.linjekart}</h2>
+              <p className="dempet">{t.linjekartHjelp}</p>
+              <Linjekart
+                biter={kart}
+                start={fraUtgang.start.length}
+                farge={farge}
+                her={pos && pos.turn === bruker ? epd(pos) : undefined}
+                ovHerfra={(b) => `?${new URLSearchParams({ fra: [...utgang, ...b.sti].join(' ') })}`}
+              />
+              {utgang.length > 0 && (
+                <Link to={{ search: '' }} className="knapp sekundar liten kart-hele">
+                  {t.kartHele}
+                </Link>
+              )}
+            </section>
+          )}
         </aside>
       </div>
       {feiringer.length > 0 && (
@@ -2061,8 +2326,8 @@ function Bonde({ farge }: { farge: 'hvit' | 'sort' }) {
   );
 }
 
-/** En prosentmåler med en kort, synlig forklaring under. */
-function Maler({ navn, hjelp, verdi }: { navn: string; hjelp: string; verdi: number }) {
+/** En prosentmåler med en kort, synlig forklaring under. `krav`: et merke der neste steg krever at måleren står. */
+function Maler({ navn, hjelp, verdi, krav }: { navn: string; hjelp: string; verdi: number; krav?: number }) {
   const id = useId();
   return (
     <div className="maler">
@@ -2080,6 +2345,7 @@ function Maler({ navn, hjelp, verdi }: { navn: string; hjelp: string; verdi: num
         aria-valuenow={Math.round(verdi * 100)}
       >
         <span style={{ width: `${verdi * 100}%` }} />
+        {krav !== undefined && <span className="stolpe-krav" style={{ left: `${krav * 100}%` }} />}
       </div>
       <p className="dempet maler-hjelp" id={id}>
         {hjelp}

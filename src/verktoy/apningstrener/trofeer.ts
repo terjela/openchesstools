@@ -124,6 +124,7 @@ export function fraSvar(svar: Svar[], na: number): string[] {
 export function fraMilepaeler(apning: string, farge: Farge, m: Milepaeler): string[] {
   const id = (steg: string) => `apning:${farge}:${steg}:${apning}`;
   return [
+    ...(m.kartlagt ? [id('k')] : []),
     ...Array.from({ length: m.dybdesteg }, (_, i) => id(`d${i + 1}`)),
     ...Array.from({ length: m.trinn }, (_, i) => id(`t${i + 1}`)),
     ...(m.ferdig ? [id('ferdig')] : []),
@@ -142,10 +143,11 @@ export const GRADER = ['bronse', 'solv', 'gull', 'krone'] as const;
 export type Grad = (typeof GRADER)[number];
 
 /**
- * Hvor høyt på stigen et steg står: bronse for de første dybdene, sølv fra andre gang dybden øker,
- * gull når sjeldnere mottrekk er låst opp, og krone når alt er låst opp og mestret.
+ * Hvor høyt på stigen et steg står: bronse for kartlagt og første gang dybden øker, sølv fra andre
+ * gang, gull når sjeldnere mottrekk er låst opp, og krone når alt er låst opp og mestret.
  */
 export function gradFor(steg: string): Grad {
+  if (steg === 'k') return 'bronse';
   if (steg === 'ferdig') return 'krone';
   if (steg.startsWith('t')) return 'gull';
   return Number(steg.slice(1)) >= 2 ? 'solv' : 'bronse';

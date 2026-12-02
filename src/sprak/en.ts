@@ -205,6 +205,14 @@ export const en: Tekst = {
     },
     ingenRepetisjon: 'Nothing to review yet',
     pagaende: 'Continue where you left off',
+    sisteUke: 'Last seven days',
+    ukeNye: (n: number) => (n === 1 ? 'new position' : 'new positions'),
+    ukeSitter: (n: number) => (n === 1 ? 'more position sticks' : 'more positions stick'),
+    ukeSteg: (n: number) => (n === 1 ? 'new step' : 'new steps'),
+    byggVidere: 'Build on it',
+    byggVidereHjelp: 'Suggestions based on the openings you have climbed steps in.',
+    videreVariant: (fra: string) => `Continues from ${fra} and follows the moves you already play.`,
+    videreFarge: (farge: string) => `You have climbed steps as ${farge.toLowerCase()}. Learn the opening from the other side too.`,
     slettTittel: 'Delete progress',
     slettKreverNett: 'The progress was not deleted. When you are signed in, it is deleted on the server, so you need to be online.',
     slettEn: (variant: string, farge: string) =>
@@ -355,6 +363,36 @@ export const en: Tekst = {
     opplasing: (trinn: number, antall: number) => `Replies: stage ${trinn + 1} of ${antall}`,
     dybde: (n: number) => (n === Infinity ? 'Depth: the whole line' : `Depth: ${flertall(n, 'move')}`),
     fremdrift: 'Progress in the opening',
+    motNesteSteg: 'Towards the next step',
+    linjekart: 'Line map',
+    linjekartHjelp: 'Each ring is one of your moves, and each slice a position. The more often opponents lead you there, the bigger the slice.',
+    kartUsett: 'Not seen',
+    kartSett: 'Seen',
+    kartSitter: 'Sticks',
+    kartNeste: 'Next step',
+    kartStart: 'The starting position',
+    kartHer: 'you are here',
+    kartVelg: 'Point at or tap a slice to see the line there.',
+    kartOv: 'Practise from here',
+    kartOvHjelp: 'The lines start in this position. Your answers count for the whole opening too.',
+    kartHele: 'Back to the whole opening',
+    kartTelt: (sitter: number, sett: number, alle: number) =>
+      `Of ${flertall(alle, 'position')} within the depth, ${sitter} stick and ${sett} more are seen.`,
+    tilNesteSteg: (pst: string) => `${pst} to the next step`,
+    tilGrad: (pst: string, grad: string) => `${pst} to ${grad.toLowerCase()}`,
+    altMestret: 'Everything unlocked and mastered',
+    nesteSteg: (steg: string, dybde: number) =>
+      steg === 'k'
+        ? 'The first step is mapping the opening: at 80% coverage you have seen most of what opponents play in the first moves. You can get there today.'
+        : steg === 'ferdig'
+        ? 'The last step comes when everything unlocked has stuck: coverage and mastery both at least 80%.'
+        : steg.startsWith('t')
+          ? 'The next step unlocks rarer replies. It comes when coverage and mastery are both at least 80%.'
+          : `The next step takes the lines to ${flertall(dybde, 'move')}. It comes when coverage and mastery are both at least 80%.`,
+    hvaMangler: {
+      dekning: 'Play more lines to bring coverage up to 80%.',
+      mestring: 'Now the positions need to stick. Solve them again when they come back, tomorrow at the earliest, and mastery goes up.',
+    },
     hvaBetyr: 'What do the numbers mean?',
     dekningForklart:
       'How large a share you have answered of the positions opponents at your level lead you into. The most common positions count the most. Only unlocked replies, and positions within the depth, are included. Coverage follows the move you last had accepted in each position. If you play a different move than last time, it follows the new one, so the number can drop. The old answers are not gone, and count again if you go back to the old move.',
@@ -398,6 +436,8 @@ export const en: Tekst = {
       nyttFunn: 'New find!',
       nyttBilde: 'New opening picture!',
       bildeKrav: (n: number) => `Get ${n} positions in this opening to stick, with white and black together`,
+      bildeAvduket: (navn: string, n: number, krav: number) => `Opening picture for ${navn}: ${n} of ${krav} positions stick`,
+      bildeVunnet: (navn: string) => `Opening picture for ${navn} won`,
       hylleBilder: 'Opening pictures',
       hylleBilderHjelp: (n: number) =>
         `The most played openings each have their own picture. You win it once ${n} positions in the opening stick, in any variation and with white and black together. A position sticks when you get it right again when it comes back the next day.`,
@@ -423,17 +463,20 @@ export const en: Tekst = {
       hylleFelles: 'Trophies',
       hylleApninger: 'Your openings',
       hylleApningerHjelp:
-        'Each opening has a ladder for each colour. You climb a step every time the lines go deeper or rarer replies are unlocked. You get the last step when everything is unlocked and mastered.',
-      ingenApninger: 'None yet. The first step comes when coverage and mastery are both at least 80% in an opening.',
+        'Each opening has a ladder for each colour, and the openings you train appear here from your first answer. You get the first step when you have mapped the opening, meaning coverage is at least 80%, often on the same day. After that you climb a step every time the lines go deeper or rarer replies are unlocked, and then mastery must be at least 80% too. The meter shows how far you are towards the next step. You get the last step when everything is unlocked and mastered.',
+      ingenApninger: 'None yet. The openings you train appear here with your first answer.',
+      paVei: 'No steps yet',
       telt: (vunnet: number, alle: number) => `${vunnet} of ${alle}`,
       grader: { bronse: 'Bronze', solv: 'Silver', gull: 'Gold', krone: 'Crown' },
       stige: (grad: string, steg: number) => `${grad} · ${flertall(steg, 'step')}`,
       steg: (steg: string) =>
-        steg === 'ferdig'
-          ? 'Everything unlocked and mastered'
-          : steg.startsWith('t')
-            ? `Rarer replies unlocked (stage ${Number(steg.slice(1)) + 1})`
-            : `The lines go deeper (time ${Number(steg.slice(1))})`,
+        steg === 'k'
+          ? 'Mapped – you have seen most of what opponents play in the first moves'
+          : steg === 'ferdig'
+            ? 'Everything unlocked and mastered'
+            : steg.startsWith('t')
+              ? `Rarer replies unlocked (stage ${Number(steg.slice(1)) + 1})`
+              : `The lines go deeper (time ${Number(steg.slice(1))})`,
       felles: (id: string): { navn: string; krav: string } => {
         const [slag, verdi] = id.split(':');
         const n = Number(verdi);

@@ -210,6 +210,14 @@ export const nb = {
     },
     ingenRepetisjon: 'Ingenting å repetere ennå',
     pagaende: 'Fortsett der du slapp',
+    sisteUke: 'Siste sju dager',
+    ukeNye: (n: number): string => (n === 1 ? 'ny stilling' : 'nye stillinger'),
+    ukeSitter: (n: number): string => (n === 1 ? 'stilling til sitter' : 'flere stillinger sitter'),
+    ukeSteg: (n: number): string => (n === 1 ? 'nytt steg' : 'nye steg'),
+    byggVidere: 'Bygg videre',
+    byggVidereHjelp: 'Forslag ut fra åpningene du har tatt steg i.',
+    videreVariant: (fra: string) => `Går videre fra ${fra} og følger trekkene du alt spiller.`,
+    videreFarge: (farge: string) => `Du har tatt steg med ${farge.toLowerCase()}. Lær åpningen fra den andre siden også.`,
     slettTittel: 'Slett fremdrift',
     slettKreverNett: 'Fremdriften ble ikke slettet. Når du er logget inn, slettes den på serveren, og da må du være på nett.',
     slettEn: (variant: string, farge: string) =>
@@ -368,6 +376,38 @@ export const nb = {
     opplasing: (trinn: number, antall: number) => `Mottrekk: trinn ${trinn + 1} av ${antall}`,
     dybde: (n: number) => (n === Infinity ? 'Dybde: hele linjen' : `Dybde: ${n} trekk`),
     fremdrift: 'Fremdrift i åpningen',
+    motNesteSteg: 'Mot neste steg',
+    linjekart: 'Linjekart',
+    linjekartHjelp: 'Hver ring er ett av dine trekk, og hvert stykke en stilling. Jo oftere motstanderne fører deg dit, jo større stykke.',
+    kartUsett: 'Ikke sett',
+    kartSett: 'Sett',
+    kartSitter: 'Sitter',
+    kartNeste: 'Neste steg',
+    kartStart: 'Utgangsstillingen',
+    kartHer: 'du er her',
+    kartVelg: 'Pek eller trykk på et stykke for å se linjen dit.',
+    kartOv: 'Øv herfra',
+    kartOvHjelp: 'Linjene begynner i denne stillingen. Svarene teller i hele åpningen også.',
+    kartHele: 'Tilbake til hele åpningen',
+    kartTelt: (sitter: number, sett: number, alle: number) =>
+      `Av ${alle === 1 ? '1 stilling' : `${alle} stillinger`} innenfor dybden sitter ${sitter}, og ${sett} til er sett.`,
+    tilNesteSteg: (pst: string) => `${pst} til neste steg`,
+    tilGrad: (pst: string, grad: string) => `${pst} til ${grad.toLowerCase()}`,
+    altMestret: 'Alt er låst opp og mestret',
+    /** Hva neste steg på stigen gir (`steg` som i trofeene: d1, t1, ferdig). */
+    nesteSteg: (steg: string, dybde: number) =>
+      steg === 'k'
+        ? 'Første steg er å kartlegge åpningen: når dekningen er 80 %, har du sett det meste motstanderne spiller i de første trekkene. Det kan du nå i dag.'
+        : steg === 'ferdig'
+        ? 'Det siste steget kommer når alt som er låst opp, sitter: dekning og mestring begge minst 80 %.'
+        : steg.startsWith('t')
+          ? 'Neste steg låser opp sjeldnere mottrekk. Det kommer når dekning og mestring begge er minst 80 %.'
+          : `Neste steg tar linjene til ${dybde} trekk. Det kommer når dekning og mestring begge er minst 80 %.`,
+    /** Hva som holder igjen før neste steg. */
+    hvaMangler: {
+      dekning: 'Spill flere linjer, så dekningen kommer opp i 80 %.',
+      mestring: 'Nå må stillingene sitte. Klarer du dem igjen når de kommer tilbake, tidligst i morgen, øker mestringen.',
+    },
     hvaBetyr: 'Hva betyr tallene?',
     dekningForklart:
       'Hvor stor del av stillingene motstanderne på ditt nivå fører deg inn i, du har svart på. De vanligste stillingene teller mest. Bare mottrekk som er låst opp, og stillinger innenfor dybden, teller med. Dekningen følger trekket du sist fikk godkjent i hver stilling. Spiller du et annet trekk enn sist, følger den det nye, så tallet kan falle. De gamle svarene er ikke borte, og teller igjen hvis du går tilbake til det gamle trekket.',
@@ -413,6 +453,8 @@ export const nb = {
       nyttBilde: 'Nytt åpningsbilde!',
       bildeKrav: (n: number) => `Få ${n} stillinger i denne åpningen til å sitte, med hvit og sort til sammen`,
       hylleBilder: 'Åpningsbilder',
+      bildeAvduket: (navn: string, n: number, krav: number) => `Åpningsbildet for ${navn}: ${n} av ${krav} stillinger sitter`,
+      bildeVunnet: (navn: string) => `Åpningsbildet for ${navn} er vunnet`,
       hylleBilderHjelp: (n: number) =>
         `De mest spilte åpningene har hvert sitt bilde. Du vinner det når ${n} stillinger i åpningen sitter, i hvilken som helst variant og med hvit og sort til sammen. En stilling sitter når du klarer den igjen når den kommer tilbake dagen etter.`,
       funnet: 'Du fant den!',
@@ -437,17 +479,20 @@ export const nb = {
       hylleFelles: 'Trofeer',
       hylleApninger: 'Åpningene dine',
       hylleApningerHjelp:
-        'Hver åpning har en stige for hver farge. Du tar et steg hver gang linjene går dypere eller sjeldnere mottrekk låses opp. Det siste steget får du når alt er låst opp og mestret.',
-      ingenApninger: 'Ingen ennå. Det første steget kommer når dekning og mestring begge er minst 80 % i en åpning.',
+        'Hver åpning har en stige for hver farge, og åpningene du trener, står her fra første svar. Det første steget får du når du har kartlagt åpningen, altså når dekningen er minst 80 %, ofte samme dag. Deretter tar du et steg hver gang linjene går dypere eller sjeldnere mottrekk låses opp, og da må mestringen også være minst 80 %. Måleren viser hvor langt du er kommet mot neste steg. Det siste steget får du når alt er låst opp og mestret.',
+      ingenApninger: 'Ingen ennå. Åpningene du trener, kommer hit med det første svaret.',
+      paVei: 'Ingen steg ennå',
       telt: (vunnet: number, alle: number) => `${vunnet} av ${alle}`,
       grader: { bronse: 'Bronse', solv: 'Sølv', gull: 'Gull', krone: 'Krone' },
       stige: (grad: string, steg: number) => `${grad} · ${steg === 1 ? '1 steg' : `${steg} steg`}`,
       steg: (steg: string) =>
-        steg === 'ferdig'
-          ? 'Alt er låst opp og mestret'
-          : steg.startsWith('t')
-            ? `Sjeldnere mottrekk låst opp (trinn ${Number(steg.slice(1)) + 1})`
-            : `Linjene går dypere (${Number(steg.slice(1))}. gang)`,
+        steg === 'k'
+          ? 'Kartlagt – du har sett det meste motstanderne spiller i de første trekkene'
+          : steg === 'ferdig'
+            ? 'Alt er låst opp og mestret'
+            : steg.startsWith('t')
+              ? `Sjeldnere mottrekk låst opp (trinn ${Number(steg.slice(1)) + 1})`
+              : `Linjene går dypere (${Number(steg.slice(1))}. gang)`,
       /** Navn og krav for de felles trofeene, etter id-en. */
       felles: (id: string): { navn: string; krav: string } => {
         const [slag, verdi] = id.split(':');

@@ -17,6 +17,8 @@ import {
   nyttNavn,
   norskSan,
   opplasing,
+  milepaeler,
+  nesteSteg,
   egneTrekk,
   navneledd,
   navnetre,
@@ -33,6 +35,9 @@ import {
   velgMottrekk,
   vurderTrekk,
   anbefalinger,
+  byggVidere,
+  fremgangSiden,
+  linjekart,
   repetisjonsstatus,
   ETTER_FEIL,
   OKTPAUSE,
@@ -320,6 +325,69 @@ describe('repetisjon', () => {
   });
 });
 
+describe('fremgang siden', () => {
+  const a = epd(spill(['e4']));
+  const b = epd(spill(['d4']));
+  it('teller nye stillinger og hvor mange flere som sitter', () => {
+    const alle = [svar(a, 0, 'riktig'), svar(a, DAG, 'riktig'), svar(b, 3 * DAG, 'riktig'), svar(b, 4 * DAG, 'riktig')];
+    // Før dag 2 var a sett, men satt ikke. Etter: a sitter, b er ny og sitter.
+    expect(fremgangSiden(alle, DAG / 2)).toEqual({ nye: 1, sitter: 2 });
+    expect(fremgangSiden(alle, 5 * DAG)).toEqual({ nye: 0, sitter: 0 });
+  });
+  it('går aldri under null når stillinger faller ut', () => {
+    expect(fremgangSiden([svar(a, 0, 'riktig'), svar(a, DAG, 'riktig'), svar(a, 2 * DAG, 'feil')], 1.5 * DAG).sitter).toBe(0);
+  });
+});
+
+describe('bygg videre', () => {
+  const info = (id: string, navn: string, start: string, partier: number): Apningsinfo => ({
+    id,
+    eco: 'C50',
+    navn,
+    start: start.split(' '),
+    startEpd: '',
+    partier,
+  });
+  const liste = [
+    info('it', 'Italian Game', 'e4 e5 Nf3 Nc6 Bc4', 300),
+    info('tk', 'Italian Game: Two Knights Defense', 'e4 e5 Nf3 Nc6 Bc4 Nf6', 200),
+    info('gp', 'Italian Game: Giuoco Piano', 'e4 e5 Nf3 Nc6 Bc4 Bc5', 250),
+    info('ruy', 'Ruy Lopez', 'e4 e5 Nf3 Nc6 Bb5', 100),
+  ];
+  const hvit = (trekk: string[], san: string, tid = 0): Svar => ({ ...svar(epd(spill(trekk)), tid, 'riktig', san), farge: 'hvit', apning: 'it' });
+
+  it('foreslår den mest spilte varianten videre, så den andre fargen', () => {
+    const s = [hvit(['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Nf6'], 'Ng5')];
+    expect(byggVidere(liste, s, [{ apning: 'it', farge: 'hvit' }], 3).map((v) => `${v.apning.id} ${v.farge} ${v.grunn}`)).toEqual([
+      'gp hvit variant',
+    ]);
+    // Den andre fargen er i samme familie, så den kommer bare når familien ikke alt har et forslag.
+    expect(byggVidere(liste.slice(0, 1), s, [{ apning: 'it', farge: 'hvit' }], 3).map((v) => `${v.apning.id} ${v.farge} ${v.grunn}`)).toEqual([
+      'it sort farge',
+    ]);
+  });
+
+  it('hopper over varianter som bryter med trekkene brukeren spiller', () => {
+    // Sort i trekket etter 5...Bc5 er ikke brukerens; men som sort har brukeren valgt 3...Nf6, ikke 3...Bc5.
+    const sort: Svar = { ...svar(epd(spill(['e4', 'e5', 'Nf3', 'Nc6', 'Bc4'])), 0, 'riktig', 'Nf6'), farge: 'sort', apning: 'it' };
+    const v = byggVidere(liste, [sort], [{ apning: 'it', farge: 'sort' }], 3);
+    expect(v.map((x) => x.apning.id)).toEqual(['tk']);
+  });
+
+  it('hopper over varianter med samme navn som åpningen de går videre fra', () => {
+    const s = [hvit(['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Nf6'], 'Ng5')];
+    const medSamme = [...liste, info('it2', 'Italian Game', 'e4 e5 Nf3 Nc6 Bc4 Bc5 c3', 900)];
+    expect(byggVidere(medSamme, s, [{ apning: 'it', farge: 'hvit' }], 3).map((v) => v.apning.id)).toEqual(['gp']);
+  });
+
+  it('foreslår ikke det brukeren alt trener', () => {
+    const s = [hvit(['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Nf6'], 'Ng5'), { ...hvit(['e4'], 'x'), apning: 'gp' }, { ...hvit(['e4'], 'x'), apning: 'tk' }];
+    // Variantene trenes alt som hvit, så det som er igjen, er den andre fargen.
+    expect(byggVidere(liste, s, [{ apning: 'it', farge: 'hvit' }], 3).map((v) => `${v.apning.id} ${v.farge}`)).toEqual(['it sort']);
+    expect(byggVidere(liste, [...s, { ...hvit(['e4'], 'x'), farge: 'sort' }], [{ apning: 'it', farge: 'hvit' }], 3)).toEqual([]);
+  });
+});
+
 describe('anbefalinger', () => {
   const info = (navn: string, start: string, partier: number): Apningsinfo => ({
     id: navn,
@@ -425,6 +493,19 @@ describe('fremdrift', () => {
     expect(opplasing(apning, 'sort', 1, repetisjoner(tre))).toEqual({ trinn: 3, dybde: Infinity });
   });
 
+  it('tegner linjekartet med samme vekt som dekningen', () => {
+    const rep = repetisjoner([s(etterE4, 0, 'e5'), s(etterNf3, 1, 'Nc6'), s(etterNf3, DAG + 1, 'Nc6')]);
+    const kart = linjekart(apning, 'sort', 1, 0, rep);
+    expect(kart.map(({ epd: e, ring, fra, til, status }) => ({ e, ring, fra, til: Number(til.toFixed(3)), status }))).toEqual([
+      { e: etterE4, ring: 0, fra: 0, til: 1, status: 'sett' },
+      { e: etterNf3, ring: 1, fra: 0, til: 0.8, status: 'sitter' },
+      { e: etterBc4, ring: 1, fra: 0.8, til: 1, status: 'usett' },
+    ]);
+    expect(kart[1].sti).toEqual(['e5', 'Nf3']);
+    // Bak dybden står stillingene videre, merket som utenfor.
+    expect(linjekart(apning, 'sort', 1, 0, rep, 1).map((b) => b.utenfor)).toEqual([false, true, true]);
+  });
+
   it('teller ikke stillinger dypere enn dybden', () => {
     const rep = repetisjoner([s(etterE4, 0, 'e5')]);
     expect(fremdrift(apning, 'sort', 1, 0, rep, 1)).toEqual({ dekning: 1, mestring: 0, sett: 1, avkortet: true });
@@ -468,6 +549,39 @@ describe('dybde', () => {
 
   it('går hele linjen når alt sitter, og låser så opp sjeldnere mottrekk', () => {
     expect(opplasing(apning, 'sort', 1, sitter(9))).toEqual({ trinn: 3, dybde: Infinity });
+  });
+
+  it('sier hva neste steg er, og hvor langt brukeren er kommet mot det', () => {
+    // Uten svar: første steg er å kartlegge åpningen, og det teller bare dekningen.
+    expect(nesteSteg(milepaeler(apning, 'sort', 1, new Map()))).toEqual({ steg: 'k', andel: 0, mangler: 'dekning', dybde: START_DYBDE });
+    const sett = (antall: number) =>
+      repetisjoner(
+        Array.from({ length: antall }, (_, k) => {
+          const i = 2 * k + 1;
+          return { ...svar(epd(spill(linje.slice(0, i))), k, 'riktig', linje[i]), farge: 'sort' as const };
+        }),
+      );
+    // To av fire sett: halvveis mot 80 %.
+    expect(nesteSteg(milepaeler(apning, 'sort', 1, sett(2)))).toMatchObject({ steg: 'k', mangler: 'dekning' });
+    expect(nesteSteg(milepaeler(apning, 'sort', 1, sett(2)))?.andel).toBeCloseTo(0.5 / 0.8);
+    // Alle fire sett, ingen sitter ennå: kartlagt samme dag, og mestringen er det som mangler.
+    const alle = milepaeler(apning, 'sort', 1, sett(START_DYBDE));
+    expect(alle.kartlagt).toBe(true);
+    expect(nesteSteg(alle)).toEqual({ steg: 'd1', andel: 0.5, mangler: 'mestring', dybde: START_DYBDE + DYBDE_STEG });
+    // Halvparten sitter: dekningen teller fullt, mestringen 0,5 av 0,8.
+    const halve = milepaeler(apning, 'sort', 1, sitter(START_DYBDE / 2));
+    expect(nesteSteg(halve)?.mangler).toBe('dekning');
+    expect(nesteSteg(milepaeler(apning, 'sort', 1, sitter(START_DYBDE)))?.steg).toBe('d2');
+  });
+
+  it('går over til sjeldnere mottrekk når linjene går hele veien, og er null når alt er mestret', () => {
+    const m = milepaeler(apning, 'sort', 1, sitter(9));
+    expect(m.ferdig).toBe(true);
+    expect(nesteSteg(m)).toBeNull();
+    const neste = nesteSteg({ ...m, ferdig: false, trinn: 1, dekning: 0.4, mestring: 1 });
+    expect(neste).toMatchObject({ steg: 't2', mangler: 'dekning' });
+    expect(neste?.andel).toBeCloseTo(0.75);
+    expect(nesteSteg({ ...m, ferdig: false, trinn: 3 })?.steg).toBe('ferdig');
   });
 
   it('teller brukerens egne trekk etter utgangsstillingen', () => {
