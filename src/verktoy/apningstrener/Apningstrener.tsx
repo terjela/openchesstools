@@ -72,7 +72,9 @@ import { spillLyd } from './lyd';
 import { type Trofe, FEILFRI_LINJE, FORSTE_LINJE, KOMBOMAL, MIN_FEILFRI, MIN_PLETTFRI, fraBilder, funnI, figur, fraMilepaeler, fraSvar, kombotrofe, nye, stiger, apningstrofe, bildeFor, bildestillinger, bildetrofe } from './trofeer';
 import { Stegmaler } from './Stegmaler';
 import { Linjekart } from './Linjekart';
+import { useFullskjerm } from '../../ramme/fullskjerm';
 import './apningstrener.css';
+import './okt-mobil.css';
 
 const Trofehylle = lazy(() => import('./Trofehylle'));
 
@@ -991,6 +993,8 @@ type Tilbakemelding = {
   straffet?: boolean;
   /** Merket trekket får i trekklisten. Et feil trekk eller et trekk uten vurdering får ikke noe. */
   merke?: Trekkmerke;
+  /** Teksten sier mer enn selve dommen (en tabbe, hjelpen brukeren fikk, et nytt valg), så den kan ikke kortes ned. */
+  merknad?: boolean;
 };
 type Forklaring = { tekst: string; url: string };
 /**
@@ -1075,6 +1079,37 @@ function useUtenHover() {
       return () => m.removeEventListener('change', endret);
     },
     () => window.matchMedia(UTEN_HOVER).matches,
+  );
+}
+
+const SMAL = '(max-width: 640px)';
+/** Sant i smale vinduer, der økten vises som en app (se `mobil` i Okt). */
+function useSmal() {
+  return useSyncExternalStore(
+    (endret) => {
+      const m = window.matchMedia(SMAL);
+      m.addEventListener('change', endret);
+      return () => m.removeEventListener('change', endret);
+    },
+    () => window.matchMedia(SMAL).matches,
+  );
+}
+
+/** Fanene i arket med resten av økten på mobil. Linjekart og forklaring finnes ikke alltid. */
+type Fane = 'fremdrift' | 'linjekart' | 'trekk' | 'forklaring';
+
+/** Hvor langt det er til neste steg på stigen, som en ring i topplinjen på mobil. */
+function Fremdriftsring({ andel }: { andel: number }) {
+  const r = 15;
+  const omkrets = 2 * Math.PI * r;
+  return (
+    <span className="fremdriftsring" aria-hidden="true">
+      <svg viewBox="0 0 36 36">
+        <circle cx="18" cy="18" r={r} className="fremdriftsring-spor" />
+        <circle cx="18" cy="18" r={r} className="fremdriftsring-fyll" strokeDasharray={`${omkrets * andel} ${omkrets}`} />
+      </svg>
+      <span>{Math.round(andel * 100)}</span>
+    </span>
   );
 }
 
@@ -1173,6 +1208,12 @@ function Okt() {
   /** Hvordan brukeren sist betjente siden. På berøringsskjerm forhåndsviser første trykk et teoritrekk. */
   const peker = useRef<'mus' | 'beroring' | 'tastatur'>('mus');
   const utenHover = useUtenHover();
+  /** Smale vinduer får økten som en app: brettet, vurderingen og domkortet på én skjerm, resten i et ark. */
+  const mobil = useSmal();
+  /** Fanen i arket på mobil, eller null når arket er lukket. */
+  const [ark, setArk] = useState<Fane | null>(null);
+  const arkRef = useRef<HTMLDialogElement>(null);
+  const stripeRef = useRef<HTMLOListElement>(null);
   useEffect(() => {
     const ned = (e: PointerEvent) => (peker.current = e.pointerType === 'mouse' ? 'mus' : 'beroring');
     const tast = () => (peker.current = 'tastatur');
@@ -1576,6 +1617,7 @@ function Okt() {
       alternativer,
       ...(straff && { straffet: true }),
       ...(merke && { merke }),
+      ...(tillegg.length > 0 && { merknad: true }),
       ...(avviket && { avvik: { ...avviket, andel: funnet?.andel ?? 0, vant: forrigeValg === san } }),
       tekst: [
         {
@@ -1766,14 +1808,15 @@ function Okt() {
   const markerte = useMemo(() => (hjelpetrekk ? [hjelpetrekk.fra] : undefined), [hjelpetrekk]);
   const piler = useMemo(() => {
     if (hjelpetrekk?.grad === 'svar') return [{ fra: hjelpetrekk.fra, til: hjelpetrekk.til, styrke: 1 }];
-    if (melding?.utfall !== 'feil' || !pos || visHistorikk) return undefined;
+    // Mens et teoritrekk vises, står en annen stilling på brettet, og pilene ville peke feil.
+    if (melding?.utfall !== 'feil' || !pos || visHistorikk || visForhand) return undefined;
     const storst = Math.max(0, ...melding.alternativer.map((a) => a.andel));
     return melding.alternativer.slice(0, 3).flatMap((a) => {
       const m = parseSan(pos, a.s);
       if (!m || !('from' in m)) return [];
       return [{ fra: makeSquare(m.from), til: makeSquare(m.to), styrke: storst > 0 ? a.andel / storst : undefined }];
     });
-  }, [melding, pos, hjelpetrekk, visHistorikk]);
+  }, [melding, pos, hjelpetrekk, visHistorikk, visForhand]);
 
   /**
    * Hint og svar: det mest spilte teoritrekket, eller der det ikke finnes teori, det beste av de gode
@@ -1840,6 +1883,22 @@ function Okt() {
 
   const [flateRef, flateTopp] = useToppavstand(Boolean(data && svar));
 
+  // På mobil viker rammen, så økten får hele skjermen.
+  const klar = Boolean(data && pos && visning && status && svar);
+  useFullskjerm(mobil && klar);
+  // Arket er en modal dialog, så fokus og Escape virker som de skal.
+  useEffect(() => {
+    const d = arkRef.current;
+    if (!d) return;
+    if (ark && !d.open) d.showModal();
+    if (!ark && d.open) d.close();
+  }, [ark, mobil, klar]);
+  // Trekkstripen på mobil viser alltid det siste trekket.
+  useEffect(() => {
+    const el = stripeRef.current;
+    if (el) el.scrollLeft = el.scrollWidth;
+  }, [sti, forsok, mobil, klar]);
+
   if (apning === 'mangler') return <p className="smal">{t.manglerData}</p>;
   if (apning === 'ukjent') return <p className="smal">{t.ukjentApning}</p>;
   if (!data || !pos || !visning || !status || !svar) return <p className="smal">{t.laster}</p>;
@@ -1889,6 +1948,581 @@ function Okt() {
     ...new Set(linjelogg.filter((s) => rep.get(nokkel({ farge, epd: s.epd }))?.trinn === 0).map((s) => s.nr)),
   ];
 
+  // Tilbake til listen over åpninger, med en egen utgangsstilling fortsatt satt opp.
+  const tilListen = {
+    pathname: '../..',
+    search: utgang.length ? `?${new URLSearchParams({ trekk: [...data.start, ...utgang].join(' ') })}` : '',
+  };
+  const alternativTittel = domHer
+    ? !melding?.utenTeori
+      ? t.teoriHer
+      : utenTall
+        ? t.godeStockfish
+        : t.godeHer
+    : !melding?.utenTeori
+      ? t.teoriFor
+      : t.godeFor;
+
+  // Delene som står likt i begge visningene: dommen, skrivefeltet og kortene i panelet (i arket på mobil).
+  const domVisning = melding && (
+    <div className={`dom dom-${domEtikettUtfall}${melding.avvik?.vant ? ' vant' : ''}`}>
+      <p className="dom-topp">
+        <span className="notasjon dom-trekk">
+          {domTrekk}
+          {melding.merke && <Trekkmerkeikon merke={melding.merke} />}
+        </span>
+        <span className={`utfall utfall-${domEtikettUtfall}`}>
+          {melding.avvik ? t.avvik[melding.avvik.slag] : t.utfall[domEtikettUtfall]}
+        </span>
+        {melding.straffet && <span className="utfall utfall-straffet">{t.straffetMerke}</span>}
+        {dom.vurdering && !dom.gammel && (
+          <span className="dom-vurdering notasjon">{t.vurderingDom(tekst.brett.vurdering(dom.vurdering))}</span>
+        )}
+      </p>
+      {melding.avvik?.vant ? (
+        // Tydelig, men ikke masete: har brukeren valgt det samme før, holder én linje.
+        <p className="dempet">{t.avvik.vant}</p>
+      ) : (
+        <>
+          <p>
+            {melding.tekst}
+            {melding.avvik && melding.avvik.trekk.length > 0 && (
+              <>
+                {' '}
+                {(melding.avvik.slag === 'utenfor' ? t.avvik.heller : t.avvik.bedreEnn)(
+                  melding.avvik.trekk.map(t.san),
+                )}
+              </>
+            )}
+          </p>
+          {melding.avvik && melding.kanBytte && <p className="dempet dom-frivillig">{t.avvik.frivillig}</p>}
+        </>
+      )}
+    </div>
+  );
+  const skrivSkjema = skrivTrekk && (
+    <form
+      className="kort skriv-trekk"
+      onSubmit={(e) => {
+        e.preventDefault();
+        spillSkrevet();
+      }}
+    >
+      <label className="felt">
+        {t.skrivTrekk}
+        <span className="skriv-rad">
+          <input
+            value={skrevet}
+            onChange={(e) => setSkrevet(e.target.value)}
+            autoComplete="off"
+            autoCapitalize="off"
+            spellCheck={false}
+            aria-describedby="skriv-trekk-hjelp"
+            aria-invalid={skrivFeil ? true : undefined}
+          />
+          <button type="submit" className="knapp liten" disabled={fase !== 'din' || visForhand || !skrevet.trim()}>
+            {t.spillTrekket}
+          </button>
+        </span>
+      </label>
+      <p className="dempet" id="skriv-trekk-hjelp">
+        {t.skrivTrekkHjelp}
+      </p>
+      {skrivFeil && (
+        <p className="skriv-feil" role="alert">
+          {skrivFeil}
+        </p>
+      )}
+    </form>
+  );
+  const trekklisteKort = (
+    <section className="kort">
+      <h2 className="liten-tittel">{t.trekk}</h2>
+      <ol className="trekkliste notasjon">
+        {Array.from({ length: Math.ceil(trekkliste.length / 2) }, (_, i) => (
+          <li key={i}>
+            <span className="dempet">{i + 1}.</span>
+            {[i * 2, i * 2 + 1].map((j) => {
+              const san = trekkliste[j];
+              if (!san) return <span key={j} />;
+              const punkt = j - data.start.length;
+              const merke = merker.get(punkt);
+              const innhold = (
+                <>
+                  {t.san(san)}
+                  {merke && <Trekkmerkeikon merke={merke} />}
+                </>
+              );
+              // Med mus vises stillingen etter trekket mens man holder over det; med tastatur ved fokus.
+              const vis = {
+                onPointerEnter: (e: Pekerhendelse) => e.pointerType === 'mouse' && setVisTrekk(j),
+                onPointerLeave: (e: Pekerhendelse) =>
+                  e.pointerType === 'mouse' && setVisTrekk((v) => (v === j ? null : v)),
+              };
+              const klasse = [visHistorikk && visTrekk === j && 'vist', j < gitte && 'gitt'].filter(Boolean).join(' ');
+              // Brukerens egne trekk på linjen kan trykkes på for å prøve et annet trekk der.
+              return tilbakepunkter.includes(punkt) ? (
+                <button
+                  key={j}
+                  type="button"
+                  className={`trekk-tilbake ${klasse}`}
+                  disabled={!kanGaTilbake}
+                  onClick={() => gaTilbake(punkt)}
+                  onFocus={() => peker.current === 'tastatur' && setVisTrekk(j)}
+                  onBlur={() => setVisTrekk((v) => (v === j ? null : v))}
+                  title={t.provAnnetHer}
+                  {...vis}
+                >
+                  {innhold}
+                </button>
+              ) : (
+                <span key={j} className={`trekk ${klasse}`} {...vis}>
+                  {innhold}
+                </span>
+              );
+            })}
+          </li>
+        ))}
+      </ol>
+      {merker.size > 0 && (
+        <ul className="trekkmerker">
+          {(['teori', 'avvik', 'ingen'] as const)
+            .filter((g) => [...merker.values()].some((m) => merkegruppe(m) === g))
+            .map((g) => (
+              <li key={g}>
+                <Trekkmerkeikon merke={g === 'avvik' ? 'bedre' : g} pynt />
+                {t.trekkmerke[g]}
+              </li>
+            ))}
+        </ul>
+      )}
+      {tilbakepunkter.length > 0 && (
+        <p className="dempet hint">{utenHover ? t.trekkTilbakeHjelp : t.trekkTilbakeHjelpHover}</p>
+      )}
+    </section>
+  );
+  const fremdriftKort = (
+    <section className="kort">
+      <h2 className="liten-tittel">{t.fremdrift}</h2>
+      <Maler navn={t.dekning} hjelp={t.dekningHjelp} verdi={status.dekning} krav={OPPLASINGSKRAV} />
+      <Maler navn={t.mestring} hjelp={t.mestringHjelp} verdi={status.mestring} krav={OPPLASINGSKRAV} />
+      <p className="dempet">
+        {t.dybde(dybde)} · {t.opplasing(trinn, OPPLASING.length)}
+        {/* Med belønninger på står rekken allerede i rekkestripen øverst i kortet ved brettet. */}
+        {!belonninger && ` · ${t.rekke(dager)}`}
+      </p>
+      <div className="neste-steg">
+        <Stegmaler neste={neste} grad={grad} belonninger={belonninger && !utgang.length} />
+        {neste && <p className="dempet">{t.nesteSteg(neste.steg, neste.dybde)}</p>}
+      </div>
+      {/* Forklaringene står i en utvidbar del, så de kan leses med berøring og tastatur, ikke bare som verktøytips. */}
+      <details className="forklaringer">
+        <summary>{t.hvaBetyr}</summary>
+        <dl>
+          <dt>{t.dekning}</dt>
+          <dd>{t.dekningForklart}</dd>
+          <dt>{t.mestring}</dt>
+          <dd>{t.mestringForklart}</dd>
+          <dt>{t.dybde(dybde)}</dt>
+          <dd>{t.dybdeForklart(START_DYBDE, DYBDE_STEG, LINJE_KLART)}</dd>
+          <dt>{t.opplasing(trinn, OPPLASING.length)}</dt>
+          <dd>{t.opplasingForklart(OPPLASING)}</dd>
+          <dt>{t.rekke(dager)}</dt>
+          <dd>{t.rekkeForklart(DAGSKRAV)}</dd>
+        </dl>
+      </details>
+    </section>
+  );
+  const linjekartKort = kart.length > 0 && fraUtgang && (
+    <section className="kort">
+      <h2 className="liten-tittel">{t.linjekart}</h2>
+      <p className="dempet">{t.linjekartHjelp}</p>
+      <Linjekart
+        biter={kart}
+        start={fraUtgang.start.length}
+        farge={farge}
+        her={pos && pos.turn === bruker ? epd(pos) : undefined}
+        ovHerfra={(b) => `?${new URLSearchParams({ fra: [...utgang, ...b.sti].join(' ') })}`}
+      />
+      {utgang.length > 0 && (
+        <Link to={{ search: '' }} className="knapp sekundar liten kart-hele">
+          {t.kartHele}
+        </Link>
+      )}
+    </section>
+  );
+  const forklaringKort = forklaring && (
+    <section className="kort">
+      <h2 className="liten-tittel">{t.forklaring}</h2>
+      <p className="forklaring" lang="en">
+        {forklaring.tekst}
+      </p>
+      <a href={forklaring.url} target="_blank" rel="noreferrer" className="dempet">
+        {t.kildeWikibooks}
+      </a>
+    </section>
+  );
+
+  // Smale vinduer: økten som en app. Brettet tar hele bredden, domkortet står nederst der tommelen er,
+  // og resten (fremdrift, linjekart, trekk, forklaring) ligger i et ark som dras opp.
+  if (mobil) {
+    const tittel = t.apningsnavn(data.navn);
+    const navnet = navn ? t.apningsnavn(navn.navn) : tittel;
+    const variant = navnet === tittel ? '' : navnet.startsWith(tittel) ? navnet.slice(tittel.length).replace(/^[:,]\s*/, '') : navnet;
+    const fanene: Fane[] = ['fremdrift', ...(linjekartKort ? (['linjekart'] as const) : []), 'trekk', ...(forklaringKort ? (['forklaring'] as const) : [])];
+    const fane = ark && fanene.includes(ark) ? ark : 'fremdrift';
+    const valgtNavn = visForhand && forhand ? navnEtter.get(forhand) : undefined;
+    // Et riktig trekk motstanderen alt har svart på, trenger bare én linje. Står det mer i dommen (en
+    // tabbe, hint, et nytt valg), vises den hele.
+    const kortDom = Boolean(
+      melding &&
+        !domHer &&
+        !melding.avvik &&
+        !melding.straffet &&
+        !melding.merknad &&
+        (melding.utfall === 'riktig' || (melding.utfall === 'utenfor' && melding.utenTeori)),
+    );
+    // Etter et feil trekk vises teorien som brikker med andeler; etter et avvik bare de bedre trekkene i dommen.
+    const teoribrikker = Boolean(melding?.utfall === 'feil' && byttbar && visteAlternativer.length > 0);
+    const bedre =
+      byttbar && melding?.avvik && !melding.avvik.vant
+        ? melding.avvik.trekk.filter((s) => s !== melding.trekk && melding.alternativer.some((a) => a.s === s))
+        : [];
+    const tallene = [
+      { tall: antallGodkjent, navn: t.mobil.godkjent },
+      { tall: antallMedHjelp, navn: t.mobil.medHjelp },
+      { tall: antallFeil, navn: t.mobil.feil },
+    ];
+    return (
+      <div className="mobil-okt">
+        <header className="mobil-topp">
+          <Link to={tilListen} relative="path" className="mobil-ikonknapp" aria-label={t.mobil.tilbake}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M15 5l-7 7 7 7" />
+            </svg>
+          </Link>
+          <div className="mobil-tittel">
+            <h1>{tittel}</h1>
+            <p>
+              <span className={`fargeprikk ${farge}`} aria-label={t[farge]} role="img" />
+              <span className="eco">{navn?.eco ?? data.eco}</span>
+              {variant && <span className="mobil-variant">{variant}</span>}
+            </p>
+          </div>
+          <button type="button" className="mobil-ikonknapp" onClick={() => setArk('fremdrift')} aria-label={t.mobil.apneArk}>
+            <Fremdriftsring andel={neste?.andel ?? 1} />
+          </button>
+          <button type="button" className="mobil-ikonknapp" onClick={() => setArk('fremdrift')} aria-label={t.mobil.mer}>
+            <svg viewBox="0 0 24 24" aria-hidden="true" className="fylt">
+              <circle cx="5" cy="12" r="1.8" />
+              <circle cx="12" cy="12" r="1.8" />
+              <circle cx="19" cy="12" r="1.8" />
+            </svg>
+          </button>
+        </header>
+
+        {/* Trekklisten på én linje. Brukerens egne trekk på linjen kan trykkes på for å gå tilbake dit. */}
+        <ol className="mobil-stripe notasjon" ref={stripeRef} aria-label={t.mobil.trekkstripe}>
+          {trekkliste.map((san, j) => {
+            const punkt = j - data.start.length;
+            const merke = merker.get(punkt);
+            const klasse = [j === trekkliste.length - 1 && 'siste', j < gitte && 'gitt'].filter(Boolean).join(' ');
+            const innhold = (
+              <>
+                {t.san(san)}
+                {merke && merkegruppe(merke) === 'avvik' && <Trekkmerkeikon merke={merke} />}
+              </>
+            );
+            return (
+              <li key={j}>
+                {j % 2 === 0 && <span className="mobil-nr">{j / 2 + 1}.</span>}
+                {tilbakepunkter.includes(punkt) ? (
+                  <button
+                    type="button"
+                    className={`trekk-tilbake ${klasse}`}
+                    disabled={!kanGaTilbake}
+                    onClick={() => gaTilbake(punkt)}
+                    aria-label={`${nummerert(j, san)}: ${t.provAnnetHer}`}
+                  >
+                    {innhold}
+                  </button>
+                ) : (
+                  <span className={klasse}>{innhold}</span>
+                )}
+              </li>
+            );
+          })}
+          {forsok && (
+            <li>
+              {trekkliste.length % 2 === 0 && <span className="mobil-nr">{trekkliste.length / 2 + 1}.</span>}
+              <span className={nyttForsok ? 'forsok feilt' : 'forsok'}>{t.san(forsok)}</span>
+            </li>
+          )}
+        </ol>
+
+        {visVurdering && (
+          <div className="mobil-stolpe">
+            <Vurderingsstolpe
+              vurdering={stolpe.vurdering}
+              nederst={bruker}
+              gammel={stolpe.gammel || stolpeFen !== visning.fen}
+              liggende
+            />
+          </div>
+        )}
+
+        {/* Et trykk på brettet mens et teoritrekk vises, går tilbake til stillingen, så brukeren kan prøve selv. */}
+        <div className="mobil-brett" onPointerDownCapture={() => visForhand && setForhand(null)}>
+          {belonninger && blink > 0 && <span key={blink} className="brett-blink" aria-hidden="true" />}
+          <Brett
+            fen={visning.fen}
+            nederst={bruker}
+            iTrekket={visning.iTrekket}
+            lovlige={lovlige}
+            sisteTrekk={visning.sisteTrekk}
+            piler={piler}
+            markerte={markerte}
+            onTrekk={onTrekk}
+            versjon={versjon}
+          />
+          {visForhand && forhand && <span className="mobil-forhand">{t.mobil.viser(t.san(forhand))}</span>}
+        </div>
+
+        <section className="mobil-dom">
+          {belonninger && plettfri && <Konfetti antall={24} />}
+          {belonninger && straffet > 0 && melding?.straffet && <Konfetti key={straffet} antall={24} />}
+          <button type="button" className="mobil-handtak" onClick={() => setArk('fremdrift')} aria-label={t.mobil.apneArk} />
+          <div className="okt-dom" role="status">
+            {/* Et riktig trekk motstanderen alt har svart på, står kort, med rekke og kombo ved siden av. */}
+            {fase !== 'slutt' && (!melding || kortDom) && (
+              <div className="mobil-rad">
+                {melding && kortDom ? (
+                  <span className="mobil-kortdom">
+                    <span className="mobil-merke">✓ {t.utfall[domEtikettUtfall]}</span>
+                    <span className="notasjon">{domTrekk}</span>
+                  </span>
+                ) : (
+                  <span />
+                )}
+                {belonninger && (dager > 0 || kombo >= 2) && (
+                  <span className="mobil-teller">
+                    {dager > 0 && t.rekke(dager)}
+                    {dager > 0 && kombo >= 2 && ' · '}
+                    {kombo >= 2 && b.kombo(kombo)}
+                  </span>
+                )}
+              </div>
+            )}
+            {melding && !kortDom && domVisning}
+            {/* Et godkjent trekk som ikke er den beste teorien: de bedre trekkene som små brikker i dommen. */}
+            {bedre.length > 0 && (
+              <div className={`mobil-bedre dom-${domEtikettUtfall}`}>
+                <ul aria-label={alternativTittel}>
+                  {bedre.map((s) => (
+                    <li key={s}>
+                      <button type="button" aria-pressed={forhand === s} onClick={() => setForhand((f) => (f === s ? null : s))}>
+                        {t.san(s)}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {/* Etter et feil trekk: teorien som brikker. Første trykk viser trekket på brettet, knappen spiller det. */}
+            {teoribrikker && melding && (
+              <div className="mobil-valg">
+                <p className="mobil-valg-tittel">
+                  {visForhand && forhand
+                    ? `${t.san(forhand)}${valgtNavn ? ` · ${t.apningsnavn(valgtNavn)}` : ''}`
+                    : alternativTittel}
+                </p>
+                <ul>
+                  {visteAlternativer.map((a) => {
+                    const ditt = a.s === melding.trekk;
+                    return (
+                      <li key={a.s}>
+                        <button
+                          type="button"
+                          aria-pressed={forhand === a.s}
+                          disabled={ditt}
+                          onClick={() => setForhand((f) => (f === a.s ? null : a.s))}
+                        >
+                          <span className="mobil-valg-trekk">{t.san(a.s)}</span>
+                          {!utenTall && (
+                            <span className="stolpe" aria-hidden="true">
+                              <span style={{ width: prosent(a.andel).replace(' ', '') }} />
+                            </span>
+                          )}
+                          <span className="mobil-valg-andel">{ditt ? t.avvik.dittTrekk : utenTall ? '' : prosent(a.andel)}</span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            )}
+            {fase === 'slutt' ? (
+              <div className="mobil-slutt">
+                <div className="mobil-rad">
+                  <h2>{t.linjenFerdig}</h2>
+                  {belonninger && plettfri && <span className="mobil-merke messing">{b.feilfri}</span>}
+                </div>
+                {telte.length ? (
+                  <dl className="mobil-tall">
+                    {tallene.map((x) => (
+                      <div key={x.navn}>
+                        <dt>{x.navn}</dt>
+                        <dd>{x.tall}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                ) : (
+                  <p className="mobil-hjelp">{t.ingenTelte}</p>
+                )}
+                {snart.length > 0 && <p className="mobil-hjelp">{t.tilbakeSnart(snart)}</p>}
+                {neste && <Stegmaler neste={neste} grad={grad} belonninger={belonninger && !utgang.length} />}
+                <p className="mobil-hjelp">
+                  {sluttGrunn === 'dybde' ? t.sluttDybde(linjensDybde, LINJE_KLART, DYBDE_STEG) : t.slutt}
+                </p>
+              </div>
+            ) : (
+              !teoribrikker && (
+                <p className="oppgave">
+                  {repeterer && (
+                    <>
+                      <span className="liten-tittel">{t.repeterer}</span>{' '}
+                    </>
+                  )}
+                  {fase === 'din'
+                    ? nyttForsok
+                      ? t.provIgjen
+                      : besvart.has(epd(pos))
+                        ? t.provAnnet
+                        : sisteTrekk && !domHer
+                          ? t.dinTurEtter(sisteTrekk)
+                          : t.dinTur(t[farge])
+                    : fase === 'vurderer'
+                      ? t.vurderer
+                      : t.motstanderTenker}
+                </p>
+              )
+            )}
+            {dypere && fase === 'din' && <p className="hjelptekst">{t.dypere(linjensDybde)}</p>}
+            {hjelpTekst && <p className="hjelptekst">{hjelpTekst}</p>}
+            {fase === 'din' && !hjelpTekst && !dypere && (!melding || kortDom) && (
+              <p className="mobil-hjelp">{t.mobil.flyttHjelp}</p>
+            )}
+            {forklaringKort && fase !== 'vurderer' && (
+              <button type="button" className="mobil-lenke" onClick={() => setArk('forklaring')}>
+                {t.mobil.omStillingen}
+              </button>
+            )}
+          </div>
+          {/* Knappene står alltid på samme sted. Det som ikke kan brukes nå, er grått. */}
+          <div className="mobil-knapper">
+            {fase === 'slutt' ? (
+              <button type="button" className="knapp hoved" onClick={nyLinje} ref={nyLinjeKnapp}>
+                {t.nyLinje}
+              </button>
+            ) : teoribrikker ? (
+              <>
+                <button
+                  type="button"
+                  className="knapp"
+                  disabled={visteAlternativer[0]?.s === melding?.trekk}
+                  onClick={() => setForhand(visteAlternativer[0]?.s ?? null)}
+                >
+                  {t.visSvaret}
+                </button>
+                <button
+                  type="button"
+                  className="knapp hoved"
+                  disabled={!visForhand || !forhand}
+                  onClick={() => forhand && bytt(forhand)}
+                >
+                  {visForhand && forhand ? t.mobil.spill(t.san(forhand)) : t.mobil.velgTrekk}
+                </button>
+              </>
+            ) : visForhand && forhand ? (
+              <button type="button" className="knapp hoved" onClick={() => bytt(forhand)}>
+                {t.mobil.byttTil(t.san(forhand))}
+              </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className="knapp"
+                  disabled={!kanGaTilbake}
+                  onClick={() => gaTilbake(tilbakepunkter[tilbakepunkter.length - 1])}
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M9 14L4 9l5-5" />
+                    <path d="M4 9h10.5a5.5 5.5 0 010 11H11" />
+                  </svg>
+                  {t.gaTilbake}
+                </button>
+                <button
+                  type="button"
+                  className="knapp"
+                  disabled={!kanFaHjelp}
+                  onClick={() => visHjelp(hjelpetrekk ? 'svar' : 'hint')}
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="4" y="4" width="16" height="16" rx="2" />
+                    <circle cx="12" cy="12" r="3.2" />
+                  </svg>
+                  {hjelpetrekk ? t.visSvaret : t.visHint}
+                </button>
+              </>
+            )}
+          </div>
+        </section>
+
+        {/* Arket med resten. Et trykk utenfor arket (på brettet over) lukker det. */}
+        <dialog
+          ref={arkRef}
+          className="mobil-ark"
+          aria-label={t.mobil.mer}
+          onClose={() => setArk(null)}
+          onClick={(e) => e.target === e.currentTarget && setArk(null)}
+        >
+          <div className="mobil-ark-inn">
+            <button type="button" className="mobil-handtak" onClick={() => setArk(null)} aria-label={t.mobil.lukk} />
+            <div className="mobil-faner" role="tablist">
+              {fanene.map((f) => (
+                <button key={f} type="button" role="tab" aria-selected={fane === f} onClick={() => setArk(f)}>
+                  {t.mobil.faner[f]}
+                </button>
+              ))}
+            </div>
+            <div className="mobil-ark-innhold" role="tabpanel" onSubmit={() => setArk(null)}>
+              {fane === 'fremdrift' && fremdriftKort}
+              {fane === 'linjekart' && linjekartKort}
+              {fane === 'trekk' && (
+                <>
+                  {skrivSkjema}
+                  {trekklisteKort}
+                </>
+              )}
+              {fane === 'forklaring' && forklaringKort}
+            </div>
+            <div className="mobil-ark-lenker">
+              <Link to={tilListen} relative="path" className="knapp sekundar">
+                {t.bytt}
+              </Link>
+              <Link to="/innstillinger" className="knapp sekundar">
+                {tekst.ramme.innstillinger}
+              </Link>
+            </div>
+          </div>
+        </dialog>
+        {feiringer.length > 0 && (
+          <Feiringskort feiring={feiringer[0]} flere={feiringer.length - 1} onLukk={lukkFeiring} />
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="okt">
       <div className="okt-topp">
@@ -1903,14 +2537,7 @@ function Okt() {
             {navn && navn.navn !== data.navn ? <Navn {...navn} /> : <span className="eco">{navn?.eco ?? data.eco}</span>}
           </p>
         </div>
-        <Link
-          to={{
-            pathname: '../..',
-            search: utgang.length ? `?${new URLSearchParams({ trekk: [...data.start, ...utgang].join(' ') })}` : '',
-          }}
-          relative="path"
-          className="knapp sekundar liten"
-        >
+        <Link to={tilListen} relative="path" className="knapp sekundar liten">
           {t.bytt}
         </Link>
       </div>
@@ -1957,42 +2584,7 @@ function Okt() {
               Dommen over brukerens siste trekk, samlet på ett sted: trekket med merket fra trekklisten,
               utfallet, hvorfor, og hva teorien heller sier. Den står til brukeren har spilt neste trekk.
             */}
-            {melding && (
-              <div className={`dom dom-${domEtikettUtfall}${melding.avvik?.vant ? ' vant' : ''}`}>
-                <p className="dom-topp">
-                  <span className="notasjon dom-trekk">
-                    {domTrekk}
-                    {melding.merke && <Trekkmerkeikon merke={melding.merke} />}
-                  </span>
-                  <span className={`utfall utfall-${domEtikettUtfall}`}>
-                    {melding.avvik ? t.avvik[melding.avvik.slag] : t.utfall[domEtikettUtfall]}
-                  </span>
-                  {melding.straffet && <span className="utfall utfall-straffet">{t.straffetMerke}</span>}
-                  {dom.vurdering && !dom.gammel && (
-                    <span className="dom-vurdering notasjon">{t.vurderingDom(tekst.brett.vurdering(dom.vurdering))}</span>
-                  )}
-                </p>
-                {melding.avvik?.vant ? (
-                  // Tydelig, men ikke masete: har brukeren valgt det samme før, holder én linje.
-                  <p className="dempet">{t.avvik.vant}</p>
-                ) : (
-                  <>
-                    <p>
-                      {melding.tekst}
-                      {melding.avvik && melding.avvik.trekk.length > 0 && (
-                        <>
-                          {' '}
-                          {(melding.avvik.slag === 'utenfor' ? t.avvik.heller : t.avvik.bedreEnn)(
-                            melding.avvik.trekk.map(t.san),
-                          )}
-                        </>
-                      )}
-                    </p>
-                    {melding.avvik && melding.kanBytte && <p className="dempet dom-frivillig">{t.avvik.frivillig}</p>}
-                  </>
-                )}
-              </div>
-            )}
+            {domVisning}
             {fase === 'slutt' ? (
               <>
                 <h2 className="liten-tittel">
@@ -2068,56 +2660,14 @@ function Okt() {
 
         <aside className="okt-panel">
           {/* Uten å dra brikker: trekket kan skrives, med norske eller engelske brikkebokstaver. Skrus på i innstillingene. */}
-          {skrivTrekk && <form
-            className="kort skriv-trekk"
-            onSubmit={(e) => {
-              e.preventDefault();
-              spillSkrevet();
-            }}
-          >
-            <label className="felt">
-              {t.skrivTrekk}
-              <span className="skriv-rad">
-                <input
-                  value={skrevet}
-                  onChange={(e) => setSkrevet(e.target.value)}
-                  autoComplete="off"
-                  autoCapitalize="off"
-                  spellCheck={false}
-                  aria-describedby="skriv-trekk-hjelp"
-                  aria-invalid={skrivFeil ? true : undefined}
-                />
-                <button type="submit" className="knapp liten" disabled={fase !== 'din' || visForhand || !skrevet.trim()}>
-                  {t.spillTrekket}
-                </button>
-              </span>
-            </label>
-            <p className="dempet" id="skriv-trekk-hjelp">
-              {t.skrivTrekkHjelp}
-            </p>
-            {skrivFeil && (
-              <p className="skriv-feil" role="alert">
-                {skrivFeil}
-              </p>
-            )}
-          </form>}
+          {skrivSkjema}
 
           {/* Teorien i stillingen brukeren svarte i. Herfra kan brukeren gå videre med et annet trekk. */}
           {melding && visteAlternativer.length > 0 && (
             <section className="kort">
               {visteAlternativer.length > 0 && (
                 <div>
-                  <h2 className="liten-tittel">
-                    {domHer
-                      ? !melding.utenTeori
-                        ? t.teoriHer
-                        : utenTall
-                          ? t.godeStockfish
-                          : t.godeHer
-                      : !melding.utenTeori
-                        ? t.teoriFor
-                        : t.godeFor}
-                  </h2>
+                  <h2 className="liten-tittel">{alternativTittel}</h2>
                   <ul className="alternativer">
                     {visteAlternativer.map((a) => {
                       const merke =
@@ -2180,132 +2730,13 @@ function Okt() {
             </section>
           )}
 
-          {forklaring && (
-            <section className="kort">
-              <h2 className="liten-tittel">{t.forklaring}</h2>
-              <p className="forklaring" lang="en">
-                {forklaring.tekst}
-              </p>
-              <a href={forklaring.url} target="_blank" rel="noreferrer" className="dempet">
-                {t.kildeWikibooks}
-              </a>
-            </section>
-          )}
+          {forklaringKort}
 
-          <section className="kort">
-            <h2 className="liten-tittel">{t.trekk}</h2>
-            <ol className="trekkliste notasjon">
-              {Array.from({ length: Math.ceil(trekkliste.length / 2) }, (_, i) => (
-                <li key={i}>
-                  <span className="dempet">{i + 1}.</span>
-                  {[i * 2, i * 2 + 1].map((j) => {
-                    const san = trekkliste[j];
-                    if (!san) return <span key={j} />;
-                    const punkt = j - data.start.length;
-                    const merke = merker.get(punkt);
-                    const innhold = (
-                      <>
-                        {t.san(san)}
-                        {merke && <Trekkmerkeikon merke={merke} />}
-                      </>
-                    );
-                    // Med mus vises stillingen etter trekket mens man holder over det; med tastatur ved fokus.
-                    const vis = {
-                      onPointerEnter: (e: Pekerhendelse) => e.pointerType === 'mouse' && setVisTrekk(j),
-                      onPointerLeave: (e: Pekerhendelse) =>
-                        e.pointerType === 'mouse' && setVisTrekk((v) => (v === j ? null : v)),
-                    };
-                    const klasse = [visHistorikk && visTrekk === j && 'vist', j < gitte && 'gitt'].filter(Boolean).join(' ');
-                    // Brukerens egne trekk på linjen kan trykkes på for å prøve et annet trekk der.
-                    return tilbakepunkter.includes(punkt) ? (
-                      <button
-                        key={j}
-                        type="button"
-                        className={`trekk-tilbake ${klasse}`}
-                        disabled={!kanGaTilbake}
-                        onClick={() => gaTilbake(punkt)}
-                        onFocus={() => peker.current === 'tastatur' && setVisTrekk(j)}
-                        onBlur={() => setVisTrekk((v) => (v === j ? null : v))}
-                        title={t.provAnnetHer}
-                        {...vis}
-                      >
-                        {innhold}
-                      </button>
-                    ) : (
-                      <span key={j} className={`trekk ${klasse}`} {...vis}>
-                        {innhold}
-                      </span>
-                    );
-                  })}
-                </li>
-              ))}
-            </ol>
-            {merker.size > 0 && (
-              <ul className="trekkmerker">
-                {(['teori', 'avvik', 'ingen'] as const)
-                  .filter((g) => [...merker.values()].some((m) => merkegruppe(m) === g))
-                  .map((g) => (
-                    <li key={g}>
-                      <Trekkmerkeikon merke={g === 'avvik' ? 'bedre' : g} pynt />
-                      {t.trekkmerke[g]}
-                    </li>
-                  ))}
-              </ul>
-            )}
-            {tilbakepunkter.length > 0 && (
-              <p className="dempet hint">{utenHover ? t.trekkTilbakeHjelp : t.trekkTilbakeHjelpHover}</p>
-            )}
-          </section>
+          {trekklisteKort}
 
-          <section className="kort">
-            <h2 className="liten-tittel">{t.fremdrift}</h2>
-            <Maler navn={t.dekning} hjelp={t.dekningHjelp} verdi={status.dekning} krav={OPPLASINGSKRAV} />
-            <Maler navn={t.mestring} hjelp={t.mestringHjelp} verdi={status.mestring} krav={OPPLASINGSKRAV} />
-            <p className="dempet">
-              {t.dybde(dybde)} · {t.opplasing(trinn, OPPLASING.length)}
-              {/* Med belønninger på står rekken allerede i rekkestripen øverst i kortet ved brettet. */}
-              {!belonninger && ` · ${t.rekke(dager)}`}
-            </p>
-            <div className="neste-steg">
-              <Stegmaler neste={neste} grad={grad} belonninger={belonninger && !utgang.length} />
-              {neste && <p className="dempet">{t.nesteSteg(neste.steg, neste.dybde)}</p>}
-            </div>
-            {/* Forklaringene står i en utvidbar del, så de kan leses med berøring og tastatur, ikke bare som verktøytips. */}
-            <details className="forklaringer">
-              <summary>{t.hvaBetyr}</summary>
-              <dl>
-                <dt>{t.dekning}</dt>
-                <dd>{t.dekningForklart}</dd>
-                <dt>{t.mestring}</dt>
-                <dd>{t.mestringForklart}</dd>
-                <dt>{t.dybde(dybde)}</dt>
-                <dd>{t.dybdeForklart(START_DYBDE, DYBDE_STEG, LINJE_KLART)}</dd>
-                <dt>{t.opplasing(trinn, OPPLASING.length)}</dt>
-                <dd>{t.opplasingForklart(OPPLASING)}</dd>
-                <dt>{t.rekke(dager)}</dt>
-                <dd>{t.rekkeForklart(DAGSKRAV)}</dd>
-              </dl>
-            </details>
-          </section>
+          {fremdriftKort}
 
-          {kart.length > 0 && fraUtgang && (
-            <section className="kort">
-              <h2 className="liten-tittel">{t.linjekart}</h2>
-              <p className="dempet">{t.linjekartHjelp}</p>
-              <Linjekart
-                biter={kart}
-                start={fraUtgang.start.length}
-                farge={farge}
-                her={pos && pos.turn === bruker ? epd(pos) : undefined}
-                ovHerfra={(b) => `?${new URLSearchParams({ fra: [...utgang, ...b.sti].join(' ') })}`}
-              />
-              {utgang.length > 0 && (
-                <Link to={{ search: '' }} className="knapp sekundar liten kart-hele">
-                  {t.kartHele}
-                </Link>
-              )}
-            </section>
-          )}
+          {linjekartKort}
         </aside>
       </div>
       {feiringer.length > 0 && (
