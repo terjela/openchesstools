@@ -164,10 +164,10 @@ export const en: Tekst = {
   partianalyse: {
     san: (san: string) => san,
     navn: 'Game Analysis',
-    beskrivelse: 'See which mistakes in a game players at your level usually avoid, and which almost everyone makes.',
+    beskrivelse: 'Step through a game and see the best move it was realistic to find at your level.',
     tittel: 'Analyse a game',
     forklaring:
-      'Stockfish finds the best move, but not what is reasonable to find at your level. Maia-3, a model trained on millions of Lichess games, knows that. Together they separate the mistakes you should have avoided from those almost everyone at your level makes, and show the moves you found where most go wrong.',
+      'The best move a chess engine finds is often one you would never see. Maia-3, a model trained on millions of Lichess games, knows which moves players at your level actually consider. The analysis shows the best of them in each position, and separates the mistakes you should have avoided from those almost everyone at the level makes.',
     pgn: 'The game in PGN',
     pgnHjelp: 'From Lichess, Chess.com or another chess program. Only the main line is analysed.',
     analyser: 'Analyse',
@@ -186,7 +186,6 @@ export const en: Tekst = {
     snu: 'Flip the board',
     nytt: 'New game',
     trekkliste: 'The moves of the game',
-    utgangsstilling: 'Step through the game with the buttons or arrow keys, or click a move.',
     trekk: (nummer: number, hvit: boolean, trekk: string) => `${nummer}${hvit ? '.' : '…'} ${trekk}`,
     merker: { glipp: 'Slip', naturlig: 'Natural mistake', funnet: 'Good find' },
     antall: {
@@ -205,13 +204,18 @@ export const en: Tekst = {
         `Only ${prosent(andel)} of players around ${elo} find a move that holds the position here, so this is a mistake almost everyone at the level makes.`,
       funnet: (andel: number, elo: number) => `${prosent(andel)} of players around ${elo} go wrong here.`,
     },
-    stockfishBeste: (trekk: string, v: Vurdering) => `Stockfish prefers ${trekk} (${vurdering(v)}).`,
-    stockfishEnig: 'Stockfish agrees: this is the best move.',
-    etterTrekket: (v: Vurdering) => `After the move: ${vurdering(v)}.`,
-    spilles: (andel: number, elo: number) => `Around ${elo}, ${prosent(andel)} play this move.`,
-    vanligst: (trekk: { san: string; andel: number }[]) =>
-      `Most common: ${og(trekk.map((t) => `${t.san} (${prosent(t.andel)})`))}.`,
-    pilene: (elo: number) => `The arrows show what players around ${elo} most often play here.`,
+    innenRekkevidde: (elo: number) => `Within reach around ${elo}`,
+    besteInnenRekkevidde: 'Best within reach',
+    spilt: 'Played',
+    holder: 'holds',
+    feil: 'mistake',
+    ingenHolder: 'None of the moves that are common at the level hold the position here.',
+    stockfish: (trekk: string, v: Vurdering, andel?: number) =>
+      `Stockfish: ${trekk} (${vurdering(v)})${andel === undefined ? '' : `, played by ${prosent(andel)} at the level`}.`,
+    etterTrekket: (trekk: string, v: Vurdering) => `After ${trekk}: ${vurdering(v)}.`,
+    sluttstilling: 'The game is over.',
+    pilene: (elo: number) =>
+      `The arrows show the moves within reach around ${elo}: green ones hold, red ones are mistakes. The move that was played is in brass.`,
     venter: 'Waiting for the analysis …',
     stockfishFeil: 'Stockfish does not work in this browser, so the moves cannot be evaluated.',
     maiaFeil: 'Maia does not work in this browser, so the moves get no marks.',

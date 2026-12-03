@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Menneskelig } from '../../motor/maiakoding';
-import { FEIL_FALL, type Motorvurdering, dom, lesPgn, maVurderes, sanAv, sjanse, snu } from './analyse';
+import { FEIL_FALL, type Motorvurdering, besteInnenRekkevidde, dom, innenRekkevidde, lesPgn, maVurderes, sanAv, sjanse, snu } from './analyse';
 import { Chess } from 'chessops/chess';
 
 const PGN = `[Event "Klubbkveld"]
@@ -102,7 +102,30 @@ describe('merkingen', () => {
   });
 
   it('ber om vurdering av de vanligste trekkene som mangler', () => {
-    expect(maVurderes(menneskelig({ a: 0.5, b: 0.3, c: 0.12, d: 0.08 }), ['a'])).toEqual(['b', 'c']);
+    expect(maVurderes(menneskelig({ a: 0.5, b: 0.3, c: 0.12, d: 0.04 }), ['a'])).toEqual(['b', 'c']);
     expect(maVurderes(menneskelig({ a: 0.9, b: 0.04 }), [])).toEqual(['a']);
+  });
+});
+
+describe('innen rekkevidde', () => {
+  it('viser trekkene mange nok spiller, med om de holder', () => {
+    const k = innenRekkevidde(menneskelig({ a: 0.5, b: 0.3, c: 0.12, d: 0.08 }), vurdert({ a: -150, b: 40, c: 50 }), { cp: 60 });
+    expect(k.map((m) => [m.uci, m.holder])).toEqual([
+      ['a', false],
+      ['b', true],
+      ['c', true],
+    ]);
+    // Det beste av dem som holder, ikke det vanligste.
+    expect(besteInnenRekkevidde(k)?.uci).toBe('c');
+  });
+
+  it('tar alltid med det vanligste trekket, og sier fra når ingen holder', () => {
+    const k = innenRekkevidde(menneskelig({ a: 0.08, b: 0.07 }), vurdert({ a: -300 }), { cp: 60 });
+    expect(k.map((m) => m.uci)).toEqual(['a']);
+    expect(besteInnenRekkevidde(k)).toBeNull();
+  });
+
+  it('lar trekk uten vurdering stå uten dom', () => {
+    expect(innenRekkevidde(menneskelig({ a: 1 }), vurdert({}), { cp: 0 })[0].holder).toBeNull();
   });
 });

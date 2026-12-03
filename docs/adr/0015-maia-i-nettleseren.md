@@ -16,13 +16,19 @@ status: accepted
 
 Et trekk er en feil når vinnersjansen etter Lichess sin formel faller minst 10 prosentpoeng mot det beste trekket. I en lik stilling er det rundt én bonde, som i åpningstreneren, men i et parti som allerede er vunnet eller tapt teller en bonde lite.
 
-Stockfish vurderer de fem beste trekkene i hver stilling, det spilte trekket og de tre vanligste trekkene på nivået ifølge Maia. Andelen på nivået som finner et trekk som holder, er summen av Maias andeler for de vurderte trekkene som ikke er feil:
+Stockfish vurderer de fem beste trekkene i hver stilling, det spilte trekket og opptil seks trekk som minst 5 % på nivået spiller ifølge Maia. Andelen på nivået som finner et trekk som holder, er summen av Maias andeler for de vurderte trekkene som ikke er feil:
 
 - **Glipp**: trekket er en feil, og minst halvparten på nivået finner et trekk som holder.
 - **Naturlig feil**: trekket er en feil, og de fleste på nivået gjør en feil.
 - **Godt funnet**: trekket holder, og de fleste på nivået gjør en feil. Stillingen er da en **Felle**.
 
 Grensene er satt før verktøyet er prøvd på mange partier, og må justeres etter hvert.
+
+## Det beste trekket innen rekkevidde, ikke Stockfish sitt
+
+Alle analyseverktøy viser Stockfish sitt beste trekk, men det er ofte et trekk ingen på spillerens nivå ville sett. Det viktigste i partianalysen er derfor det **Beste trekket innen rekkevidde**: det beste av trekkene minst 10 % på nivået spiller, når det holder. Stockfish sitt trekk står med, men dempet.
+
+Når man står på et trekk, viser brettet stillingen der trekket ble spilt, ikke stillingen etter. Da står alt om valget på samme sted: trekkene innen rekkevidde som piler, grønne når de holder og røde når de er en **Feil**, og trekket som ble spilt i messing. Slik ser man hva man burde gjort uten å gå et trekk tilbake.
 
 ## Lisens
 
