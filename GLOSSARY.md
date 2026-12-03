@@ -224,3 +224,11 @@ _Avoid_: Tabbe
 **Godt funnet**:
 Et trekk som ikke er en **Feil**, i en **Felle**. Skrives `!`.
 _Avoid_: Brilliant, utmerket
+
+**Innen rekkevidde**:
+Et trekk minst 10 % av spillerne på **Ratingen** til den som er i trekket spiller i stillingen. Det vanligste trekket er alltid innen rekkevidde.
+_Avoid_: Kandidattrekk, realistisk
+
+**Beste trekk innen rekkevidde**:
+Det trekket **Innen rekkevidde** som taper minst ifølge Stockfish, når det ikke er en **Feil**. Det er det partianalysen viser som det man burde spilt; Stockfish sitt beste trekk vises også, men dempet. Holder ingen av trekkene innen rekkevidde, finnes det ikke.
+_Avoid_: Menneskelig beste trekk, anbefalt trekk

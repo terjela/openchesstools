@@ -333,6 +333,108 @@ p.analyse-dom {
   color: var(--aksent-svak-tekst);
 }
 
+/* Trekket som ble spilt, fremhevet i messing som pilen på brettet. Messing sier ikke om det var godt. */
+.analyse-lapp.spilt {
+  background: color-mix(in srgb, var(--messing) 16%, var(--flate));
+  color: var(--messing-tekst);
+}
+
+.kort h3.analyse-underoverskrift {
+  margin: 6px 0 0;
+  font-family: var(--skrift);
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--dempet);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 12px;
+}
+
+/* Trekkene innen rekkevidde: tegn for om de holder, trekket, en stolpe for andelen og lappene. */
+.analyse-kandidater {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+}
+
+.analyse-kandidater li {
+  display: grid;
+  grid-template-columns: 1.4em 4.6em minmax(40px, 1fr) 3.2em;
+  grid-template-areas: 'tegn trekk andel prosent' '. lapper lapper lapper';
+  align-items: center;
+  column-gap: 10px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--linje);
+}
+
+.analyse-kandidater li:last-child {
+  border-bottom: 0;
+}
+
+.analyse-kandidat-tegn {
+  grid-area: tegn;
+  font-weight: 700;
+  text-align: center;
+  color: var(--dempet);
+}
+
+.analyse-kandidater li.holder .analyse-kandidat-tegn {
+  color: var(--aksent);
+}
+
+.analyse-kandidater li.feil .analyse-kandidat-tegn {
+  color: var(--feil);
+}
+
+.analyse-kandidat-trekk {
+  grid-area: trekk;
+  font-size: 16px;
+}
+
+.analyse-andel {
+  --andel: 0;
+  grid-area: andel;
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(to right, var(--linje-sterk) calc(var(--andel) * 100%), var(--linje) 0);
+}
+
+.analyse-kandidater li.holder .analyse-andel {
+  background: linear-gradient(to right, var(--aksent) calc(var(--andel) * 100%), var(--linje) 0);
+}
+
+.analyse-kandidater li.feil .analyse-andel {
+  background: linear-gradient(to right, var(--feil) calc(var(--andel) * 100%), var(--linje) 0);
+}
+
+.analyse-prosent {
+  grid-area: prosent;
+  text-align: right;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  color: var(--dempet);
+}
+
+.analyse-kandidat-lapper {
+  grid-area: lapper;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.analyse-kandidat-lapper:empty {
+  display: none;
+}
+
+/* Stockfish er med, men dempet: det viktigste er det beste trekket som er innen rekkevidde. */
+.analyse-stockfish {
+  padding-top: 8px;
+  border-top: 1px solid var(--linje);
+  font-size: 14px;
+}
+
 /* Trekklisten som et notasjonsark i en sjakkbok: nummer, hvits trekk og sorts trekk i hver rad. */
 .analyse-trekkliste {
   margin: 0;

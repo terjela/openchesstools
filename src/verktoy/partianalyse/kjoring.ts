@@ -16,6 +16,8 @@ export type Stillingsanalyse = {
   menneskelig?: Menneskelig;
   /** Dommen over trekket som ble spilt fra stillingen. */
   dom?: Trekkdom | null;
+  /** Alle trekk Stockfish har vurdert i stillingen, sett fra den som er i trekket. */
+  vurderinger?: Map<string, Motorvurdering>;
 };
 
 export type Eloer = { hvit: number; sort: number };
@@ -65,13 +67,13 @@ export function useAnalyse(parti: Parti, eloer: Eloer): Analysetilstand {
       setTilstand(sist.current);
     };
 
-    /** Dommen over trekk nummer `i`, når stillingen før og etter er analysert. */
-    async function dom_(i: number) {
+    /** Vurderingene og dommen over trekk nummer `i`, når stillingen før og etter er analysert. */
+    async function dom_(i: number): Promise<Pick<Stillingsanalyse, 'dom' | 'vurderinger'>> {
       const for_ = t.stillinger[i];
       const etter = t.stillinger[i + 1];
       const beste = for_.linjer?.[0];
       const neste = etter.linjer?.[0];
-      if (!beste || !neste || !for_.menneskelig) return null;
+      if (!beste || !neste || !for_.menneskelig) return { dom: null };
       const spilt = parti.trekk[i].uci;
       const vurderinger = new Map<string, Motorvurdering>(for_.linjer!.map((l) => [l.uci, l]));
       if (!vurderinger.has(spilt)) vurderinger.set(spilt, snu(neste));
@@ -79,7 +81,7 @@ export function useAnalyse(parti: Parti, eloer: Eloer): Analysetilstand {
         const v = await etterTrekk(fens[i], uci).catch(() => null);
         if (v) vurderinger.set(uci, v);
       }
-      return dom(beste, spilt, vurderinger, for_.menneskelig);
+      return { dom: dom(beste, spilt, vurderinger, for_.menneskelig), vurderinger };
     }
 
     (async () => {
@@ -102,7 +104,7 @@ export function useAnalyse(parti: Parti, eloer: Eloer): Analysetilstand {
         if (avbrutt) return;
         t.stillinger[i] = { linjer, menneskelig: mennesker };
         if (i > 0) {
-          t.stillinger[i - 1] = { ...t.stillinger[i - 1], dom: await dom_(i - 1) };
+          t.stillinger[i - 1] = { ...t.stillinger[i - 1], ...(await dom_(i - 1)) };
           if (avbrutt) return;
           t.ferdige = i;
         }

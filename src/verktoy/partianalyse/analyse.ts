@@ -116,9 +116,13 @@ export const FEIL_FALL = 0.1;
 /** En **Felle** er en stilling der minst så stor andel av spillerne på nivået gjør en feil. */
 export const FELLE_ANDEL = 0.5;
 /** Så mange av de vanligste trekkene på nivået vurderes av Stockfish, om de ikke alt er vurdert. */
-export const VANLIGSTE = 3;
+export const VANLIGSTE = 6;
 /** Trekk som spilles sjeldnere enn dette, vurderes ikke for seg. */
 export const MINSTE_ANDEL = 0.05;
+/** Et trekk er **Innen rekkevidde** når minst så stor andel på nivået spiller det. */
+export const REKKEVIDDE = 0.1;
+/** Så mange trekk innen rekkevidde vises. */
+export const KANDIDATER = 5;
 
 export type Merke = 'glipp' | 'naturlig' | 'funnet';
 
@@ -172,4 +176,32 @@ export function dom(
   const tap = fall(v);
   const merke: Merke | null = tap >= FEIL_FALL ? (holder >= 1 - FELLE_ANDEL ? 'glipp' : 'naturlig') : felle ? 'funnet' : null;
   return { merke, fall: tap, holder, feiler, felle };
+}
+
+/** Et trekk innen rekkevidde, med om det holder ifølge Stockfish. `fall` er null når det ikke er vurdert. */
+export type Kandidat = { uci: string; andel: number; fall: number | null; holder: boolean | null };
+
+/**
+ * Trekkene **Innen rekkevidde** i stillingen, vanligst først. Det vanligste trekket er alltid med,
+ * også når ingen trekk spilles av mange nok.
+ */
+export function innenRekkevidde(
+  menneskelig: Menneskelig,
+  vurderinger: Map<string, Motorvurdering>,
+  beste: Motorvurdering,
+): Kandidat[] {
+  const topp = sjanse(beste);
+  return menneskelig.trekk
+    .filter((m, i) => i === 0 || m.andel >= REKKEVIDDE)
+    .slice(0, KANDIDATER)
+    .map((m) => {
+      const v = vurderinger.get(m.uci);
+      const fall = v ? Math.max(0, topp - sjanse(v)) : null;
+      return { uci: m.uci, andel: m.andel, fall, holder: fall === null ? null : fall < FEIL_FALL };
+    });
+}
+
+/** **Beste trekk innen rekkevidde**: det som taper minst av trekkene innen rekkevidde som holder, eller null. */
+export function besteInnenRekkevidde(kandidater: Kandidat[]): Kandidat | null {
+  return kandidater.filter((k) => k.holder).sort((a, b) => a.fall! - b.fall! || b.andel - a.andel)[0] ?? null;
 }

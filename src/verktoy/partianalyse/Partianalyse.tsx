@@ -1,13 +1,13 @@
 import { type CSSProperties, useEffect, useMemo, useState } from 'react';
 import { Chess } from 'chessops/chess';
 import { parseFen } from 'chessops/fen';
-import { Brett } from '../../brett/Brett';
+import { Brett, type Pil } from '../../brett/Brett';
 import { Vurderingsstolpe } from '../../brett/Vurderingsstolpe';
-import { type Vurdering, fraHvit, hvitsAndel } from '../../brett/vurdering';
+import { fraHvit, hvitsAndel } from '../../brett/vurdering';
 import { useTittel } from '../../ramme/tittel';
-import { tekst } from '../../tekst';
-import { type Merke, type Parti, type Partitrekk, lesPgn, sanAv, snu } from './analyse';
-import { type Analysetilstand, type Eloer, type Stillingsanalyse, stillingerI, useAnalyse } from './kjoring';
+import { prosent, tekst } from '../../tekst';
+import { FEIL_FALL, type Kandidat, type Merke, type Parti, besteInnenRekkevidde, innenRekkevidde, lesPgn, sanAv, snu } from './analyse';
+import { type Analysetilstand, type Eloer, stillingerI, useAnalyse } from './kjoring';
 import './partianalyse.css';
 
 /** Ratingen som brukes når partiet ikke har noen. */
@@ -97,35 +97,41 @@ function Analysevisning({ parti, onNytt }: { parti: Parti; onNytt: () => void })
   }));
   const analyse = useAnalyse(parti, eloer);
   const fens = useMemo(() => stillingerI(parti), [parti]);
-  // -1 er stillingen før første trekk; ellers stillingen etter trekk nummer `valgt`.
-  const [valgt, setValgt] = useState(-1);
+  // Stillingen der trekk nummer `valgt` ble spilt. Etter siste trekk er det sluttstillingen.
+  const [valgt, setValgt] = useState(0);
   const [nederst, setNederst] = useState<'white' | 'black'>('white');
-  const siste = parti.trekk.length - 1;
-  const ga = (i: number) => setValgt(Math.min(siste, Math.max(-1, i)));
+  const siste = parti.trekk.length;
+  const ga = (i: number) => setValgt(Math.min(siste, Math.max(0, i)));
 
   useEffect(() => {
     const tast = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
-      const til = { ArrowLeft: valgt - 1, ArrowRight: valgt + 1, Home: -1, End: siste }[e.key];
+      const til = { ArrowLeft: valgt - 1, ArrowRight: valgt + 1, Home: 0, End: siste }[e.key];
       if (til === undefined) return;
       e.preventDefault();
-      setValgt(Math.min(siste, Math.max(-1, til)));
+      setValgt(Math.min(siste, Math.max(0, til)));
     };
     window.addEventListener('keydown', tast);
     return () => window.removeEventListener('keydown', tast);
   }, [valgt, siste]);
 
-  const fen = fens[valgt + 1];
+  const fen = fens[valgt];
   const hvitITrekket = fen.split(' ')[1] === 'w';
-  const her = analyse.stillinger[valgt + 1];
+  const her = analyse.stillinger[valgt];
   const beste = her?.linjer?.[0];
   const vurdering = beste ? fraHvit(beste, hvitITrekket) : null;
   const eloHer = hvitITrekket ? eloer.hvit : eloer.sort;
-  const piler = (her?.menneskelig?.trekk ?? [])
-    .slice(0, 3)
-    .filter((m) => m.andel >= 0.05)
-    .map((m, _, alle) => ({ fra: m.uci.slice(0, 2), til: m.uci.slice(2, 4), styrke: m.andel / alle[0].andel }));
-  const trekk = valgt >= 0 ? parti.trekk[valgt] : null;
+  const forrige = parti.trekk[valgt - 1];
+  const spilt = parti.trekk[valgt];
+  const kandidater = her?.menneskelig && her.vurderinger && beste ? innenRekkevidde(her.menneskelig, her.vurderinger, beste) : [];
+  const storst = Math.max(...kandidater.map((k) => k.andel), 0.01);
+  // Trekkene innen rekkevidde i grønt eller rødt etter om de holder, og trekket som ble spilt i messing.
+  const piler: Pil[] = [
+    ...kandidater
+      .filter((k) => k.holder !== null && k.uci !== spilt?.uci)
+      .map((k) => ({ fra: k.uci.slice(0, 2), til: k.uci.slice(2, 4), styrke: k.andel / storst, farge: k.holder ? 'god' : 'feil' }) as Pil),
+    ...(spilt ? [{ fra: spilt.fra, til: spilt.til, styrke: 1, farge: 'fremhevet' } as Pil] : []),
+  ];
 
   return (
     <div className="analyse">
@@ -150,14 +156,14 @@ function Analysevisning({ parti, onNytt }: { parti: Parti; onNytt: () => void })
               fen={fen}
               nederst={nederst}
               iTrekket={hvitITrekket ? 'white' : 'black'}
-              sisteTrekk={trekk ? [trekk.fra, trekk.til] : undefined}
+              sisteTrekk={forrige ? [forrige.fra, forrige.til] : undefined}
               piler={piler}
             />
           </div>
-          {piler.length > 0 && <p className="dempet analyse-hjelp">{t.pilene(eloHer)}</p>}
+          {kandidater.length > 0 && <p className="dempet analyse-hjelp">{t.pilene(eloHer)}</p>}
           <div className="knapperad analyse-styring">
-            <Styreknapp tekst={t.start} onClick={() => ga(-1)} disabled={valgt < 0} tegn="⏮" />
-            <Styreknapp tekst={t.forrige} onClick={() => ga(valgt - 1)} disabled={valgt < 0} tegn="◀" />
+            <Styreknapp tekst={t.start} onClick={() => ga(0)} disabled={valgt <= 0} tegn="⏮" />
+            <Styreknapp tekst={t.forrige} onClick={() => ga(valgt - 1)} disabled={valgt <= 0} tegn="◀" />
             <Styreknapp tekst={t.neste} onClick={() => ga(valgt + 1)} disabled={valgt >= siste} tegn="▶" />
             <Styreknapp tekst={t.slutt} onClick={() => ga(siste)} disabled={valgt >= siste} tegn="⏭" />
             <button type="button" className="knapp sekundar liten" onClick={() => setNederst(nederst === 'white' ? 'black' : 'white')}>
@@ -170,7 +176,7 @@ function Analysevisning({ parti, onNytt }: { parti: Parti; onNytt: () => void })
           <Spillere parti={parti} eloer={eloer} onEloer={setEloer} analyse={analyse} />
           <Fremdrift analyse={analyse} antall={parti.trekk.length} />
           <Kurve analyse={analyse} parti={parti} valgt={valgt} onVelg={setValgt} />
-          <Dommen trekk={trekk} for_={analyse.stillinger[valgt]} etter={her} eloer={eloer} />
+          <Valget i={valgt} parti={parti} analyse={analyse} eloer={eloer} />
           <Trekkliste parti={parti} analyse={analyse} valgt={valgt} onVelg={setValgt} />
           <p className="dempet analyse-kreditering">{t.kreditering}</p>
         </div>
@@ -301,48 +307,45 @@ function Kurve({ analyse, parti, valgt, onVelg }: { analyse: Analysetilstand; pa
       aria-hidden="true"
       onClick={(e) => {
         const r = e.currentTarget.getBoundingClientRect();
-        onVelg(Math.round(((e.clientX - r.left) / r.width) * n) - 1);
+        onVelg(Math.min(n, Math.max(0, Math.round(((e.clientX - r.left) / r.width) * n))));
       }}
     >
       <path className="kurve-hvit" d={omrade} />
       <line className="kurve-midt" x1="0" x2={B} y1={H / 2} y2={H / 2} />
-      <line className="kurve-valgt" x1={x(valgt + 1)} x2={x(valgt + 1)} y1="0" y2={H} />
+      <line className="kurve-valgt" x1={x(valgt)} x2={x(valgt)} y1="0" y2={H} />
       {parti.trekk.map((_, i) => {
         const merke = analyse.stillinger[i]?.dom?.merke;
-        const p = punkter[i + 1];
-        return merke && p !== null ? <circle key={i} className={`kurve-merke ${merke}`} cx={x(i + 1)} cy={y(p)} r="4" vectorEffect="non-scaling-stroke" /> : null;
+        const p = punkter[i];
+        return merke && p !== null ? <circle key={i} className={`kurve-merke ${merke}`} cx={x(i)} cy={y(p)} r="4" vectorEffect="non-scaling-stroke" /> : null;
       })}
     </svg>
   );
 }
 
-/** Hva analysen sier om trekket som førte til stillingen på brettet. */
-function Dommen({
-  trekk,
-  for_,
-  etter,
-  eloer,
-}: {
-  trekk: Partitrekk | null;
-  for_: Stillingsanalyse | undefined;
-  etter: Stillingsanalyse | undefined;
-  eloer: Eloer;
-}) {
+/**
+ * Valget i stillingen på brettet: trekkene innen rekkevidde på nivået og om de holder, det beste av
+ * dem, og hva som ble spilt. Stockfish står til slutt, dempet.
+ */
+function Valget({ i, parti, analyse, eloer }: { i: number; parti: Parti; analyse: Analysetilstand; eloer: Eloer }) {
   const t = tekst.partianalyse;
-  if (!trekk || !for_) return <p className="analyse-dom dempet">{tekst.partianalyse.utgangsstilling}</p>;
+  const trekk = parti.trekk[i];
+  if (!trekk) return <p className="analyse-dom dempet">{t.sluttstilling}</p>;
+  const s = analyse.stillinger[i];
   const hvit = trekk.farge === 'white';
   const elo = hvit ? eloer.hvit : eloer.sort;
   const pos = Chess.fromSetup(parseFen(trekk.fenFor).unwrap()).unwrap();
-  const d = for_.dom;
-  const beste = for_.linjer?.[0];
-  const etterV = etter?.linjer?.[0];
-  const somHvit = (v: { cp: number; matt?: number }, hvitITrekket: boolean): Vurdering => fraHvit(v, hvitITrekket);
-  const spilt = for_.menneskelig?.trekk.find((m) => m.uci === trekk.uci);
-  const vanligst = (for_.menneskelig?.trekk ?? []).slice(0, 3).flatMap((m) => {
-    const san = sanAv(pos, m.uci);
-    return san ? [{ san, andel: m.andel }] : [];
-  });
-  const besteSan = beste?.uci ? sanAv(pos, beste.uci) : null;
+  const san = (uci: string) => t.san(sanAv(pos, uci) ?? uci);
+  const d = s?.dom;
+  const beste = s?.linjer?.[0];
+  const kandidater = s?.menneskelig && s.vurderinger && beste ? innenRekkevidde(s.menneskelig, s.vurderinger, beste) : [];
+  const godt = besteInnenRekkevidde(kandidater);
+  const andel = (uci: string | undefined) => s?.menneskelig?.trekk.find((m) => m.uci === uci)?.andel;
+  // Det spilte trekket står alltid i listen, også når det er sjeldent.
+  const rader: Kandidat[] =
+    kandidater.length === 0 || kandidater.some((k) => k.uci === trekk.uci)
+      ? kandidater
+      : [...kandidater, { uci: trekk.uci, andel: andel(trekk.uci) ?? 0, fall: d?.fall ?? null, holder: d ? d.fall < FEIL_FALL : null }];
+  const etter = analyse.stillinger[i + 1]?.linjer?.[0];
   return (
     <section className={`kort analyse-dom${d?.merke ? ` ${d.merke}` : ''}`} aria-live="polite">
       <h2 className="analyse-dom-tittel">
@@ -353,15 +356,33 @@ function Dommen({
       {d?.merke === 'glipp' && <p>{t.forklarMerke.glipp(d.holder, elo)}</p>}
       {d?.merke === 'naturlig' && <p>{t.forklarMerke.naturlig(d.holder, elo)}</p>}
       {d?.merke === 'funnet' && <p>{t.forklarMerke.funnet(d.feiler, elo)}</p>}
-      {beste && (
-        <p>
-          {besteSan && beste.uci !== trekk.uci ? t.stockfishBeste(besteSan, somHvit(beste, hvit)) : t.stockfishEnig}{' '}
-          {etterV && t.etterTrekket(somHvit(snu(etterV), hvit))}
-        </p>
+      {rader.length > 0 && (
+        <>
+          <h3 className="liten-tittel analyse-underoverskrift">{t.innenRekkevidde(elo)}</h3>
+          <ul className="analyse-kandidater">
+            {rader.map((k) => (
+              <li key={k.uci} className={k.holder === null ? undefined : k.holder ? 'holder' : 'feil'}>
+                <span className="analyse-kandidat-tegn" aria-hidden="true">
+                  {k.holder === null ? '·' : k.holder ? '✓' : '✗'}
+                </span>
+                <span className="notasjon analyse-kandidat-trekk">{san(k.uci)}</span>
+                <span className="analyse-andel" style={{ '--andel': k.andel } as CSSProperties} aria-hidden="true" />
+                <span className="analyse-prosent">{prosent(k.andel)}</span>
+                <span className="kun-skjermleser">{k.holder === null ? '' : k.holder ? t.holder : t.feil}</span>
+                <span className="analyse-kandidat-lapper">
+                  {k === godt && <span className="analyse-lapp funnet">{t.besteInnenRekkevidde}</span>}
+                  {k.uci === trekk.uci && <span className="analyse-lapp spilt">{t.spilt}</span>}
+                </span>
+              </li>
+            ))}
+          </ul>
+          {!godt && <p>{t.ingenHolder}</p>}
+        </>
       )}
-      {for_.menneskelig && (
-        <p className="dempet">
-          {spilt && t.spilles(spilt.andel, elo)} {t.vanligst(vanligst)}
+      {beste?.uci && (
+        <p className="dempet analyse-stockfish">
+          {t.stockfish(san(beste.uci), fraHvit(beste, hvit), andel(beste.uci))}{' '}
+          {etter && t.etterTrekket(t.san(trekk.san), fraHvit(snu(etter), hvit))}
         </p>
       )}
     </section>
