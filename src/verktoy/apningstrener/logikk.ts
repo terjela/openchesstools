@@ -962,11 +962,15 @@ const dagnr = (tid: number) => {
   return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAG);
 };
 
+/** Fra denne timen om kvelden er rekken på spill når dagen ikke teller ennå. */
+export const KVELD = 18;
+
 /**
  * `dager`: rekken nå. `fridager`: fridager på lager. `lengst`: den lengste rekken brukeren har hatt.
- * `idag`: svar gitt i dag, mot DAGSKRAV.
+ * `idag`: svar gitt i dag, mot DAGSKRAV. `paSpill`: det er kveld, dagen teller ikke ennå, og ingen
+ * fridag dekker den om den ikke gjør det.
  */
-export type Rekkestatus = { dager: number; fridager: number; lengst: number; idag: number };
+export type Rekkestatus = { dager: number; fridager: number; lengst: number; idag: number; paSpill: boolean };
 
 /**
  * Rekken regnet ut fra svarene (se «Rekke» og «Fridag» i GLOSSARY.md). En dag teller når den har
@@ -974,6 +978,33 @@ export type Rekkestatus = { dager: number; fridager: number; lengst: number; ida
  * rekken på nytt. Dagen i dag bryter aldri rekken, for den er ikke over.
  */
 export function rekkestatus(svar: Svar[], na: number): Rekkestatus {
+  return regnRekke(svar, na).status;
+}
+
+/** Hva en dag på rekkebrettet var: en dag i rekken nå, en fridag i den, trening før den, eller ingenting. */
+export type Rekkedag = 'rekke' | 'fridag' | 'trent' | null;
+/** Så mange dager rekkebrettet viser: ett sjakkbrett. */
+export const BRETTDAGER = 64;
+
+/**
+ * De siste BRETTDAGER dagene, eldst først og i dag sist. Dagene som teller i rekken nå, og hullene
+ * fridagene har dekket i den, skilles fra trening før rekken.
+ */
+export function rekkebrett(svar: Svar[], na: number): Rekkedag[] {
+  const { teller, rekke, dekket, idag } = regnRekke(svar, na);
+  return Array.from({ length: BRETTDAGER }, (_, i) => {
+    const dag = idag - (BRETTDAGER - 1) + i;
+    if (dekket.has(dag)) return 'fridag';
+    if (!teller.has(dag)) return null;
+    return rekke !== null && dag >= rekke ? 'rekke' : 'trent';
+  });
+}
+
+/**
+ * Gangen gjennom dagene som begge over bygger på. `rekke`: den første dagen i rekken nå, null uten
+ * rekke. `dekket`: dagene fridagene har dekket i rekken nå.
+ */
+function regnRekke(svar: Svar[], na: number) {
   const per = new Map<number, number>();
   for (const s of svar) per.set(dagnr(s.tid), (per.get(dagnr(s.tid)) ?? 0) + 1);
   const idag = dagnr(na);
@@ -985,19 +1016,31 @@ export function rekkestatus(svar: Svar[], na: number): Rekkestatus {
   let fridager = 0;
   let lengst = 0;
   let forrige: number | null = null;
-  const hull = (antall: number) => {
-    if (antall <= fridager) fridager -= antall;
-    else dager = fridager = 0;
+  let rekke: number | null = null;
+  let dekket = new Set<number>();
+  const hull = (fra: number, antall: number) => {
+    if (antall <= fridager) {
+      fridager -= antall;
+      for (let i = 0; i < antall; i++) dekket.add(fra + i);
+    } else {
+      dager = fridager = 0;
+      rekke = null;
+      dekket = new Set();
+    }
   };
   for (const dag of teller) {
-    if (forrige !== null) hull(dag - forrige - 1);
+    if (forrige !== null) hull(forrige + 1, dag - forrige - 1);
+    if (dager === 0) rekke = dag;
     dager++;
     if (dager % FRIDAG_HVER === 0) fridager = Math.min(MAKS_FRIDAGER, fridager + 1);
     lengst = Math.max(lengst, dager);
     forrige = dag;
   }
-  if (forrige !== null) hull(Math.max(0, idag - forrige - 1));
-  return { dager, fridager, lengst, idag: per.get(idag) ?? 0 };
+  if (forrige !== null) hull(forrige + 1, Math.max(0, idag - forrige - 1));
+  const iDag = per.get(idag) ?? 0;
+  const paSpill = dager > 0 && fridager === 0 && iDag < DAGSKRAV && new Date(na).getHours() >= KVELD;
+  const status: Rekkestatus = { dager, fridager, lengst, idag: iDag, paSpill };
+  return { status, teller: new Set(teller), rekke, dekket, idag };
 }
 
 /** Antall dager på rad med trening. */

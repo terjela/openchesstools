@@ -28,6 +28,9 @@ import {
   plasser,
   rekke,
   rekkestatus,
+  rekkebrett,
+  BRETTDAGER,
+  KVELD,
   DAGSKRAV,
   MAKS_FRIDAGER,
   repetisjoner,
@@ -655,7 +658,7 @@ describe('rekke', () => {
 
   it('teller ikke en dag med for få svar', () => {
     const alle = [...trent(25), ...trent(26, DAGSKRAV - 1), ...trent(27)];
-    expect(rekkestatus(alle, dag(27))).toEqual({ dager: 1, fridager: 0, lengst: 1, idag: DAGSKRAV });
+    expect(rekkestatus(alle, dag(27))).toEqual({ dager: 1, fridager: 0, lengst: 1, idag: DAGSKRAV, paSpill: false });
     expect(rekkestatus(alle, dag(26)).idag).toBe(DAGSKRAV - 1);
   });
 
@@ -676,6 +679,36 @@ describe('rekke', () => {
   it('husker den lengste rekken etter at den er brutt', () => {
     const alle = [...dagene(1, 5), ...dagene(10, 11)];
     expect(rekkestatus(alle, dag(11))).toMatchObject({ dager: 2, lengst: 5 });
+  });
+
+  it('viser de siste dagene på brettet, med rekken, fridagene og treningen før', () => {
+    // Dag 1–2 trent, så et brudd. Dag 5–11 er en uke som gir en fridag, dag 12 dekkes av den.
+    const alle = [...dagene(1, 2), ...dagene(5, 11), ...trent(13)];
+    const brett = rekkebrett(alle, dag(14));
+    expect(brett).toHaveLength(BRETTDAGER);
+    const siste = brett.slice(-14); // dag 1 til dag 14
+    expect(siste).toEqual([
+      'trent', 'trent', null, null,
+      'rekke', 'rekke', 'rekke', 'rekke', 'rekke', 'rekke', 'rekke',
+      'fridag', 'rekke', null,
+    ]);
+  });
+
+  it('setter rekken på spill om kvelden når dagen ikke teller og ingen fridag dekker den', () => {
+    const kveld = (n: number) => new Date(2026, 10, n, KVELD, 30).getTime();
+    const tre = dagene(1, 3);
+    expect(rekkestatus(tre, dag(4)).paSpill).toBe(false); // midt på dagen
+    expect(rekkestatus(tre, kveld(4)).paSpill).toBe(true);
+    expect(rekkestatus([...tre, ...trent(4)], kveld(4)).paSpill).toBe(false); // dagen teller
+    expect(rekkestatus(dagene(1, 7), kveld(8)).paSpill).toBe(false); // en fridag dekker
+    expect(rekkestatus([], kveld(4)).paSpill).toBe(false); // ingen rekke å miste
+  });
+
+  it('glemmer fridagene i en rekke som har røket', () => {
+    const alle = [...dagene(1, 7), ...trent(9), ...trent(13)];
+    const siste = rekkebrett(alle, dag(13)).slice(-13);
+    expect(siste.slice(0, 9)).toEqual(Array(7).fill('trent').concat([null, 'trent']));
+    expect(siste[12]).toBe('rekke');
   });
 });
 

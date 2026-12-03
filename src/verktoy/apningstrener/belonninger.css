@@ -9,6 +9,31 @@
   --gull-lys: #f7dc7a;
   --flamme-ytre: #f08a24;
   --flamme-indre: #ffd447;
+  --glo: #ffb43a;
+  /* Det rekkefigurene er laget av. Som brikkefargene følger de ikke temaet: tre og metall er det samme
+     i begge. Hvert materiale har lys, midt, glans, mørk og en kant. */
+  --buksbom-lys: #f6e2b4;
+  --buksbom-midt: #ddb978;
+  --buksbom-glans: #e9cc93;
+  --buksbom-mork: #a87b3f;
+  --buksbom-kant: #6b4a1e;
+  --valnott-lys: #a8754a;
+  --valnott-midt: #7a4b2a;
+  --valnott-glans: #8d5b35;
+  --valnott-mork: #43260f;
+  --valnott-kant: #2a160a;
+  --bronse-mork: #7d4a1f;
+  --bronse-kant: #5a3313;
+  --solv-glans: #eef2f5;
+  --solv-mork: #6f7b87;
+  --solv-kant: #4b5661;
+  --gull-glans: #fff0b0;
+  --gull-mork: #93680c;
+  --gull-kant: #6e4d06;
+  /* Messing på brettet og lyset fra lampa: gjennomsiktig, så det ligger over feltene i begge temaer. */
+  --rekke-tent: color-mix(in srgb, var(--messing) 75%, transparent);
+  --rekke-svak: color-mix(in srgb, var(--messing) 24%, transparent);
+  --lampelys: color-mix(in srgb, var(--markering) 26%, transparent);
 }
 
 /* ---------------------------------------------------------------- rekke-figuren */
@@ -16,55 +41,86 @@
 .rekkefigur {
   flex: none;
   overflow: visible;
-  --figur: var(--felt-mork);
-  --figur-kant: var(--tekst);
+}
+.materiale-buksbom {
+  --m-lys: var(--buksbom-lys);
+  --m-midt: var(--buksbom-midt);
+  --m-glans: var(--buksbom-glans);
+  --m-mork: var(--buksbom-mork);
+  --m-kant: var(--buksbom-kant);
+}
+.materiale-valnott {
+  --m-lys: var(--valnott-lys);
+  --m-midt: var(--valnott-midt);
+  --m-glans: var(--valnott-glans);
+  --m-mork: var(--valnott-mork);
+  --m-kant: var(--valnott-kant);
+}
+.materiale-bronse {
+  --m-lys: var(--bronse-lys);
+  --m-midt: var(--bronse);
+  --m-glans: var(--bronse-lys);
+  --m-mork: var(--bronse-mork);
+  --m-kant: var(--bronse-kant);
+}
+.materiale-solv {
+  --m-lys: #fff;
+  --m-midt: var(--solv);
+  --m-glans: var(--solv-glans);
+  --m-mork: var(--solv-mork);
+  --m-kant: var(--solv-kant);
+}
+.materiale-gull {
+  --m-lys: var(--gull-glans);
+  --m-midt: var(--gull);
+  --m-glans: var(--gull-lys);
+  --m-mork: var(--gull-mork);
+  --m-kant: var(--gull-kant);
+}
+.rekkefigur .m-lys {
+  stop-color: var(--m-lys);
+}
+.rekkefigur .m-midt {
+  stop-color: var(--m-midt);
+}
+.rekkefigur .m-glans {
+  stop-color: var(--m-glans);
+}
+.rekkefigur .m-mork {
+  stop-color: var(--m-mork);
 }
 .rekkefigur .brikke-kropp {
-  fill: var(--figur);
-  stroke: var(--figur-kant);
-  stroke-width: 2;
+  stroke: var(--m-kant);
+  stroke-width: 1.4;
   stroke-linejoin: round;
 }
+/* Ansiktet er gravert inn i materialet: tynt og i samme farge som kanten. */
 .rekkefigur .brikke-oye {
-  fill: #fff;
-  stroke: var(--figur-kant);
-  stroke-width: 1;
-}
-.rekkefigur .brikke-pupill {
-  fill: #14201b;
+  fill: var(--m-kant);
 }
 .rekkefigur .brikke-strek {
   fill: none;
-  stroke: var(--figur-kant);
-  stroke-width: 1.6;
+  stroke: var(--m-kant);
+  stroke-width: 1.3;
   stroke-linecap: round;
 }
-.rekke-trinn-1 {
-  --figur: #6fae8d;
+/* En figur som ikke er nådd: bare en stiplet kant. */
+.rekkefigur .omriss .brikke-kropp {
+  fill: none;
+  stroke: var(--linje-sterk);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 2.5;
 }
-.rekke-trinn-2 {
-  --figur: #4fb3bf;
+/* Bonden som venter på at rekken skal begynne, sover i grått. */
+.rekkefigur.sover .brikke {
+  --m-lys: var(--linje);
+  --m-midt: var(--linje);
+  --m-glans: var(--linje);
+  --m-mork: var(--linje-sterk);
+  --m-kant: var(--linje-sterk);
 }
-.rekke-trinn-3 {
-  --figur: #8f7fe0;
-}
-.rekke-trinn-4 {
-  --figur: #f2a23a;
-}
-.rekke-trinn-5 {
-  --figur: #f5cf3d;
-}
-.rekkefigur.sover,
-.rekkefigur.last {
-  --figur: var(--linje);
-  --figur-kant: var(--linje-sterk);
-}
-.rekkefigur.last {
-  filter: none;
-}
-.rekkefigur.last .brikke-oye,
-.rekkefigur.last .brikke-pupill {
-  display: none;
+.rekkefigur.figur-konge {
+  filter: drop-shadow(0 0 6px var(--gull-lys));
 }
 
 .rekkefigur .brikke {
@@ -72,8 +128,13 @@
   animation: figur-vugg 3.2s ease-in-out infinite;
 }
 .rekkefigur.sover .brikke,
-.rekkefigur.last .brikke {
+.rekkefigur .omriss {
   animation: none;
+}
+.rekkefigur.forfrem .brikke {
+  animation:
+    figur-forfrem 0.9s cubic-bezier(0.3, 1.5, 0.5, 1) both,
+    figur-vugg 3.2s ease-in-out 0.9s infinite;
 }
 .flamme.ytre {
   fill: var(--flamme-ytre);
@@ -83,32 +144,28 @@
 }
 .flammer {
   transform-origin: 32px 60px;
-  transform: scale(0.72);
-  opacity: 0.85;
   animation: flamme-blaff 1.1s ease-in-out infinite alternate;
 }
-.rekke-trinn-2 .flammer {
-  transform: scale(0.82);
+/* Glørne de første dagene, før flammen kommer. */
+.glor circle {
+  fill: var(--glo);
+  opacity: 0;
+  animation: glo-stig 2.4s ease-out infinite;
 }
-.rekke-trinn-3 .flammer {
-  transform: scale(0.92);
+.glor circle:nth-child(2) {
+  animation-delay: 0.8s;
 }
-.rekke-trinn-4 .flammer,
-.rekke-trinn-5 .flammer {
-  transform: scale(1);
-  opacity: 1;
-}
-.rekke-trinn-5 {
-  filter: drop-shadow(0 0 6px var(--gull-lys));
+.glor circle:nth-child(3) {
+  animation-delay: 1.6s;
 }
 
 @keyframes figur-vugg {
   0%,
   100% {
-    transform: rotate(-3deg);
+    transform: rotate(-2.5deg);
   }
   50% {
-    transform: rotate(3deg);
+    transform: rotate(2.5deg);
   }
 }
 @keyframes flamme-blaff {
@@ -119,15 +176,58 @@
     scale: 0.94 1.07;
   }
 }
+@keyframes glo-stig {
+  0% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-26px);
+    opacity: 0;
+  }
+}
+/* Forfremmelsen: brikken snur seg inn i et blaff av lys. */
+@keyframes figur-forfrem {
+  0% {
+    transform: scale(0.4) rotateY(90deg);
+    filter: brightness(2.5);
+  }
+  60% {
+    filter: brightness(1.4);
+  }
+  100% {
+    transform: none;
+    filter: none;
+  }
+}
+
+/* Rekken på spill om kvelden: flammen er lav og blaffer urolig, og teksten sier ifra. */
+.rekkefigur.bekymret .flammer {
+  opacity: 0.75;
+  animation-duration: 0.6s;
+}
+.rekkestripe-dagen.pa-spill > .dempet {
+  color: var(--advarsel);
+}
+
+/* ---------------------------------------------------------------- rekkestripen */
 
 .rekkestripe {
   display: flex;
   align-items: center;
   gap: 0.75rem;
 }
+.rekkestripe.stor {
+  align-items: flex-end;
+  gap: 1.1rem;
+}
 .rekkestripe-tekst {
   display: flex;
   flex-direction: column;
+  gap: 2px;
   min-width: 0;
   flex: 1;
 }
@@ -135,28 +235,137 @@
   font-family: var(--skrift-tittel);
   font-weight: var(--skrift-tittel-vekt);
 }
+.rekkestripe-tall {
+  font-family: var(--skrift-tittel);
+  font-weight: var(--skrift-tittel-vekt);
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.rekkestripe-tall b {
+  font-weight: inherit;
+  font-size: 1.6rem;
+  font-variant-numeric: lining-nums;
+}
+.rekkestripe.stor .rekkestripe-tall {
+  display: flex;
+  flex-direction: column;
+  font-size: 1.15rem;
+}
+.rekkestripe.stor .rekkestripe-tall b {
+  font-size: 4.2rem;
+  line-height: 0.95;
+}
 .rekkestripe.stor .rekkestripe-dager {
   font-size: 1.35rem;
 }
-.rekkestripe .hake {
-  color: var(--aksent);
-  font-weight: 700;
+/* Rekken er den lengste brukeren har hatt: tallet står i messing. */
+.rekkestripe-tall b.rekord {
+  color: var(--messing);
+  background: linear-gradient(180deg, var(--messing), color-mix(in srgb, var(--messing) 55%, var(--tekst)));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
-.dagskrav {
-  display: flex;
-  gap: 4px;
+.rekkestripe.stor .rekkestripe-tekst > .dempet {
   margin-top: 4px;
 }
-.dagskrav span {
-  width: 18px;
-  height: 6px;
-  border-radius: 3px;
-  background: var(--linje);
+.rekkestripe-dagen {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-top: 4px;
+  font-size: 0.9rem;
+}
+.rekkestripe:not(.stor) .rekkestripe-dagen {
+  margin-top: 2px;
+  font-size: 0.85rem;
+}
+.rekkestripe-fridager {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+  margin-top: 4px;
+}
+
+/* Figuren på sokkel, i lyset fra lampa over brettet. */
+.sokkel {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: end center;
+  width: 124px;
+  height: 138px;
+}
+.sokkel::before {
+  content: '';
+  position: absolute;
+  inset: -20px -24px 4px;
+  background: radial-gradient(ellipse 42% 100% at 50% 0, var(--lampelys), transparent 72%);
+  mask-image: linear-gradient(to bottom, transparent, #000 35%);
+  pointer-events: none;
+}
+.sokkel::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 12px;
+  right: 12px;
+  height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 40%, var(--rekke-svak), transparent 70%);
+  border-bottom: 2px solid var(--linje-sterk);
+}
+.sokkel .rekkefigur {
+  position: relative;
+  z-index: 1;
+  margin-bottom: 6px;
+}
+
+/* Dagens krav: små ruter fra et brett, i messing når de fylles. */
+.dagsruter {
+  display: flex;
+  gap: 3px;
+}
+.dagsruter span {
+  width: 13px;
+  height: 13px;
+  border: 1px solid var(--linje-sterk);
+  background: var(--felt-lys);
   transition: background 0.3s;
 }
-.dagskrav .fylt {
-  background: var(--aksent);
+.dagsruter span:nth-child(even) {
+  background: var(--felt-mork);
 }
+.dagsruter .fylt,
+.dagsruter span.fylt:nth-child(even) {
+  background: var(--messing);
+  border-color: var(--messing);
+}
+/* Når den siste ruta fylles i økta, tennes de én etter én. */
+.rekkestripe:not(.stor) .dagsruter.tent span {
+  animation: rute-tenn 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+.dagsruter.tent span:nth-child(2) {
+  animation-delay: 0.05s;
+}
+.dagsruter.tent span:nth-child(3) {
+  animation-delay: 0.1s;
+}
+.dagsruter.tent span:nth-child(4) {
+  animation-delay: 0.15s;
+}
+.dagsruter.tent span:nth-child(5) {
+  animation-delay: 0.2s;
+}
+@keyframes rute-tenn {
+  50% {
+    transform: translateY(-4px);
+    box-shadow: 0 0 10px var(--rekke-tent);
+  }
+}
+
 .fridager {
   display: flex;
   gap: 2px;
@@ -166,10 +375,165 @@
   stroke: var(--linje-sterk);
   stroke-width: 2;
   stroke-linejoin: round;
+  stroke-dasharray: 2.5 2;
 }
 .skjold.fylt path {
-  fill: #4fb3bf;
-  stroke: var(--tekst);
+  fill: var(--solv-lys);
+  stroke: var(--solv-kant);
+  stroke-dasharray: none;
+}
+
+/* ---------------------------------------------------------------- rekkebrettet */
+
+.rekkebrett {
+  margin: 0;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+.rekkebrett svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+.rekkebrett .felt-lyst {
+  fill: var(--felt-lys);
+}
+.rekkebrett .felt-morkt {
+  fill: var(--felt-mork);
+}
+.rekkebrett .dag-rekke {
+  fill: var(--rekke-tent);
+}
+.rekkebrett .dag-trent {
+  fill: var(--rekke-svak);
+}
+.rekkebrett .dag-fridag {
+  fill: var(--solv-lys);
+  stroke: var(--solv-kant);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.rekkebrett .brett-idag {
+  fill: none;
+  stroke: var(--messing);
+  stroke-width: 2;
+  animation: brett-puls 2s ease-in-out infinite;
+}
+.rekkebrett .brett-koord {
+  font-family: var(--skrift-notasjon);
+  font-size: 8px;
+  fill: var(--dempet);
+}
+.rekkebrett .brett-ramme {
+  fill: none;
+  stroke: var(--linje-sterk);
+  stroke-width: 1.5;
+}
+.rekkebrett .brett-ramme.fullt {
+  stroke: var(--messing);
+  stroke-width: 3;
+}
+.rekkebrett .rekkefigur .brikke,
+.rekkebrett .brikke {
+  animation: none;
+}
+.rekkebrett figcaption {
+  font-size: 0.85rem;
+  text-align: center;
+  max-width: 34ch;
+}
+@keyframes brett-puls {
+  50% {
+    stroke-opacity: 0.35;
+  }
+}
+
+/* ---------------------------------------------------------------- veien av figurer */
+
+.rekkevei {
+  --vei-figur: 64px;
+  position: relative;
+}
+.rekkevei ol {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rekkevei li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  text-align: center;
+  min-width: 0;
+}
+.vei-figur {
+  height: var(--vei-figur);
+  display: flex;
+  align-items: flex-end;
+}
+.rekkevei li:not(.naa) .brikke {
+  animation: none;
+}
+/* Sporet går fra midten av første til midten av siste figur, gjennom knutene. */
+.vei-spor {
+  position: absolute;
+  top: calc(var(--vei-figur) + 9px);
+  left: calc(100% / 12);
+  right: calc(100% / 12);
+  height: 5px;
+  margin-top: -2.5px;
+  border-radius: 3px;
+  background: var(--linje-sterk);
+}
+.vei-spor span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--messing);
+  transition: width 0.6s ease;
+}
+.vei-knute {
+  position: relative;
+  width: 12px;
+  height: 12px;
+  margin: 3px 0 4px;
+  border-radius: 50%;
+  border: 2px solid var(--linje-sterk);
+  background: var(--flate);
+}
+.rekkevei li.nadd .vei-knute {
+  background: var(--messing);
+  border-color: var(--messing);
+}
+.rekkevei .figur-navn {
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.rekkevei li:not(.nadd) .figur-navn {
+  color: var(--dempet);
+  font-weight: 400;
+}
+.vei-dager {
+  font-size: 13px;
+}
+.vei-om {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--messing-tekst);
+}
+@media (max-width: 480px) {
+  .rekkevei .figur-navn,
+  .vei-dager,
+  .vei-om {
+    font-size: 12px;
+  }
 }
 
 /* ---------------------------------------------------------------- kombo */
@@ -440,7 +804,11 @@
 /* Den som har bedt om mindre bevegelse, får det samme uten animasjonene. */
 @media (prefers-reduced-motion: reduce) {
   .rekkefigur .brikke,
+  .rekkefigur.forfrem .brikke,
   .flammer,
+  .glor circle,
+  .dagsruter span,
+  .rekkebrett .brett-idag,
   .kombo,
   .feilfri,
   .brett-blink,

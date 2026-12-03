@@ -160,7 +160,7 @@ Andelen av de dekkede **Stillingene** brukeren svarer **Godkjent** på når de k
 _Avoid_: Score, ferdighet
 
 **Rekke**:
-Antall dager på rad brukeren har trent. En dag teller når brukeren har svart nok til at det er en liten treningsinnsats, ikke bare ett trekk. Et hull i rekken dekkes av en **Fridag** om brukeren har en. Den lengste rekken brukeren har hatt, består som rekord selv om rekken ryker.
+Antall dager på rad brukeren har trent. En dag teller når brukeren har svart nok til at det er en liten treningsinnsats, ikke bare ett trekk. Et hull i rekken dekkes av en **Fridag** om brukeren har en. Den lengste rekken brukeren har hatt, består som rekord selv om rekken ryker. Om kvelden er rekken på spill når dagen ikke teller ennå og ingen **Fridag** kan dekke den.
 _Avoid_: Streak
 
 **Fridag**:
