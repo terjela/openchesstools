@@ -65,7 +65,7 @@ import { useId, useSyncExternalStore } from 'react';
 import { type Hjelp, DYBDE_STEG, LINJE_KLART, linjedybde, nokkel, tolkTrekk } from './logikk';
 import { erStraff, mottrekkEtterBehov, tabberEtterBehov, tabbestorrelse, velgTabbe } from './logikk';
 import type { Role } from 'chessops/types';
-import { type Linje, analyser, kjentVurdering, vurderingAv, vurderStilling } from './motor';
+import { type Linje, analyser, kjentVurdering, vurderingAv, vurderStilling } from '../../motor/stockfish';
 import { hentStillingslager } from './stillingslager';
 import { type Feiring, Bildeavduking, Feiringskort, Kombo, Konfetti, Rekkestripe, hentBilder } from './Belonninger';
 import { spillLyd } from './lyd';

@@ -13,6 +13,8 @@ npm run dev
 
 `npm run dev` og `npm run build` henter åpningsdataene (`stillinger.bin` og `tekster.json`, rundt 16 MB) fra en GitHub-release første gang. De er for store til git (ADR 0006, 0008).
 
+De henter også Maia-3 (`public/maia/maia3-5m.fp16.onnx`, 11 MB) fra Hugging Face, som partianalysen bruker (ADR 0015). Filen er låst til en fast revisjon og sjekkes mot sha-256 i `scripts/hent-maia.mjs`.
+
 ## Åpningsdata
 
 Dataene bygges fra Lichess sine partiarkiver med `npm run data`. Det tar timer. Etterpå:
@@ -43,6 +45,10 @@ Innlogging er frivillig og gjøres med Clerk (ADR 0010). Treningsdataene til dem
 - Mangler en av dem, svarer API-et at kontoer ikke er satt opp, og appen virker lokalt som før.
 
 `npm run dev` har ikke Workeren. For å prøve API-et lokalt: `npm run build`, så `npx wrangler dev`.
+
+## Lisens
+
+Openchesstools er fri programvare under GPL-3.0 (`LICENSE`). Det bruker Stockfish (GPL-3.0) og Maia-3 fra CSSLab ved University of Toronto (AGPL-3.0, både koden og vektene; se ADR 0015).
 
 ## Feil og ønsker
 

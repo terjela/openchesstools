@@ -1,0 +1,436 @@
+/*
+ * Partianalysen. Merkene følger fargene i design.md: rødt (--feil) for en glipp, advarselsfargen for en
+ * naturlig feil, grønt (--aksent) for et godt funn. Messing er bare fremheving: trekket som vises nå.
+ */
+
+.analyse-start {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  animation: analyse-inn 0.5s ease both;
+}
+
+.analyse-skjema textarea {
+  min-height: 220px;
+  padding: 12px;
+  box-sizing: border-box;
+  resize: vertical;
+  border: 1px solid var(--linje-sterk);
+  border-radius: 8px;
+  background: var(--flate);
+  color: var(--tekst);
+  font: 400 14px/1.5 var(--skrift-notasjon);
+  font-variant-ligatures: none;
+}
+
+.analyse-skjema textarea:focus-visible {
+  outline: 2px solid var(--aksent);
+  outline-offset: 1px;
+}
+
+.analyse-hjelp {
+  margin: 0;
+  font-size: 14px;
+}
+
+.analyse-feil {
+  margin: 0;
+  color: var(--feil);
+  font-weight: 600;
+}
+
+.analyse-kreditering {
+  margin: 0;
+  font-size: 13px;
+}
+
+.analyse {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.analyse-topp {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+}
+
+.analyse-topp .tittel {
+  margin: 6px 0 0;
+  font-size: clamp(24px, 3vw, 32px);
+}
+
+.analyse-resultat {
+  font-family: var(--skrift-notasjon);
+  font-size: 0.6em;
+  font-weight: 400;
+  color: var(--dempet);
+  white-space: nowrap;
+}
+
+/* Brettet så stort som høyden tillater, panelet ved siden av på brede skjermer og under på smale. */
+.analyse-flate {
+  --brett-maks: calc(100vh - 230px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+@media (min-width: 900px) {
+  .analyse-flate {
+    grid-template-columns: minmax(300px, min(600px, var(--brett-maks), 58%)) minmax(0, 1fr);
+    gap: 32px;
+  }
+
+  .analyse-brettside {
+    position: sticky;
+    top: 16px;
+  }
+}
+
+.analyse-brettside {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* Vurderingsstolpen til venstre for brettet, like høy som det. */
+.analyse-brett {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 6px;
+}
+
+.analyse-styring {
+  gap: 8px;
+}
+
+.analyse-pil {
+  min-width: 48px;
+  padding: 0 12px;
+  font-size: 14px;
+}
+
+.analyse-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  animation: analyse-inn 0.5s 0.1s ease both;
+}
+
+.analyse-spillere {
+  gap: 10px;
+  padding: 16px 20px;
+}
+
+.analyse-spiller {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+/* Brikkefargene er faste og følger ikke temaet (design.md). */
+.analyse-farge {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--linje-sterk);
+}
+
+.analyse-farge.white {
+  background: #f6f1e4;
+}
+
+.analyse-farge.black {
+  background: #2b2a27;
+}
+
+.analyse-navn {
+  flex: 1 1 120px;
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.analyse-rating {
+  width: 88px;
+  height: 36px;
+  padding: 0 8px;
+  box-sizing: border-box;
+  border: 1px solid var(--linje-sterk);
+  border-radius: 6px;
+  background: var(--flate);
+  color: var(--tekst);
+  font: 500 15px var(--skrift-notasjon);
+  font-variant-numeric: tabular-nums;
+}
+
+.analyse-telling {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex-basis: 100%;
+  padding-left: 26px;
+}
+
+.analyse-telling:empty {
+  display: none;
+}
+
+.analyse-merke {
+  font-family: var(--skrift-notasjon);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.analyse-merke.glipp {
+  color: var(--feil);
+}
+
+.analyse-merke.naturlig {
+  color: var(--advarsel);
+}
+
+.analyse-merke.funnet {
+  color: var(--aksent);
+}
+
+.analyse-fremdrift {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.analyse-fremdrift p {
+  margin: 0;
+  font-size: 14px;
+}
+
+.analyse-stolpe {
+  --andel: 0;
+  display: block;
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--messing) calc(var(--andel) * 100%), var(--linje) 0);
+  transition: background 0.3s ease;
+}
+
+/* Vurderingen gjennom partiet, som stolpen ved brettet lagt ned: hvit over, sort under. */
+.analyse-kurve {
+  display: block;
+  width: 100%;
+  height: 72px;
+  border-radius: 4px;
+  background: #2b2a27;
+  box-shadow: 0 0 0 1px var(--linje-sterk);
+  cursor: pointer;
+}
+
+.kurve-hvit {
+  fill: #f6f1e4;
+}
+
+.kurve-midt {
+  stroke: rgb(128 128 128 / 0.7);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.kurve-valgt {
+  stroke: var(--messing);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.kurve-merke {
+  stroke: #f6f1e4;
+  stroke-width: 1.5;
+}
+
+.kurve-merke.glipp {
+  fill: var(--feil);
+}
+
+.kurve-merke.naturlig {
+  fill: var(--advarsel);
+}
+
+.kurve-merke.funnet {
+  fill: var(--aksent);
+}
+
+/* Dommen over trekket har en farget kant på venstre side, som en randnote. */
+.analyse-dom {
+  margin: 0;
+  gap: 8px;
+  border-left: 4px solid var(--linje-sterk);
+}
+
+.analyse-dom p {
+  margin: 0;
+  line-height: 1.5;
+}
+
+p.analyse-dom {
+  padding: 0 4px;
+  border-left: 0;
+}
+
+.analyse-dom.glipp {
+  border-left-color: var(--feil);
+}
+
+.analyse-dom.naturlig {
+  border-left-color: var(--advarsel);
+}
+
+.analyse-dom.funnet {
+  border-left-color: var(--aksent);
+}
+
+.analyse-dom-tittel {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0;
+  font-family: var(--skrift-tittel);
+  font-weight: var(--skrift-tittel-vekt);
+  font-size: 22px;
+}
+
+.analyse-dom-tittel .notasjon {
+  font-size: 20px;
+  font-weight: 500;
+}
+
+.analyse-lapp {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font: 600 13px var(--skrift);
+}
+
+.analyse-lapp.glipp {
+  background: color-mix(in srgb, var(--feil) 14%, var(--flate));
+  color: var(--feil);
+}
+
+.analyse-lapp.naturlig {
+  background: var(--advarsel-svak);
+  color: var(--advarsel);
+}
+
+.analyse-lapp.funnet {
+  background: var(--aksent-svak);
+  color: var(--aksent-svak-tekst);
+}
+
+/* Trekklisten som et notasjonsark i en sjakkbok: nummer, hvits trekk og sorts trekk i hver rad. */
+.analyse-trekkliste {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  column-gap: 24px;
+  border-top: 3px double var(--linje-sterk);
+  padding-top: 8px;
+}
+
+.analyse-trekkliste li {
+  display: grid;
+  grid-template-columns: 2.6em 1fr 1fr;
+  align-items: center;
+  border-bottom: 1px solid var(--linje);
+}
+
+.analyse-nummer {
+  color: var(--dempet);
+  font-size: 13px;
+}
+
+.analyse-trekk {
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+  min-height: 34px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--tekst);
+  font: inherit;
+  font-size: 15px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.analyse-trekk:hover {
+  background: color-mix(in srgb, var(--tekst) 6%, transparent);
+}
+
+.analyse-trekk[aria-current='true'] {
+  background: color-mix(in srgb, var(--markering) 35%, transparent);
+  box-shadow: inset 0 -2px 0 var(--messing);
+}
+
+.analyse-trekk.tom {
+  cursor: default;
+}
+
+.analyse-symbol {
+  font-weight: 700;
+}
+
+.analyse-trekk.glipp .analyse-symbol {
+  color: var(--feil);
+}
+
+.analyse-trekk.naturlig .analyse-symbol {
+  color: var(--advarsel);
+}
+
+.analyse-trekk.funnet .analyse-symbol {
+  color: var(--aksent);
+}
+
+.analyse-tegnforklaring {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+  color: var(--dempet);
+}
+
+.analyse-tegnforklaring strong {
+  color: var(--tekst);
+}
+
+@keyframes analyse-inn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .analyse-start,
+  .analyse-panel {
+    animation: none;
+  }
+
+  .analyse-stolpe {
+    transition: none;
+  }
+}
