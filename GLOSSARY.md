@@ -232,3 +232,7 @@ _Avoid_: Kandidattrekk, realistisk
 **Beste trekk innen rekkevidde**:
 Det trekket **Innen rekkevidde** som taper minst ifølge Stockfish, når det ikke er en **Feil**. Det er det partianalysen viser som det man burde spilt; Stockfish sitt beste trekk vises også, men dempet. Holder ingen av trekkene innen rekkevidde, finnes det ikke.
 _Avoid_: Menneskelig beste trekk, anbefalt trekk
+
+**Sidelinje**:
+Trekk brukeren prøver i partianalysen i stedet for det som ble spilt, fra en stilling i partiet. Motstanderen svarer med det vanligste trekket på sin **Rating**, så man ser hvordan det kunne gått. Sidelinjer lagres ikke.
+_Avoid_: Variant, utforskning

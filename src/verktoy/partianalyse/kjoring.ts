@@ -39,13 +39,53 @@ const tom = (parti: Parti): Analysetilstand => ({
 });
 
 /** Vurderingen etter et trekk som ikke er på partiets vei, sett fra den som trakk. */
-async function etterTrekk(fen: string, uci: string): Promise<Motorvurdering | null> {
+export async function etterTrekk(fen: string, uci: string): Promise<Motorvurdering | null> {
   const pos = Chess.fromSetup(parseFen(fen).unwrap()).unwrap();
   const trekk = parseUci(uci);
   if (!trekk) return null;
   pos.play(normalizeMove(pos, trekk));
   const [beste] = await analyser(makeFen(pos.toSetup()), 1);
   return beste ? snu(beste) : null;
+}
+
+/**
+ * Lar Stockfish vurdere de vanlige trekkene på nivået som ikke alt er i `vurderinger`, og legger dem
+ * inn der. Stopper når `avbrutt` sier det.
+ */
+async function vurderVanlige(fen: string, mennesker: Menneskelig, vurderinger: Map<string, Motorvurdering>, avbrutt: () => boolean) {
+  for (const uci of maVurderes(mennesker, vurderinger.keys())) {
+    const v = await etterTrekk(fen, uci).catch(() => null);
+    if (avbrutt()) return;
+    if (v) vurderinger.set(uci, v);
+  }
+}
+
+/**
+ * Analysen av én stilling utenfor partiet, i en sidelinje: Stockfish, Maia for den som er i trekket,
+ * og vurderingen av de vanlige trekkene. Null før Stockfish og Maia har svart.
+ */
+export function useStilling(fen: string | null, egen: number, motstander: number): Stillingsanalyse | null {
+  const [svar, setSvar] = useState<{ fen: string; analyse: Stillingsanalyse } | null>(null);
+  useEffect(() => {
+    if (!fen) return;
+    let avbrutt = false;
+    (async () => {
+      const [linjer, mennesker] = await Promise.all([
+        analyser(fen).catch(() => undefined),
+        menneskelig(fen, egen, motstander).catch(() => undefined),
+      ]);
+      if (avbrutt) return;
+      const vurderinger = new Map<string, Motorvurdering>((linjer ?? []).filter((l) => l.uci).map((l) => [l.uci, l]));
+      setSvar({ fen, analyse: { linjer, menneskelig: mennesker, vurderinger: new Map(vurderinger) } });
+      if (!linjer || !mennesker) return;
+      await vurderVanlige(fen, mennesker, vurderinger, () => avbrutt);
+      if (!avbrutt) setSvar({ fen, analyse: { linjer, menneskelig: mennesker, vurderinger } });
+    })();
+    return () => {
+      avbrutt = true;
+    };
+  }, [fen, egen, motstander]);
+  return svar && svar.fen === fen ? svar.analyse : null;
 }
 
 /**
@@ -77,10 +117,7 @@ export function useAnalyse(parti: Parti, eloer: Eloer): Analysetilstand {
       const spilt = parti.trekk[i].uci;
       const vurderinger = new Map<string, Motorvurdering>(for_.linjer!.map((l) => [l.uci, l]));
       if (!vurderinger.has(spilt)) vurderinger.set(spilt, snu(neste));
-      for (const uci of maVurderes(for_.menneskelig, vurderinger.keys())) {
-        const v = await etterTrekk(fens[i], uci).catch(() => null);
-        if (v) vurderinger.set(uci, v);
-      }
+      await vurderVanlige(fens[i], for_.menneskelig, vurderinger, () => avbrutt);
       return { dom: dom(beste, spilt, vurderinger, for_.menneskelig), vurderinger };
     }
 
