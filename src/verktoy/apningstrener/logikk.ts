@@ -962,11 +962,15 @@ const dagnr = (tid: number) => {
   return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAG);
 };
 
+/** Fra denne timen om kvelden er rekken på spill når dagen ikke teller ennå. */
+export const KVELD = 18;
+
 /**
  * `dager`: rekken nå. `fridager`: fridager på lager. `lengst`: den lengste rekken brukeren har hatt.
- * `idag`: svar gitt i dag, mot DAGSKRAV.
+ * `idag`: svar gitt i dag, mot DAGSKRAV. `paSpill`: det er kveld, dagen teller ikke ennå, og ingen
+ * fridag dekker den om den ikke gjør det.
  */
-export type Rekkestatus = { dager: number; fridager: number; lengst: number; idag: number };
+export type Rekkestatus = { dager: number; fridager: number; lengst: number; idag: number; paSpill: boolean };
 
 /**
  * Rekken regnet ut fra svarene (se «Rekke» og «Fridag» i GLOSSARY.md). En dag teller når den har
@@ -1033,7 +1037,9 @@ function regnRekke(svar: Svar[], na: number) {
     forrige = dag;
   }
   if (forrige !== null) hull(forrige + 1, Math.max(0, idag - forrige - 1));
-  const status: Rekkestatus = { dager, fridager, lengst, idag: per.get(idag) ?? 0 };
+  const iDag = per.get(idag) ?? 0;
+  const paSpill = dager > 0 && fridager === 0 && iDag < DAGSKRAV && new Date(na).getHours() >= KVELD;
+  const status: Rekkestatus = { dager, fridager, lengst, idag: iDag, paSpill };
   return { status, teller: new Set(teller), rekke, dekket, idag };
 }
 

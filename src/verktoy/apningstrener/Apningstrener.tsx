@@ -1383,11 +1383,9 @@ function Okt() {
     const for_ = forrigeRekke.current;
     forrigeRekke.current = rekken.dager;
     if (for_ === null || rekken.dager <= for_ || !belonninger) return;
-    setFeiringer((f) => [
-      ...f,
-      { slag: 'rekke', status: rekken, nyFigur: figur(rekken.dager).brikke !== figur(for_).brikke },
-    ]);
-    if (lyd) spillLyd('trofe');
+    const nyFigur = figur(rekken.dager).brikke !== figur(for_).brikke;
+    setFeiringer((f) => [...f, { slag: 'rekke', status: rekken, nyFigur }]);
+    if (lyd) spillLyd(nyFigur ? 'forfremmet' : 'dagen');
   }, [svar, rekken, belonninger, lyd]);
 
   // Trofeene som følger av svarene, og av milepælene i åpningen. Første gang etter at alt er hentet

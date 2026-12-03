@@ -96,7 +96,7 @@ const MATERIALE: Record<Brikke, string> = {
  * En sjakkbrikke i sitt materiale, med et ansikt som er gravert inn, tegnet i 64 × 64. `omriss`: en
  * figur som ikke er nådd ennå, bare stiplet kant.
  */
-function Brikketegning({ brikke, sover, omriss }: { brikke: Brikke; sover?: boolean; omriss?: boolean }) {
+function Brikketegning({ brikke, sover, omriss, bekymret }: { brikke: Brikke; sover?: boolean; omriss?: boolean; bekymret?: boolean }) {
   // Hver tegning har sin egen toning, så den virker selv om en annen tegning på siden er skjult.
   const toning = `materiale-${useId().replace(/[^a-z0-9]/gi, '')}`;
   const a = ANSIKT[brikke];
@@ -126,7 +126,18 @@ function Brikketegning({ brikke, sover, omriss }: { brikke: Brikke; sover?: bool
               <circle key={x} className="brikke-oye" cx={x} cy={a.y} r="1.9" />
             ),
           )}
-          {!a.ett && <path className="brikke-strek" d={`M${a.x - 3.5} ${a.y + 5.5} q3.5 ${sover ? 1 : 3} 7 0`} />}
+          {bekymret &&
+            // Brynene løftet innerst, og munnen ned.
+            oyne.map((x, i) => {
+              const inn = a.ett ? 1 : i === 0 ? 1 : -1;
+              return <path key={`bryn${x}`} className="brikke-strek" d={`M${x - 2.5 * inn} ${a.y - 3.2} L${x + 2 * inn} ${a.y - 5.2}`} />;
+            })}
+          {!a.ett &&
+            (bekymret ? (
+              <path className="brikke-strek" d={`M${a.x - 3} ${a.y + 7} q3 -2.5 6 0`} />
+            ) : (
+              <path className="brikke-strek" d={`M${a.x - 3.5} ${a.y + 5.5} q3.5 ${sover ? 1 : 3} 7 0`} />
+            ))}
         </g>
       )}
     </g>
@@ -143,12 +154,23 @@ const flammestorrelse = (dager: number) => Math.min(1, 0.6 + dager / 75);
  * stiger det glør de første dagene, så kommer flammer som vokser. Før rekken er i gang er den en bonde
  * som sover. `forfrem`: brikken har nettopp byttet form, og snur seg inn.
  */
-export function Rekkefigur({ dager, storrelse = 56, forfrem }: { dager: number; storrelse?: number; forfrem?: boolean }) {
+export function Rekkefigur({
+  dager,
+  storrelse = 56,
+  forfrem,
+  bekymret,
+}: {
+  dager: number;
+  storrelse?: number;
+  forfrem?: boolean;
+  /** rekken er på spill: figuren ser bekymret ut, og flammen er lav */
+  bekymret?: boolean;
+}) {
   const f = figur(dager);
   const navn = t.brikker[f.brikke];
   return (
     <svg
-      className={`rekkefigur figur-${f.brikke}${dager === 0 ? ' sover' : ''}${forfrem ? ' forfrem' : ''}`}
+      className={`rekkefigur figur-${f.brikke}${dager === 0 ? ' sover' : ''}${forfrem ? ' forfrem' : ''}${bekymret ? ' bekymret' : ''}`}
       viewBox="-4 -10 72 74"
       width={storrelse}
       height={storrelse}
@@ -156,7 +178,7 @@ export function Rekkefigur({ dager, storrelse = 56, forfrem }: { dager: number; 
       aria-label={dager === 0 ? t.ingenRekke : t.figur(navn, dager)}
     >
       {dager >= FIGURER[1].fra ? (
-        <g transform={`translate(32 60) scale(${flammestorrelse(dager)}) translate(-32 -60)`}>
+        <g transform={`translate(32 60) scale(${flammestorrelse(dager) * (bekymret ? 0.8 : 1)}) translate(-32 -60)`}>
           <g className="flammer">
             <path className="flamme ytre" d={FLAMME} />
             <path className="flamme indre" d={FLAMME} transform="translate(32 40) scale(0.58) translate(-32 -34)" />
@@ -171,7 +193,7 @@ export function Rekkefigur({ dager, storrelse = 56, forfrem }: { dager: number; 
           </g>
         )
       )}
-      <Brikketegning brikke={f.brikke} sover={dager === 0} />
+      <Brikketegning brikke={f.brikke} sover={dager === 0} bekymret={bekymret} />
     </svg>
   );
 }
@@ -214,7 +236,7 @@ export function Rekkestripe({ status, stor }: { status: Rekkestatus; stor?: bool
   const dagenTeller = status.idag >= DAGSKRAV;
   // Tallet blir messing når rekken er den lengste brukeren har hatt, og har vart noen dager.
   const rekord = status.dager >= REKKEMAL[0] && status.dager >= status.lengst;
-  const figuren = <Rekkefigur dager={status.dager} storrelse={stor ? 104 : 46} />;
+  const figuren = <Rekkefigur dager={status.dager} storrelse={stor ? 104 : 46} bekymret={status.paSpill} />;
   return (
     <div className={`rekkestripe${stor ? ' stor' : ''}`}>
       {stor ? <span className="sokkel">{figuren}</span> : figuren}
@@ -232,10 +254,16 @@ export function Rekkestripe({ status, stor }: { status: Rekkestatus; stor?: bool
             {t.lengst(status.lengst)}
           </span>
         )}
-        <span className="rekkestripe-dagen">
+        <span className={`rekkestripe-dagen${status.paSpill ? ' pa-spill' : ''}`}>
           <Dagsruter idag={status.idag} />
           <span className="dempet">
-            {dagenTeller ? t.dagenTeller : status.dager === 0 && status.idag === 0 ? t.startRekke(DAGSKRAV) : t.idag(status.idag, DAGSKRAV)}
+            {dagenTeller
+              ? t.dagenTeller
+              : status.dager === 0 && status.idag === 0
+                ? t.startRekke(DAGSKRAV)
+                : status.paSpill
+                  ? t.paSpill(status.idag, DAGSKRAV)
+                  : t.idag(status.idag, DAGSKRAV)}
           </span>
         </span>
         {stor && (

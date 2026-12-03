@@ -455,6 +455,7 @@ export const nb = {
       ingenRekke: 'Ingen rekke ennå',
       startRekke: (krav: number) => `Svar ${krav} ganger i dag for å starte en rekke.`,
       idag: (antall: number, krav: number) => `${antall} av ${krav} svar i dag`,
+      paSpill: (antall: number, krav: number) => `Rekken står på spill i kveld: ${antall} av ${krav} svar i dag`,
       dagenTeller: 'Dagen teller',
       nesteFigur: (brikke: string, om: number) =>
         `${om === 1 ? '1 dag' : `${om} dager`} til ${brikke.toLowerCase()}`,

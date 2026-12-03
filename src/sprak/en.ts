@@ -439,6 +439,7 @@ export const en: Tekst = {
       ingenRekke: 'No streak yet',
       startRekke: (krav: number) => `Answer ${krav} times today to start a streak.`,
       idag: (antall: number, krav: number) => `${antall} of ${krav} answers today`,
+      paSpill: (antall: number, krav: number) => `Your streak is at stake tonight: ${antall} of ${krav} answers today`,
       dagenTeller: 'Today counts',
       nesteFigur: (brikke: string, om: number) => `${flertall(om, 'day')} to the ${brikke.toLowerCase()}`,
       sisteFigur: 'You have reached the last figure.',

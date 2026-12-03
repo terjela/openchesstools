@@ -30,6 +30,7 @@ import {
   rekkestatus,
   rekkebrett,
   BRETTDAGER,
+  KVELD,
   DAGSKRAV,
   MAKS_FRIDAGER,
   repetisjoner,
@@ -657,7 +658,7 @@ describe('rekke', () => {
 
   it('teller ikke en dag med for få svar', () => {
     const alle = [...trent(25), ...trent(26, DAGSKRAV - 1), ...trent(27)];
-    expect(rekkestatus(alle, dag(27))).toEqual({ dager: 1, fridager: 0, lengst: 1, idag: DAGSKRAV });
+    expect(rekkestatus(alle, dag(27))).toEqual({ dager: 1, fridager: 0, lengst: 1, idag: DAGSKRAV, paSpill: false });
     expect(rekkestatus(alle, dag(26)).idag).toBe(DAGSKRAV - 1);
   });
 
@@ -691,6 +692,16 @@ describe('rekke', () => {
       'rekke', 'rekke', 'rekke', 'rekke', 'rekke', 'rekke', 'rekke',
       'fridag', 'rekke', null,
     ]);
+  });
+
+  it('setter rekken på spill om kvelden når dagen ikke teller og ingen fridag dekker den', () => {
+    const kveld = (n: number) => new Date(2026, 10, n, KVELD, 30).getTime();
+    const tre = dagene(1, 3);
+    expect(rekkestatus(tre, dag(4)).paSpill).toBe(false); // midt på dagen
+    expect(rekkestatus(tre, kveld(4)).paSpill).toBe(true);
+    expect(rekkestatus([...tre, ...trent(4)], kveld(4)).paSpill).toBe(false); // dagen teller
+    expect(rekkestatus(dagene(1, 7), kveld(8)).paSpill).toBe(false); // en fridag dekker
+    expect(rekkestatus([], kveld(4)).paSpill).toBe(false); // ingen rekke å miste
   });
 
   it('glemmer fridagene i en rekke som har røket', () => {

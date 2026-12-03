@@ -204,6 +204,15 @@
   }
 }
 
+/* Rekken på spill om kvelden: flammen er lav og blaffer urolig, og teksten sier ifra. */
+.rekkefigur.bekymret .flammer {
+  opacity: 0.75;
+  animation-duration: 0.6s;
+}
+.rekkestripe-dagen.pa-spill > .dempet {
+  color: var(--advarsel);
+}
+
 /* ---------------------------------------------------------------- rekkestripen */
 
 .rekkestripe {
