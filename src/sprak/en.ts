@@ -217,6 +217,13 @@ export const en: Tekst = {
     pilene: (elo: number) =>
       `The arrows show the moves within reach around ${elo}: green ones hold, red ones are mistakes. The move that was played is in brass.`,
     venter: 'Waiting for the analysis …',
+    provHjelp: 'Move a piece or click a move in the list to try it. The opponent replies with the most common move at the level.',
+    prov: (trekk: string) => `Try ${trekk}`,
+    sidelinje: 'Sideline',
+    iStedetFor: (trekk: string) => `Instead of ${trekk} in the game.`,
+    etterPartiet: 'From the final position of the game.',
+    iSidelinjen: 'Next in the sideline',
+    tilbake: 'Back to the game',
     stockfishFeil: 'Stockfish does not work in this browser, so the moves cannot be evaluated.',
     maiaFeil: 'Maia does not work in this browser, so the moves get no marks.',
     kreditering:

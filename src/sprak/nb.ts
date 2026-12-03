@@ -225,6 +225,13 @@ export const nb = {
     pilene: (elo: number) =>
       `Pilene viser trekkene innen rekkevidde rundt ${elo}: grønne holder, røde er feil. Trekket som ble spilt, er i messing.`,
     venter: 'Venter på analysen …',
+    provHjelp: 'Flytt en brikke eller trykk på et trekk i listen for å prøve det. Motstanderen svarer med det som er vanligst på nivået.',
+    prov: (trekk: string) => `Prøv ${trekk}`,
+    sidelinje: 'Sidelinje',
+    iStedetFor: (trekk: string) => `I stedet for ${trekk} i partiet.`,
+    etterPartiet: 'Fra sluttstillingen i partiet.',
+    iSidelinjen: 'Neste i sidelinjen',
+    tilbake: 'Tilbake til partiet',
     stockfishFeil: 'Stockfish virker ikke i denne nettleseren, så trekkene kan ikke vurderes.',
     maiaFeil: 'Maia virker ikke i denne nettleseren, så trekkene får ingen merker.',
     kreditering:

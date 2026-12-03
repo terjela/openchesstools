@@ -361,8 +361,8 @@ p.analyse-dom {
 
 .analyse-kandidater li {
   display: grid;
-  grid-template-columns: 1.4em 4.6em minmax(40px, 1fr) 3.2em;
-  grid-template-areas: 'tegn trekk andel prosent' '. lapper lapper lapper';
+  grid-template-columns: 1.4em 4.8em minmax(40px, 1fr) 3.2em 3.6em;
+  grid-template-areas: 'tegn trekk andel prosent eval' '. lapper lapper lapper lapper';
   align-items: center;
   column-gap: 10px;
   padding: 6px 0;
@@ -390,7 +390,34 @@ p.analyse-dom {
 
 .analyse-kandidat-trekk {
   grid-area: trekk;
+  justify-self: start;
+  padding: 2px 6px;
+  margin-left: -6px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--tekst);
   font-size: 16px;
+  text-align: left;
+  text-decoration: underline dotted var(--linje-sterk);
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+/* Et trykk på et trekk prøver det på brettet. */
+.analyse-kandidat-trekk:hover,
+.analyse-kandidat-trekk:focus-visible {
+  background: color-mix(in srgb, var(--messing) 18%, transparent);
+  text-decoration-color: var(--messing);
+}
+
+/* Stockfish sin vurdering etter trekket, sett fra hvit som stolpen. */
+.analyse-eval {
+  grid-area: eval;
+  text-align: right;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--dempet);
 }
 
 .analyse-andel {
@@ -426,6 +453,49 @@ p.analyse-dom {
 
 .analyse-kandidat-lapper:empty {
   display: none;
+}
+
+/* Sidelinjen er brukerens eget utkast, så den har messing i kanten, ikke grønt eller rødt. */
+.analyse-sidelinje {
+  border-left-color: var(--messing);
+  animation: analyse-inn 0.25s ease-out;
+}
+
+.analyse-sidelinje-topp {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.analyse-sidelinje-trekk {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 4px;
+}
+
+.analyse-sidelinje-trekk li {
+  display: flex;
+  align-items: baseline;
+}
+
+.analyse-sidelinje-trekk .analyse-trekk {
+  min-height: 30px;
+}
+
+.analyse-brett.i-sidelinje .brett {
+  outline: 2px dashed color-mix(in srgb, var(--messing) 70%, transparent);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .analyse-sidelinje {
+    animation: none;
+  }
 }
 
 /* Stockfish er med, men dempet: det viktigste er det beste trekket som er innen rekkevidde. */

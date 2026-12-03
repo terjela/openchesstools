@@ -1,13 +1,27 @@
 import { type CSSProperties, useEffect, useMemo, useState } from 'react';
 import { Chess } from 'chessops/chess';
+import { chessgroundDests } from 'chessops/compat';
 import { parseFen } from 'chessops/fen';
 import { Brett, type Pil } from '../../brett/Brett';
 import { Vurderingsstolpe } from '../../brett/Vurderingsstolpe';
 import { fraHvit, hvitsAndel } from '../../brett/vurdering';
 import { useTittel } from '../../ramme/tittel';
 import { prosent, tekst } from '../../tekst';
-import { FEIL_FALL, type Kandidat, type Merke, type Parti, besteInnenRekkevidde, innenRekkevidde, lesPgn, sanAv, snu } from './analyse';
-import { type Analysetilstand, type Eloer, stillingerI, useAnalyse } from './kjoring';
+import { menneskelig } from '../../motor/maia';
+import {
+  type Kandidat,
+  type Merke,
+  type Parti,
+  type Partitrekk,
+  besteInnenRekkevidde,
+  innenRekkevidde,
+  lesPgn,
+  sanAv,
+  snu,
+  spillFraBrettet,
+  spillUci,
+} from './analyse';
+import { type Analysetilstand, type Eloer, type Stillingsanalyse, stillingerI, useAnalyse, useStilling } from './kjoring';
 import './partianalyse.css';
 
 /** Ratingen som brukes når partiet ikke har noen. */
@@ -89,6 +103,17 @@ function Innliming({ onParti }: { onParti: (p: Parti) => void }) {
 
 const begrens = (elo: number) => Math.min(MAKS_ELO, Math.max(MIN_ELO, Math.round(elo)));
 
+/**
+ * En sidelinje brukeren spiller ut fra stillingen `start` i partiet. `peker` er hvor mange av trekkene
+ * som er spilt på brettet nå, minst 1.
+ */
+type Sidelinje = { start: number; trekk: Partitrekk[]; peker: number };
+
+/** Hvor lenge motstanderen venter før den svarer i en sidelinje, så man ser sitt eget trekk først. */
+const SVARTID = 400;
+
+const hvitITrekket = (fen: string) => fen.split(' ')[1] === 'w';
+
 function Analysevisning({ parti, onNytt }: { parti: Parti; onNytt: () => void }) {
   const t = tekst.partianalyse;
   const [eloer, setEloer] = useState<Eloer>(() => ({
@@ -99,39 +124,82 @@ function Analysevisning({ parti, onNytt }: { parti: Parti; onNytt: () => void })
   const fens = useMemo(() => stillingerI(parti), [parti]);
   // Stillingen der trekk nummer `valgt` ble spilt. Etter siste trekk er det sluttstillingen.
   const [valgt, setValgt] = useState(0);
+  const [sidelinje, setSidelinje] = useState<Sidelinje | null>(null);
   const [nederst, setNederst] = useState<'white' | 'black'>('white');
   const siste = parti.trekk.length;
-  const ga = (i: number) => setValgt(Math.min(siste, Math.max(0, i)));
+  const ga = (i: number) => {
+    setSidelinje(null);
+    setValgt(Math.min(siste, Math.max(0, i)));
+  };
+  /** Til et trekk i sidelinjen. Før første trekk er man tilbake i partiet. */
+  const gaISidelinjen = (s: Sidelinje, peker: number) =>
+    peker < 1 ? ga(s.start) : setSidelinje({ ...s, peker: Math.min(s.trekk.length, peker) });
 
   useEffect(() => {
     const tast = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
-      const til = { ArrowLeft: valgt - 1, ArrowRight: valgt + 1, Home: 0, End: siste }[e.key];
-      if (til === undefined) return;
+      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
       e.preventDefault();
-      setValgt(Math.min(siste, Math.max(0, til)));
+      if (sidelinje && e.key === 'ArrowLeft') gaISidelinjen(sidelinje, sidelinje.peker - 1);
+      else if (sidelinje && e.key === 'ArrowRight') gaISidelinjen(sidelinje, sidelinje.peker + 1);
+      else ga({ ArrowLeft: valgt - 1, ArrowRight: valgt + 1, Home: 0, End: siste }[e.key]!);
     };
     window.addEventListener('keydown', tast);
     return () => window.removeEventListener('keydown', tast);
-  }, [valgt, siste]);
+  });
 
-  const fen = fens[valgt];
-  const hvitITrekket = fen.split(' ')[1] === 'w';
-  const her = analyse.stillinger[valgt];
+  const spiltISidelinjen = sidelinje ? sidelinje.trekk.slice(0, sidelinje.peker) : [];
+  const fen = sidelinje ? spiltISidelinjen[spiltISidelinjen.length - 1].fenEtter : fens[valgt];
+  const hvit = hvitITrekket(fen);
+  const [eloHer, eloMot] = hvit ? [eloer.hvit, eloer.sort] : [eloer.sort, eloer.hvit];
+  const iSidelinjen = useStilling(sidelinje ? fen : null, eloHer, eloMot);
+  const her = sidelinje ? iSidelinjen : analyse.stillinger[valgt];
   const beste = her?.linjer?.[0];
-  const vurdering = beste ? fraHvit(beste, hvitITrekket) : null;
-  const eloHer = hvitITrekket ? eloer.hvit : eloer.sort;
-  const forrige = parti.trekk[valgt - 1];
-  const spilt = parti.trekk[valgt];
-  const kandidater = her?.menneskelig && her.vurderinger && beste ? innenRekkevidde(her.menneskelig, her.vurderinger, beste) : [];
+  const vurdering = beste ? fraHvit(beste, hvit) : null;
+  const forrige = sidelinje ? spiltISidelinjen[spiltISidelinjen.length - 1] : parti.trekk[valgt - 1];
+  // Trekket som ble spilt herfra, i partiet eller i sidelinjen, fremheves i messing.
+  const neste = sidelinje ? sidelinje.trekk[sidelinje.peker] : parti.trekk[valgt];
+  const kandidater = kandidaterI(her);
   const storst = Math.max(...kandidater.map((k) => k.andel), 0.01);
   // Trekkene innen rekkevidde i grønt eller rødt etter om de holder, og trekket som ble spilt i messing.
   const piler: Pil[] = [
     ...kandidater
-      .filter((k) => k.holder !== null && k.uci !== spilt?.uci)
+      .filter((k) => k.holder !== null && k.uci !== neste?.uci)
       .map((k) => ({ fra: k.uci.slice(0, 2), til: k.uci.slice(2, 4), styrke: k.andel / storst, farge: k.holder ? 'god' : 'feil' }) as Pil),
-    ...(spilt ? [{ fra: spilt.fra, til: spilt.til, styrke: 1, farge: 'fremhevet' } as Pil] : []),
+    ...(neste ? [{ fra: neste.fra, til: neste.til, styrke: 1, farge: 'fremhevet' } as Pil] : []),
   ];
+  const lovlige = useMemo(() => chessgroundDests(Chess.fromSetup(parseFen(fen).unwrap()).unwrap()), [fen]);
+
+  /**
+   * Spiller et trekk på brettet. Er det trekket som ble spilt videre, går man bare frem. Ellers blir
+   * det en sidelinje, og motstanderen svarer med det som er vanligst på nivået.
+   */
+  function spill(trekk: Partitrekk) {
+    if (!sidelinje && trekk.uci === parti.trekk[valgt]?.uci) return ga(valgt + 1);
+    if (sidelinje && sidelinje.trekk[sidelinje.peker]?.uci === trekk.uci) return gaISidelinjen(sidelinje, sidelinje.peker + 1);
+    const start = sidelinje?.start ?? valgt;
+    const ny = { start, trekk: [...spiltISidelinjen, trekk], peker: spiltISidelinjen.length + 1 };
+    setSidelinje(ny);
+    // Den som utforsker, er den som var i trekket der sidelinjen begynte. Motstanderen svarer selv.
+    if (hvitITrekket(trekk.fenEtter) === hvitITrekket(fens[start])) return;
+    const [egen, mot] = hvitITrekket(trekk.fenEtter) ? [eloer.hvit, eloer.sort] : [eloer.sort, eloer.hvit];
+    Promise.all([menneskelig(trekk.fenEtter, egen, mot), new Promise((ok) => setTimeout(ok, SVARTID))])
+      .then(([m]) => {
+        const svar = m.trekk[0] && spillUci(trekk.fenEtter, m.trekk[0].uci);
+        if (!svar) return;
+        // Bare hvis brukeren fortsatt står på trekket sitt i den samme sidelinjen.
+        setSidelinje((s) =>
+          s && s.peker === s.trekk.length && s.trekk[s.trekk.length - 1].fenEtter === trekk.fenEtter
+            ? { ...s, trekk: [...s.trekk, svar], peker: s.peker + 1 }
+            : s,
+        );
+      })
+      .catch(() => {});
+  }
+  const prov = (uci: string) => {
+    const trekk = spillUci(fen, uci);
+    if (trekk) spill(trekk);
+  };
 
   return (
     <div className="analyse">
@@ -150,22 +218,39 @@ function Analysevisning({ parti, onNytt }: { parti: Parti; onNytt: () => void })
 
       <div className="analyse-flate">
         <div className="analyse-brettside">
-          <div className="analyse-brett">
+          <div className={`analyse-brett${sidelinje ? ' i-sidelinje' : ''}`}>
             <Vurderingsstolpe vurdering={vurdering} nederst={nederst} />
             <Brett
               fen={fen}
               nederst={nederst}
-              iTrekket={hvitITrekket ? 'white' : 'black'}
+              iTrekket={hvit ? 'white' : 'black'}
+              lovlige={lovlige}
               sisteTrekk={forrige ? [forrige.fra, forrige.til] : undefined}
               piler={piler}
+              onTrekk={(fra, til) => {
+                const trekk = spillFraBrettet(fen, fra, til);
+                if (trekk) spill(trekk);
+              }}
             />
           </div>
-          {kandidater.length > 0 && <p className="dempet analyse-hjelp">{t.pilene(eloHer)}</p>}
+          <p className="dempet analyse-hjelp">
+            {kandidater.length > 0 && `${t.pilene(eloHer)} `}
+            {t.provHjelp}
+          </p>
           <div className="knapperad analyse-styring">
-            <Styreknapp tekst={t.start} onClick={() => ga(0)} disabled={valgt <= 0} tegn="⏮" />
-            <Styreknapp tekst={t.forrige} onClick={() => ga(valgt - 1)} disabled={valgt <= 0} tegn="◀" />
-            <Styreknapp tekst={t.neste} onClick={() => ga(valgt + 1)} disabled={valgt >= siste} tegn="▶" />
-            <Styreknapp tekst={t.slutt} onClick={() => ga(siste)} disabled={valgt >= siste} tegn="⏭" />
+            {sidelinje ? (
+              <>
+                <Styreknapp tekst={t.forrige} onClick={() => gaISidelinjen(sidelinje, sidelinje.peker - 1)} disabled={false} tegn="◀" />
+                <Styreknapp tekst={t.neste} onClick={() => gaISidelinjen(sidelinje, sidelinje.peker + 1)} disabled={sidelinje.peker >= sidelinje.trekk.length} tegn="▶" />
+              </>
+            ) : (
+              <>
+                <Styreknapp tekst={t.start} onClick={() => ga(0)} disabled={valgt <= 0} tegn="⏮" />
+                <Styreknapp tekst={t.forrige} onClick={() => ga(valgt - 1)} disabled={valgt <= 0} tegn="◀" />
+                <Styreknapp tekst={t.neste} onClick={() => ga(valgt + 1)} disabled={valgt >= siste} tegn="▶" />
+                <Styreknapp tekst={t.slutt} onClick={() => ga(siste)} disabled={valgt >= siste} tegn="⏭" />
+              </>
+            )}
             <button type="button" className="knapp sekundar liten" onClick={() => setNederst(nederst === 'white' ? 'black' : 'white')}>
               {t.snu}
             </button>
@@ -175,14 +260,34 @@ function Analysevisning({ parti, onNytt }: { parti: Parti; onNytt: () => void })
         <div className="analyse-panel">
           <Spillere parti={parti} eloer={eloer} onEloer={setEloer} analyse={analyse} />
           <Fremdrift analyse={analyse} antall={parti.trekk.length} />
-          <Kurve analyse={analyse} parti={parti} valgt={valgt} onVelg={setValgt} />
-          <Valget i={valgt} parti={parti} analyse={analyse} eloer={eloer} />
-          <Trekkliste parti={parti} analyse={analyse} valgt={valgt} onVelg={setValgt} />
+          <Kurve analyse={analyse} parti={parti} valgt={sidelinje?.start ?? valgt} onVelg={ga} />
+          {sidelinje ? (
+            <Sidelinjekort
+              sidelinje={sidelinje}
+              parti={parti}
+              analyse={her}
+              elo={eloHer}
+              onVelg={(peker) => gaISidelinjen(sidelinje, peker)}
+              onTilbake={() => ga(sidelinje.start)}
+              onProv={prov}
+            />
+          ) : (
+            <Valget i={valgt} parti={parti} analyse={analyse} eloer={eloer} onProv={prov} />
+          )}
+          <Trekkliste parti={parti} analyse={analyse} valgt={sidelinje ? -1 : valgt} onVelg={ga} />
           <p className="dempet analyse-kreditering">{t.kreditering}</p>
         </div>
       </div>
     </div>
   );
+}
+
+/** Trekkene innen rekkevidde i en analysert stilling. Tom før Stockfish og Maia har svart. */
+function kandidaterI(analyse: Stillingsanalyse | null | undefined): Kandidat[] {
+  const beste = analyse?.linjer?.[0];
+  if (!analyse?.menneskelig || !beste?.uci) return [];
+  const vurderinger = analyse.vurderinger ?? new Map(analyse.linjer!.map((l) => [l.uci, l]));
+  return innenRekkevidde(analyse.menneskelig, vurderinger, beste);
 }
 
 function Styreknapp({ tekst: navn, tegn, onClick, disabled }: { tekst: string; tegn: string; onClick: () => void; disabled: boolean }) {
@@ -322,29 +427,27 @@ function Kurve({ analyse, parti, valgt, onVelg }: { analyse: Analysetilstand; pa
   );
 }
 
-/**
- * Valget i stillingen på brettet: trekkene innen rekkevidde på nivået og om de holder, det beste av
- * dem, og hva som ble spilt. Stockfish står til slutt, dempet.
- */
-function Valget({ i, parti, analyse, eloer }: { i: number; parti: Parti; analyse: Analysetilstand; eloer: Eloer }) {
+/** Hva som ble spilt i stillingen på brettet, og om det var en feil. */
+function Valget({
+  i,
+  parti,
+  analyse,
+  eloer,
+  onProv,
+}: {
+  i: number;
+  parti: Parti;
+  analyse: Analysetilstand;
+  eloer: Eloer;
+  onProv: (uci: string) => void;
+}) {
   const t = tekst.partianalyse;
   const trekk = parti.trekk[i];
   if (!trekk) return <p className="analyse-dom dempet">{t.sluttstilling}</p>;
   const s = analyse.stillinger[i];
   const hvit = trekk.farge === 'white';
   const elo = hvit ? eloer.hvit : eloer.sort;
-  const pos = Chess.fromSetup(parseFen(trekk.fenFor).unwrap()).unwrap();
-  const san = (uci: string) => t.san(sanAv(pos, uci) ?? uci);
   const d = s?.dom;
-  const beste = s?.linjer?.[0];
-  const kandidater = s?.menneskelig && s.vurderinger && beste ? innenRekkevidde(s.menneskelig, s.vurderinger, beste) : [];
-  const godt = besteInnenRekkevidde(kandidater);
-  const andel = (uci: string | undefined) => s?.menneskelig?.trekk.find((m) => m.uci === uci)?.andel;
-  // Det spilte trekket står alltid i listen, også når det er sjeldent.
-  const rader: Kandidat[] =
-    kandidater.length === 0 || kandidater.some((k) => k.uci === trekk.uci)
-      ? kandidater
-      : [...kandidater, { uci: trekk.uci, andel: andel(trekk.uci) ?? 0, fall: d?.fall ?? null, holder: d ? d.fall < FEIL_FALL : null }];
   const etter = analyse.stillinger[i + 1]?.linjer?.[0];
   return (
     <section className={`kort analyse-dom${d?.merke ? ` ${d.merke}` : ''}`} aria-live="polite">
@@ -356,36 +459,155 @@ function Valget({ i, parti, analyse, eloer }: { i: number; parti: Parti; analyse
       {d?.merke === 'glipp' && <p>{t.forklarMerke.glipp(d.holder, elo)}</p>}
       {d?.merke === 'naturlig' && <p>{t.forklarMerke.naturlig(d.holder, elo)}</p>}
       {d?.merke === 'funnet' && <p>{t.forklarMerke.funnet(d.feiler, elo)}</p>}
-      {rader.length > 0 && (
-        <>
-          <h3 className="liten-tittel analyse-underoverskrift">{t.innenRekkevidde(elo)}</h3>
-          <ul className="analyse-kandidater">
-            {rader.map((k) => (
-              <li key={k.uci} className={k.holder === null ? undefined : k.holder ? 'holder' : 'feil'}>
-                <span className="analyse-kandidat-tegn" aria-hidden="true">
-                  {k.holder === null ? '·' : k.holder ? '✓' : '✗'}
-                </span>
-                <span className="notasjon analyse-kandidat-trekk">{san(k.uci)}</span>
-                <span className="analyse-andel" style={{ '--andel': k.andel } as CSSProperties} aria-hidden="true" />
-                <span className="analyse-prosent">{prosent(k.andel)}</span>
-                <span className="kun-skjermleser">{k.holder === null ? '' : k.holder ? t.holder : t.feil}</span>
-                <span className="analyse-kandidat-lapper">
-                  {k === godt && <span className="analyse-lapp funnet">{t.besteInnenRekkevidde}</span>}
-                  {k.uci === trekk.uci && <span className="analyse-lapp spilt">{t.spilt}</span>}
-                </span>
-              </li>
-            ))}
-          </ul>
-          {!godt && <p>{t.ingenHolder}</p>}
-        </>
-      )}
-      {beste?.uci && (
-        <p className="dempet analyse-stockfish">
-          {t.stockfish(san(beste.uci), fraHvit(beste, hvit), andel(beste.uci))}{' '}
-          {etter && t.etterTrekket(t.san(trekk.san), fraHvit(snu(etter), hvit))}
-        </p>
+      <Kandidatliste
+        fen={trekk.fenFor}
+        analyse={s}
+        elo={elo}
+        spilt={trekk}
+        spiltLapp={t.spilt}
+        etter={etter && snu(etter)}
+        onProv={onProv}
+      />
+    </section>
+  );
+}
+
+/** Sidelinjen brukeren spiller ut, med trekkene innen rekkevidde i stillingen på brettet. */
+function Sidelinjekort({
+  sidelinje,
+  parti,
+  analyse,
+  elo,
+  onVelg,
+  onTilbake,
+  onProv,
+}: {
+  sidelinje: Sidelinje;
+  parti: Parti;
+  analyse: Stillingsanalyse | null;
+  elo: number;
+  onVelg: (peker: number) => void;
+  onTilbake: () => void;
+  onProv: (uci: string) => void;
+}) {
+  const t = tekst.partianalyse;
+  const iPartiet = parti.trekk[sidelinje.start];
+  const sist = sidelinje.trekk[sidelinje.peker - 1];
+  const neste = sidelinje.trekk[sidelinje.peker];
+  return (
+    <section className="kort analyse-dom analyse-sidelinje" aria-live="polite">
+      <div className="analyse-sidelinje-topp">
+        <h2 className="analyse-dom-tittel">{t.sidelinje}</h2>
+        <button type="button" className="knapp sekundar liten" onClick={onTilbake}>
+          {t.tilbake}
+        </button>
+      </div>
+      <p className="dempet">
+        {iPartiet ? t.iStedetFor(t.trekk(iPartiet.nummer, iPartiet.farge === 'white', iPartiet.san)) : t.etterPartiet}
+      </p>
+      <ol className="analyse-sidelinje-trekk notasjon" aria-label={t.sidelinje}>
+        {sidelinje.trekk.map((tr, i) => (
+          <li key={i}>
+            {(tr.farge === 'white' || i === 0) && (
+              <span className="analyse-nummer">
+                {tr.nummer}
+                {tr.farge === 'white' ? '.' : '…'}
+              </span>
+            )}
+            <button type="button" className="analyse-trekk" aria-current={i === sidelinje.peker - 1 ? 'true' : undefined} onClick={() => onVelg(i + 1)}>
+              {t.san(tr.san)}
+            </button>
+          </li>
+        ))}
+      </ol>
+      {sist.fenEtter && (
+        <Kandidatliste
+          fen={sist.fenEtter}
+          analyse={analyse}
+          elo={elo}
+          spilt={neste}
+          spiltLapp={t.iSidelinjen}
+          onProv={onProv}
+        />
       )}
     </section>
+  );
+}
+
+/**
+ * Trekkene innen rekkevidde i en stilling: om de holder, hvor mange på nivået som spiller dem, og
+ * Stockfish sin vurdering. Et trykk på et trekk spiller det som en sidelinje. Det spilte trekket står
+ * alltid med, også når det er sjeldent.
+ */
+function Kandidatliste({
+  fen,
+  analyse,
+  elo,
+  spilt,
+  spiltLapp,
+  etter,
+  onProv,
+}: {
+  fen: string;
+  analyse: Stillingsanalyse | null | undefined;
+  elo: number;
+  spilt?: Partitrekk;
+  spiltLapp: string;
+  /** Vurderingen etter det spilte trekket, sett fra den som trakk. */
+  etter?: { cp: number; matt?: number };
+  onProv: (uci: string) => void;
+}) {
+  const t = tekst.partianalyse;
+  const hvit = hvitITrekket(fen);
+  const pos = Chess.fromSetup(parseFen(fen).unwrap()).unwrap();
+  const san = (uci: string) => t.san(sanAv(pos, uci) ?? uci);
+  const kandidater = kandidaterI(analyse);
+  if (!analyse) return <p className="dempet">{t.venter}</p>;
+  const beste = analyse.linjer?.[0];
+  if (kandidater.length === 0 || !beste?.uci) return null;
+  const godt = besteInnenRekkevidde(kandidater);
+  const andel = (uci: string | undefined) => analyse.menneskelig?.trekk.find((m) => m.uci === uci)?.andel;
+  const vurderingAv = (uci: string) => analyse.vurderinger?.get(uci) ?? null;
+  const rader: Kandidat[] =
+    !spilt || kandidater.some((k) => k.uci === spilt.uci)
+      ? kandidater
+      : [
+          ...kandidater,
+          ...innenRekkevidde(
+            { ...analyse.menneskelig!, trekk: [{ uci: spilt.uci, andel: andel(spilt.uci) ?? 0 }] },
+            new Map(vurderingAv(spilt.uci) ? [[spilt.uci, vurderingAv(spilt.uci)!]] : []),
+            beste,
+          ),
+        ];
+  return (
+    <>
+      <h3 className="liten-tittel analyse-underoverskrift">{t.innenRekkevidde(elo)}</h3>
+      <ul className="analyse-kandidater">
+        {rader.map((k) => (
+          <li key={k.uci} className={k.holder === null ? undefined : k.holder ? 'holder' : 'feil'}>
+            <span className="analyse-kandidat-tegn" aria-hidden="true">
+              {k.holder === null ? '·' : k.holder ? '✓' : '✗'}
+            </span>
+            <button type="button" className="notasjon analyse-kandidat-trekk" title={t.prov(san(k.uci))} onClick={() => onProv(k.uci)}>
+              {san(k.uci)}
+            </button>
+            <span className="analyse-andel" style={{ '--andel': k.andel } as CSSProperties} aria-hidden="true" />
+            <span className="analyse-prosent">{prosent(k.andel)}</span>
+            <span className="analyse-eval">{k.vurdering ? tekst.brett.vurdering(fraHvit(k.vurdering, hvit)) : '…'}</span>
+            <span className="kun-skjermleser">{k.holder === null ? '' : k.holder ? t.holder : t.feil}</span>
+            <span className="analyse-kandidat-lapper">
+              {k === godt && <span className="analyse-lapp funnet">{t.besteInnenRekkevidde}</span>}
+              {k.uci === spilt?.uci && <span className="analyse-lapp spilt">{spiltLapp}</span>}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {analyse.vurderinger && !godt && <p>{t.ingenHolder}</p>}
+      <p className="dempet analyse-stockfish">
+        {t.stockfish(san(beste.uci), fraHvit(beste, hvit), andel(beste.uci))}{' '}
+        {spilt && etter && t.etterTrekket(t.san(spilt.san), fraHvit(etter, hvit))}
+      </p>
+    </>
   );
 }
 

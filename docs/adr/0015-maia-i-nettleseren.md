@@ -30,6 +30,8 @@ Alle analyseverktøy viser Stockfish sitt beste trekk, men det er ofte et trekk 
 
 Når man står på et trekk, viser brettet stillingen der trekket ble spilt, ikke stillingen etter. Da står alt om valget på samme sted: trekkene innen rekkevidde som piler, grønne når de holder og røde når de er en **Feil**, og trekket som ble spilt i messing. Slik ser man hva man burde gjort uten å gå et trekk tilbake.
 
+Hvert trekk innen rekkevidde står med Stockfish sin vurdering etter trekket, sett fra hvit som stolpen. Et trykk på trekket, eller et trekk gjort på brettet, starter en **Sidelinje**: motstanderen svarer med det trekket Maia mener er vanligst på motstanderens rating, og hver stilling i sidelinjen analyseres som stillingene i partiet. Svaret er det vanligste, ikke det beste, for spørsmålet er hvordan det ville gått mot en på nivået. Spiller man trekket fra partiet, går man bare et trekk frem.
+
 ## Lisens
 
 Maia-3 er fri programvare under AGPL-3.0, både koden og vektene. Openchesstools er under GPL-3.0, og GPL-3.0 tillater uttrykkelig å kombinere med et verk under AGPL-3.0 (§ 13). Det AGPL krever av oss, er at kildekoden er tilgjengelig for dem som bruker nettstedet, og det er den, i det offentlige repoet. Verktøyet sier hvem som har laget Maia og under hvilken lisens.

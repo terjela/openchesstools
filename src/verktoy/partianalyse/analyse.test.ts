@@ -1,6 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import type { Menneskelig } from '../../motor/maiakoding';
-import { FEIL_FALL, type Motorvurdering, besteInnenRekkevidde, dom, innenRekkevidde, lesPgn, maVurderes, sanAv, sjanse, snu } from './analyse';
+import {
+  FEIL_FALL,
+  type Motorvurdering,
+  besteInnenRekkevidde,
+  dom,
+  innenRekkevidde,
+  lesPgn,
+  maVurderes,
+  sanAv,
+  sjanse,
+  snu,
+  spillFraBrettet,
+  spillUci,
+} from './analyse';
 import { Chess } from 'chessops/chess';
 
 const PGN = `[Event "Klubbkveld"]
@@ -117,6 +130,7 @@ describe('innen rekkevidde', () => {
     ]);
     // Det beste av dem som holder, ikke det vanligste.
     expect(besteInnenRekkevidde(k)?.uci).toBe('c');
+    expect(k[1].vurdering).toEqual({ cp: 40 });
   });
 
   it('tar alltid med det vanligste trekket, og sier fra når ingen holder', () => {
@@ -127,5 +141,23 @@ describe('innen rekkevidde', () => {
 
   it('lar trekk uten vurdering stå uten dom', () => {
     expect(innenRekkevidde(menneskelig({ a: 1 }), vurdert({}), { cp: 0 })[0].holder).toBeNull();
+  });
+});
+
+describe('sidelinjer', () => {
+  const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+
+  it('spiller et trekk fra brettet og fra UCI', () => {
+    const t = spillFraBrettet(START, 'g1', 'f3');
+    expect(t).toMatchObject({ san: 'Nf3', uci: 'g1f3', farge: 'white', nummer: 1, fenFor: START });
+    expect(spillUci(t!.fenEtter, 'e7e5')).toMatchObject({ san: 'e5', farge: 'black', nummer: 1 });
+    expect(spillFraBrettet(START, 'e2', 'e5')).toBeNull();
+  });
+
+  it('godtar rokade begge veier og gjør bonden til dronning', () => {
+    const rokade = 'r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1';
+    expect(spillFraBrettet(rokade, 'e1', 'g1')).toMatchObject({ san: 'O-O', uci: 'e1g1' });
+    expect(spillFraBrettet(rokade, 'e1', 'a1')).toMatchObject({ san: 'O-O-O', uci: 'e1c1' });
+    expect(spillFraBrettet('8/P5k1/8/8/8/8/6K1/8 w - - 0 1', 'a7', 'a8')).toMatchObject({ uci: 'a7a8q' });
   });
 });
