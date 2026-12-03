@@ -27,6 +27,7 @@ Prinsippene over er retningen. Dette er hvordan de er brukt her, så nye deler p
 - **Bakgrunnen.** Et svakt sjakkbrettmønster som toner ut nedover, et lys ovenfra og litt papirkorn, alt i én bakgrunn som ruller med siden. Ingen lag ligger fast i vinduet, for da glir de forbi hverandre og bakgrunnen ser todelt ut. Toppen ligger rett på bakgrunnen, skilt fra innholdet med dobbel linje.
 - **Bevegelse.** Når siden lastes, tegnes springertrekket i logoen, og innholdet kommer til syne del for del. Ellers er det rolig: brettet og treningen skal ikke forstyrres.
 - **Belønningene.** Rekkefigurene er laget av tre og metall – buksbom, valnøtt, bronse, sølv og gull – i samme rekkefølge som gradene på trofeene, ikke i godterifarger. Som brikkefargene følger materialene ikke temaet. Rekken vises også på et sjakkbrett med de siste 64 dagene, der dagene lyser i messing.
+- **Økten på mobil.** På smale skjermer er økten en app på én skjerm (ADR 0014): ingen topp eller bunntekst, brettet fra kant til kant med vurderingsstolpen liggende over, og domkortet nederst der tommelen er. Domkortet og arket med resten har rett kant med dobbel linje øverst, som en fotnote i en trykt bok, ikke runde hjørner som et vanlig bunnark.
 - **Brett og brikkefarger.** Brettet følger temaet. Hvitt og sort som brikkefarger (fargevalg, vurderingsstolpen) er faste og følger ikke temaet.
 
 Skriftene hentes fra Google Fonts i `index.html`. Bytter man skrift, må personvernerklæringen fortsatt stemme (den nevner Google Fonts), og `sw.js` tar vare på skriftene så appen virker uten nett.
