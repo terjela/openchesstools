@@ -15,6 +15,10 @@ const SKRIFTCACHE = 'skrifter';
 const SKRIFTVERTER = new Set(['fonts.googleapis.com', 'fonts.gstatic.com']);
 
 const revisjoner = new Map(FILER.map(([sti, revisjon]) => [sti, revisjon]));
+
+// Maia og kjøremotoren til partianalysen (rundt 15 MB) hentes først når verktøyet brukes, og lagres da,
+// så de som bare trener åpninger slipper dem (ADR 0015).
+const vedBruk = (sti) => sti.includes('/maia/') || /\/ort-wasm[^/]*\.wasm$/.test(sti);
 const nokkel = (sti, revisjon) => new URL(`${sti}?rev=${revisjon}`, self.location.origin).href;
 
 /** En omdirigert respons kan ikke brukes som svar på en navigering, så den pakkes om. */
@@ -56,7 +60,8 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('message', (e) => {
   if (e.data === 'hopp-over-venting') self.skipWaiting();
   // Feiler det, hentes filene når de brukes, og neste gang appen åpnes.
-  if (e.data === 'hent-store-filer') e.waitUntil(lagre(FILER.filter(([, , stor]) => stor)).catch(() => {}));
+  if (e.data === 'hent-store-filer')
+    e.waitUntil(lagre(FILER.filter(([sti, , stor]) => stor && !vedBruk(sti))).catch(() => {}));
 });
 
 self.addEventListener('fetch', (e) => {

@@ -194,3 +194,33 @@ _Avoid_: Maskot, figur
 **Funn**:
 Et **Trofé** for å ha oppdaget en åpning eller variant med et navn det er verdt å samle på. Det vinnes første gang brukeren får et svar **Godkjent** i en **Stilling** som har det **Åpningsnavnet**, eller med et trekk som fører til det, uansett hvilken **Åpning** som trenes. Navnet trenger ikke være en åpning man kan trene i.
 _Avoid_: Samlekort, oppdagelse
+
+### Partianalysen
+
+**Partianalyse**:
+Et **Verktøy** som går gjennom et parti brukeren limer inn, trekk for trekk, og skiller feilene som er rimelige å unngå på spillernes nivå fra dem nesten alle på nivået gjør. Stockfish sier hva som er best; Maia sier hva mennesker på nivået spiller (ADR 0015). Ingenting lagres.
+_Avoid_: Spillanalyse, gjennomgang
+
+**Rating**:
+Tallet som sier hvor sterk hver av spillerne i partiet er. Den hentes fra partiet og kan endres, og den avgjør hva som regnes som vanlig for hver spiller. Maia er trent på Lichess-rating.
+_Avoid_: Nivå (det er ratingbåndet i **Åpningstreneren**), Elo
+
+**Feil** (i partianalysen):
+Et trekk som får vinnersjansen til å falle minst 10 prosentpoeng mot det beste trekket ifølge Stockfish. I en lik stilling er det rundt én bonde.
+_Avoid_: Bukk, blunder
+
+**Glipp**:
+En **Feil** der minst halvparten av spillerne på samme **Rating** finner et trekk som holder. Det er feilene det lønner seg å lære av. Skrives `?`.
+_Avoid_: Tabbe (det er motstanderens feil i **Åpningstreneren**), bukk
+
+**Naturlig feil**:
+En **Feil** som de fleste spillere på samme **Rating** også gjør. Den vises, men regnes ikke som noe spilleren burde ha sett. Skrives `(?)`.
+_Avoid_: Unnskyldt feil, unøyaktighet
+
+**Felle**:
+En stilling der de fleste spillere på **Ratingen** til den som er i trekket gjør en **Feil**. Den som går i fellen, får en **Naturlig feil**; den som unngår den, et **Godt funnet**.
+_Avoid_: Tabbe
+
+**Godt funnet**:
+Et trekk som ikke er en **Feil**, i en **Felle**. Skrives `!`.
+_Avoid_: Brilliant, utmerket

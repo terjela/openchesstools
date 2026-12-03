@@ -42,4 +42,19 @@ export const verktoy: Verktoy[] = [
     slett: async () => (await import('../verktoy/apningstrener/lager')).slett(),
     send: async () => (await import('../verktoy/apningstrener/lager')).sendAlt(),
   },
+  {
+    id: 'partianalyse',
+    get navn() {
+      return tekst.partianalyse.navn;
+    },
+    get beskrivelse() {
+      return tekst.partianalyse.beskrivelse;
+    },
+    Komponent: lazy(() => import('../verktoy/partianalyse/Partianalyse')),
+    // Partianalysen lagrer ingenting (ADR 0015).
+    eksporter: async () => null,
+    importer: async () => {},
+    slett: async () => {},
+    send: async () => true,
+  },
 ];

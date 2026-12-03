@@ -25,6 +25,8 @@ dist-ssr
 
 .cache
 public/stockfish
+# Maia-3 og kjøremotoren hentes av scripts/hent-maia.mjs (ADR 0015).
+public/maia
 # Bygges med «npm run data» (ADR 0006, 0008); for store til å ligge i git.
 public/data/stillinger.bin
 public/data/tekster.json

@@ -24,6 +24,8 @@ const vurdering = (v: Vurdering, kort = false) =>
       ? `#${(kort ? Math.abs(v.matt) : v.matt).toLocaleString('nb')}`
       : tall(v.cp, kort ? 'never' : 'exceptZero');
 const NORSKE_BRIKKER: Record<string, string> = { N: 'S', B: 'L', R: 'T', Q: 'D' };
+/** Et trekk i SAN slik brukeren ser det: med norske brikkebokstaver (S, L, T, D, K) og rokade som 0-0. Bare til visning. */
+const san = (trekk: string) => trekk.replace(/[NBRQ]/g, (b) => NORSKE_BRIKKER[b]).replace(/O/g, '0');
 
 export const nb = {
   /** Språkkoden, til `lang` og til tall og datoer. */
@@ -45,7 +47,7 @@ export const nb = {
     stikktittel: 'Åpen verktøykasse',
     tittel: 'Verktøy for å bli bedre i sjakk.',
     ingress:
-      'Foreløpig er det ett verktøy her: en åpningstrener der du øver på åpningene slik folk faktisk spiller dem. Flere er på vei. Du trenger ingen konto. Uten innlogging lagres fremdriften i nettleseren din.',
+      'Her er en åpningstrener der du øver på åpningene slik folk faktisk spiller dem, og en partianalyse som skiller feilene du burde unngått fra dem nesten alle på ditt nivå gjør. Flere verktøy er på vei. Du trenger ingen konto. Uten innlogging lagres fremdriften i nettleseren din.',
     start: 'Start åpningstreneren',
     verktoy: 'Verktøy',
     tilgjengelig: 'Tilgjengelig nå',
@@ -165,9 +167,67 @@ export const nb = {
     vurderingsstolpe: (v: string) => `Stockfish: ${v}, sett fra hvit`,
     vurderingVenter: 'Stockfish vurderer stillingen …',
   },
+  partianalyse: {
+    san,
+    navn: 'Partianalyse',
+    beskrivelse: 'Se hvilke av feilene i et parti spillere på ditt nivå pleier å unngå, og hvilke nesten alle gjør.',
+    tittel: 'Analyser et parti',
+    forklaring:
+      'Stockfish finner det beste trekket, men ikke hva som er rimelig å finne på ditt nivå. Det vet Maia-3, en modell trent på millioner av partier på Lichess. Sammen skiller de feilene du burde unngått fra dem nesten alle på ditt nivå gjør, og viser trekkene du fant der de fleste går feil.',
+    pgn: 'Partiet i PGN',
+    pgnHjelp: 'Fra Lichess, Chess.com eller et annet sjakkprogram. Bare hovedlinjen analyseres.',
+    analyser: 'Analyser',
+    tom: 'Fant ingen trekk. Lim inn et parti i PGN.',
+    ulovlig: (nummer: number, hvit: boolean, trekk: string) =>
+      `${nummer}${hvit ? '.' : '…'} ${san(trekk)} er ikke et lovlig trekk i partiet.`,
+    hvit: 'Hvit',
+    sort: 'Sort',
+    rating: (farge: string) => `Rating for ${farge.toLowerCase()}`,
+    ratingHjelp: 'Maia er trent på Lichess, så Lichess-ratingen passer best. Uten rating i partiet brukes 1500.',
+    analyserer: (ferdig: number, av: number) => `Analyserer trekk ${ferdig} av ${av} …`,
+    ferdig: (av: number) => `Alle ${av} trekk er analysert.`,
+    start: 'Til start',
+    forrige: 'Forrige trekk',
+    neste: 'Neste trekk',
+    slutt: 'Til slutt',
+    snu: 'Snu brettet',
+    nytt: 'Nytt parti',
+    trekkliste: 'Trekkene i partiet',
+    utgangsstilling: 'Gå gjennom partiet med knappene eller piltastene, eller trykk på et trekk.',
+    trekk: (nummer: number, hvit: boolean, trekk: string) => `${nummer}${hvit ? '.' : '…'} ${san(trekk)}`,
+    merker: { glipp: 'Glipp', naturlig: 'Naturlig feil', funnet: 'Godt funnet' },
+    antall: {
+      glipp: (n: number) => `${n} ${n === 1 ? 'glipp' : 'glipper'}`,
+      naturlig: (n: number) => `${n} ${n === 1 ? 'naturlig feil' : 'naturlige feil'}`,
+      funnet: (n: number) => `${n} ${n === 1 ? 'godt funn' : 'gode funn'}`,
+    },
+    merkeHjelp: {
+      glipp: 'En feil de fleste på nivået unngår.',
+      naturlig: 'En feil de fleste på nivået gjør.',
+      funnet: 'Et godt trekk der de fleste på nivået går feil.',
+    },
+    forklarMerke: {
+      glipp: (andel: number, elo: number) => `${prosent(andel)} av spillerne rundt ${elo} finner et trekk som holder stillingen her.`,
+      naturlig: (andel: number, elo: number) =>
+        `Bare ${prosent(andel)} av spillerne rundt ${elo} finner et trekk som holder stillingen her, så dette er en feil nesten alle på nivået gjør.`,
+      funnet: (andel: number, elo: number) => `${prosent(andel)} av spillerne rundt ${elo} gjør en feil her.`,
+    },
+    stockfishBeste: (trekk: string, v: Vurdering) => `Stockfish foretrekker ${san(trekk)} (${vurdering(v)}).`,
+    stockfishEnig: 'Stockfish er enig: dette er det beste trekket.',
+    etterTrekket: (v: Vurdering) => `Etter trekket: ${vurdering(v)}.`,
+    spilles: (andel: number, elo: number) => `Rundt ${elo} spiller ${prosent(andel)} dette trekket.`,
+    vanligst: (trekk: { san: string; andel: number }[]) =>
+      `Vanligst: ${og(trekk.map((t) => `${san(t.san)} (${prosent(t.andel)})`))}.`,
+    pilene: (elo: number) => `Pilene viser det spillere rundt ${elo} oftest spiller her.`,
+    venter: 'Venter på analysen …',
+    stockfishFeil: 'Stockfish virker ikke i denne nettleseren, så trekkene kan ikke vurderes.',
+    maiaFeil: 'Maia virker ikke i denne nettleseren, så trekkene får ingen merker.',
+    kreditering:
+      'Stockfish vurderer trekkene. Maia-3 er laget av CSSLab ved University of Toronto og er fri programvare under AGPL-3.0.',
+  },
   apningstrener: {
     /** Et trekk i SAN slik brukeren ser det: med norske brikkebokstaver (S, L, T, D, K) og rokade som 0-0. Bare til visning. */
-    san: (san: string) => san.replace(/[NBRQ]/g, (b) => NORSKE_BRIKKER[b]).replace(/O/g, '0'),
+    san,
     /** Et åpningsnavn fra Lichess (engelsk), eller en del av det, slik brukeren ser det. */
     apningsnavn: norskApningsnavn,
     navn: 'Åpningstrener',

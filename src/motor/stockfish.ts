@@ -1,4 +1,4 @@
-// Stockfish i nettleseren. All vurdering av brukerens trekk skjer her (ADR 0004).
+// Stockfish i nettleseren, felles for verktøyene. All vurdering av trekk skjer her (ADR 0004).
 
 /** Søkedybde for alle vurderinger, så samme trekk vurderes likt overalt. */
 export const DYBDE = 14;
