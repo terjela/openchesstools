@@ -35,7 +35,6 @@ export const nb = {
   prosent,
   navn: 'Openchesstools',
   ramme: {
-    alleVerktoy: 'Alle verktøy',
     innstillinger: 'Innstillinger',
     bunntekst: 'Fri programvare under GPL-3.0. Uten innlogging lagres fremdriften bare i denne nettleseren.',
     nyVersjon: 'En ny versjon av Openchesstools er klar.',

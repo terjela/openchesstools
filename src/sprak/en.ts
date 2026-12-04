@@ -34,7 +34,6 @@ export const en: Tekst = {
   prosent,
   navn: 'Openchesstools',
   ramme: {
-    alleVerktoy: 'All tools',
     innstillinger: 'Settings',
     bunntekst: 'Free software under GPL-3.0. Without signing in, your progress is stored only in this browser.',
     nyVersjon: 'A new version of Openchesstools is ready.',
