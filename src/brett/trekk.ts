@@ -67,11 +67,10 @@ export function materiell(pos: Position, farge: Color): number {
 }
 
 /**
- * Hvor mye materiell den som er i trekket taper i en linje, i bønder, eller 0. Linjen spilles så langt
- * som `maks` halvtrekk. Et avbytte kan være halvveis der den slutter, så det regnes med det beste av de
- * to siste stillingene: et tap teller bare når det står seg også etter svaret.
+ * Materiellet til den som er i trekket i stillingen og i de to siste stillingene i en linje, spilt så
+ * langt som `maks` halvtrekk. Null når linjen er kortere enn to halvtrekk.
  */
-export function tapILinjen(fen: string, linje: string[], maks = 10): number {
+function materiellILinjen(fen: string, linje: string[], maks: number): { for_: number; siste: number[] } | null {
   const pos = stilling(fen);
   const farge = pos.turn;
   const for_ = materiell(pos, farge);
@@ -84,8 +83,26 @@ export function tapILinjen(fen: string, linje: string[], maks = 10): number {
     pos.play(m);
     underveis.push(materiell(pos, farge));
   }
-  if (underveis.length < 2) return 0;
-  return Math.max(0, for_ - Math.max(...underveis.slice(-2)));
+  return underveis.length < 2 ? null : { for_, siste: underveis.slice(-2) };
+}
+
+/**
+ * Hvor mye materiell den som er i trekket taper i en linje, i bønder, eller 0. Linjen spilles så langt
+ * som `maks` halvtrekk. Et avbytte kan være halvveis der den slutter, så det regnes med det beste av de
+ * to siste stillingene: et tap teller bare når det står seg også etter svaret.
+ */
+export function tapILinjen(fen: string, linje: string[], maks = 10): number {
+  const m = materiellILinjen(fen, linje, maks);
+  return m ? Math.max(0, m.for_ - Math.max(...m.siste)) : 0;
+}
+
+/**
+ * Hvor mye materiell den som er i trekket vinner i en linje, i bønder, eller 0. Som `tapILinjen`, men
+ * med det dårligste av de to siste stillingene: en gevinst teller bare når den står seg etter svaret.
+ */
+export function vinningILinjen(fen: string, linje: string[], maks = 10): number {
+  const m = materiellILinjen(fen, linje, maks);
+  return m ? Math.max(0, Math.min(...m.siste) - m.for_) : 0;
 }
 
 /** Et trekk i en stilling som `Partitrekk`, eller null hvis det ikke er lovlig der. */

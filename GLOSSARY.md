@@ -261,15 +261,19 @@ En **Alarm** i en **Kritisk stilling** der trekket brukeren spilte, ikke holder,
 En **Kritisk stilling** som gikk forbi uten **Alarm**. Partiet stopper, og brukeren kan prøve å finne trekket eller se svaret; bommen står uansett.
 _Avoid_: Glipp (det er en feil i partianalysen)
 
+**Lett**:
+En **Alarm** der noe sto på spill, men stillingen ikke var kritisk, fordi de fleste på nivået finner det, som når en brikke står i slag og alle flytter den. Noe står på spill når motstanderen truer med å vinne materiell eller sette matt om den som er i trekket står over (og det koster en **Feil** å la det skje), eller når motstanderens forrige trekk var en **Feil** som kan straffes med materiell eller matt. En lett alarm er riktig og teller i **Presisjonen**, men ikke i **Årvåkenheten**. Den gjør at det aldri koster noe å stoppe for en ekte trussel, så brukeren kan følge én regel: stopp når noe står på spill.
+_Avoid_: Enkel, grei alarm
+
 **Falsk alarm**:
-En **Alarm** i en stilling som ikke var kritisk, også når trekket brukeren spilte holder, og også når alarmen ble trukket tilbake.
+En **Alarm** der ingenting sto på spill, også når trekket brukeren spilte holder, og også når alarmen ble trukket tilbake. En alarm i en stilling som ikke er kritisk, men der noe står på spill, er **Lett**, ikke falsk.
 
 **Årvåkenhet**:
 Andelen av de **Kritiske stillingene** i partiet der brukeren slo **Alarm**: **Treff** og **Sett** delt på alle de kritiske. **Falske alarmer** teller ikke med, men vises ved siden av.
 _Avoid_: Score, treffprosent
 
 **Presisjon**:
-Andelen av **Alarmene** som var i en **Kritisk stilling**: **Treff** og **Sett** delt på alle alarmene, også de som ble trukket tilbake. Årvåkenhet og presisjon hører sammen: stopper man overalt, faller presisjonen, og stopper man aldri, faller årvåkenheten.
+Andelen av **Alarmene** som var riktige: **Treff**, **Sett** og **Lett** delt på alle alarmene, også de som ble trukket tilbake. Årvåkenhet og presisjon hører sammen: stopper man overalt, faller presisjonen, og stopper man aldri, faller årvåkenheten.
 _Avoid_: Nøyaktighet, treffsikkerhet
 
 **Sjanse**:

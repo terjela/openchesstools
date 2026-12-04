@@ -15,15 +15,17 @@ import {
   type Stillingsvurdering,
   type Telling,
   type Utfall,
+  type Motorlinje,
   artAv,
   arvakenhet,
+  ekteTrussel,
   etterAlarm,
   holderTrekket,
+  paSpill,
   presisjon,
   sammendrag,
   tapUansett,
   tomTelling,
-  truer,
 } from './logikk';
 import {
   GRADER,
@@ -49,7 +51,7 @@ const VAKTBOK_SAMMENDRAG = 20;
 /** … og så mange av dem rad for rad. */
 const VAKTBOK_RADER = 8;
 
-const UTFALL: Utfall[] = ['treff', 'sett', 'bom', 'falsk'];
+const UTFALL: Utfall[] = ['treff', 'sett', 'lett', 'bom', 'falsk'];
 
 const hvitITrekket = (fen: string) => fen.split(' ')[1] === 'w';
 
@@ -57,23 +59,29 @@ const hvitITrekket = (fen: string) => fen.split(' ')[1] === 'w';
 type Trussel = { uci: string; fen: string };
 
 /**
- * Det motstanderen truer med i stillingen `fen`, når den er en **Trussel**: trekket Stockfish ville
- * spilt for motstanderen hvis den som er i trekket sto over. Null til det er regnet ut, når
- * stillingen ikke er en trussel, og når det ikke koster noe å stå over.
+ * Trekket Stockfish ville spilt for motstanderen i stillingen `fen` hvis den som er i trekket sto over,
+ * med stillingen det spilles i. Null når den som er i trekket står i sjakk, eller Stockfish ikke svarer.
+ */
+async function nullsok(fen: string): Promise<Motorlinje | null> {
+  const motstander = nulltrekk(fen);
+  if (!motstander) return null;
+  const [beste] = await analyser(motstander, 1).catch(() => []);
+  return beste?.uci ? { ...beste, pv: beste.pv ?? [beste.uci], fen: motstander } : null;
+}
+
+/**
+ * Det motstanderen truer med i stillingen `fen`: trekket fra `nullsok`, når det koster en feil å la
+ * det skje. Null til det er regnet ut, og når det ikke koster noe å stå over.
  */
 function useTrussel(fen: string | null, vurdering: Stillingsvurdering | null | undefined): Trussel | null {
   const [funnet, setFunnet] = useState<{ for_: string; trussel: Trussel | null } | null>(null);
   useEffect(() => {
-    const motstander = fen ? nulltrekk(fen) : null;
-    if (!fen || !motstander || !vurdering) return;
+    if (!fen || !vurdering) return;
     let aktuell = true;
-    analyser(motstander, 1)
-      .then(([beste]) => {
-        if (!aktuell) return;
-        const trussel = beste?.uci && truer(vurdering, beste) ? { uci: beste.uci, fen: motstander } : null;
-        setFunnet({ for_: fen, trussel });
-      })
-      .catch(() => undefined);
+    void nullsok(fen).then((beste) => {
+      if (!aktuell) return;
+      setFunnet({ for_: fen, trussel: beste?.pv && ekteTrussel(vurdering, beste) ? { uci: beste.pv[0], fen: beste.fen } : null });
+    });
     return () => {
       aktuell = false;
     };
@@ -265,7 +273,7 @@ type Svar = { trekk: Partitrekk; holdt: boolean };
 
 /**
  * Et øyeblikk i partiet som teller: en alarm eller en kritisk stilling som gikk forbi. `art` er null
- * når stillingen ikke var kritisk.
+ * når ingenting sto på spill.
  */
 type Oyeblikk = {
   i: number;
@@ -276,8 +284,11 @@ type Oyeblikk = {
 
 /** Det som teller fra øyeblikkene i et parti. */
 const utfallAv = (oyeblikk: Oyeblikk[]): Partiutfall => ({
-  kritiske: oyeblikk.flatMap((o) => (o.art && o.utfall !== 'falsk' ? [{ art: o.art, utfall: o.utfall }] : [])),
+  kritiske: oyeblikk.flatMap((o) =>
+    o.art && o.utfall !== 'falsk' && o.utfall !== 'lett' ? [{ art: o.art, utfall: o.utfall }] : [],
+  ),
   falske: oyeblikk.filter((o) => o.utfall === 'falsk').length,
+  lette: oyeblikk.filter((o) => o.utfall === 'lett').length,
 });
 
 type Fase =
@@ -307,9 +318,25 @@ function Partivisning({
   const [oyeblikk, setOyeblikk] = useState<Oyeblikk[]>([]);
   /** Trekket brukeren nettopp spilte, mens Stockfish vurderer det. */
   const [vurderes, setVurderes] = useState<Partitrekk | null>(null);
+  /** Mens Stockfish ser etter om noe står på spill, etter at brukeren trakk alarmen tilbake. */
+  const [tenker, setTenker] = useState(false);
   const parti = useVaktparti(elo, vist);
   /** Arten til stillingen på brettet, når den er kritisk. */
   const artHer = (v: Stillingsvurdering): Art | null => (v.kritisk ? artAv(parti.vurderinger[vist - 1], v) : null);
+  /**
+   * Utfallet av en alarm i stillingen på brettet. Er stillingen ikke kritisk, ser Stockfish etter om
+   * noe likevel står på spill, så en alarm for en ekte trussel ikke blir en falsk alarm.
+   */
+  const alarmutfall = async (
+    stillingen: string,
+    v: Stillingsvurdering,
+    holdt: boolean,
+  ): Promise<Pick<Oyeblikk, 'utfall' | 'art'>> => {
+    if (v.kritisk) return { utfall: etterAlarm(v, holdt, false), art: artHer(v) };
+    const forrige = parti.vurderinger[vist - 1];
+    const lett = paSpill(stillingen, forrige, v, await nullsok(stillingen));
+    return lett ? { utfall: 'lett', art: artAv(forrige, v) } : { utfall: 'falsk', art: null };
+  };
   // Når stillingen kom på brettet. Tiden for den første stillingen telles fra den er vurdert.
   const visTid = useRef(0);
   const klar = parti.vurderinger[0] !== undefined;
@@ -350,7 +377,7 @@ function Partivisning({
   useEffect(() => {
     const tast = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLButtonElement) return;
-      if (e.key === 'Escape') return trekkTilbake();
+      if (e.key === 'Escape') return void trekkTilbake();
       if (e.key !== ' ' && e.key !== 'Enter') return;
       if (fase.navn === 'spiller' && e.key === ' ') {
         e.preventDefault();
@@ -375,34 +402,28 @@ function Partivisning({
     if (!trekk) return;
     setVurderes(trekk);
     const v = vurdering.vurderinger.get(trekk.uci) ?? (await etterTrekk(fen, trekk.uci).catch(() => null));
-    setVurderes(null);
     const holdt = v ? holderTrekket(vurdering, v) : false;
-    const nytt: Oyeblikk = {
-      i: vist,
-      utfall: fase.hvorfor === 'bom' ? 'bom' : etterAlarm(vurdering, holdt),
-      art: artHer(vurdering),
-      svar: { trekk, holdt },
-    };
+    const utfall = fase.hvorfor === 'bom' ? { utfall: 'bom' as const, art: artHer(vurdering) } : await alarmutfall(fen, vurdering, holdt);
+    setVurderes(null);
+    const nytt: Oyeblikk = { i: vist, ...utfall, svar: { trekk, holdt } };
     // Etter en bom er øyeblikket alt talt; svaret legges bare til.
     setOyeblikk((o) => (fase.hvorfor === 'bom' ? [...o.slice(0, -1), nytt] : [...o, nytt]));
     setFase({ navn: 'avslort', oyeblikk: nytt });
   }
 
   /**
-   * Brukeren trekker alarmen tilbake uten å spille noe. Det teller som en falsk alarm, og partiet går
-   * videre. Var stillingen kritisk, var alarmen riktig: da teller den som sett, og svaret vises.
+   * Brukeren trekker alarmen tilbake uten å spille noe. Var det ingenting der, teller det som en falsk
+   * alarm, og partiet går videre. Var det noe der, var alarmen riktig: den teller som sett eller lett,
+   * og svaret vises.
    */
-  function trekkTilbake() {
-    if (fase.navn !== 'svar' || fase.hvorfor !== 'alarm' || !vurdering || vurderes) return;
-    const nytt: Oyeblikk = {
-      i: vist,
-      utfall: vurdering.kritisk ? 'sett' : 'falsk',
-      art: artHer(vurdering),
-      svar: null,
-    };
+  async function trekkTilbake() {
+    if (fase.navn !== 'svar' || fase.hvorfor !== 'alarm' || !vurdering || vurderes || tenker) return;
+    setTenker(true);
+    const nytt: Oyeblikk = { i: vist, ...(await alarmutfall(fen, vurdering, false)), svar: null };
+    setTenker(false);
     setOyeblikk((o) => [...o, nytt]);
-    if (vurdering.kritisk) setFase({ navn: 'avslort', oyeblikk: nytt });
-    else videre();
+    if (nytt.utfall === 'falsk') videre();
+    else setFase({ navn: 'avslort', oyeblikk: nytt });
   }
 
   const visning: Oyeblikk | null =
@@ -526,10 +547,10 @@ function Partivisning({
           {fase.navn === 'svar' && (
             <section className={`kort vakt-oppgave ${fase.hvorfor}`} aria-live="polite">
               <p>{fase.hvorfor === 'alarm' ? t.svarStopp(hvit) : t.svarBom(hvit)}</p>
-              {(!vurdering || vurderes) && <p className="dempet">{t.venter}</p>}
+              {(!vurdering || vurderes || tenker) && <p className="dempet">{t.venter}</p>}
               {fase.hvorfor === 'alarm' && (
                 <div className="knapperad">
-                  <button type="button" className="knapp sekundar liten" onClick={trekkTilbake} disabled={!vurdering || !!vurderes}>
+                  <button type="button" className="knapp sekundar liten" onClick={() => void trekkTilbake()} disabled={!vurdering || !!vurderes || tenker}>
                     {t.ingentingLikevel}
                     <kbd className="vakt-tast">Esc</kbd>
                   </button>
@@ -656,6 +677,7 @@ function Avsloring({
         {utfall === 'sett' && (svar ? t.sett(ditt) : t.settUtenTrekk)}
         {utfall === 'bom' && t.bom}
         {utfall === 'bom' && svar && ` ${t.bomProvd(ditt, svar.holdt)}`}
+        {utfall === 'lett' && t.lett(elo, svar ? ditt : null, svar?.holdt ?? false)}
         {utfall === 'falsk' && t.falsk(ditt, svar?.holdt ?? false)}
       </p>
       {vurdering.kritisk && <p className="dempet">{t.feiler(vurdering.feiler, elo)}</p>}
