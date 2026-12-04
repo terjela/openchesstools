@@ -49,7 +49,7 @@ import {
 import './vaktpost.css';
 
 /** Hvor lenge hver stilling står, i millisekunder. */
-const TEMPO: Record<Tempo, number> = { rolig: 5000, vanlig: 3000, raskt: 1500 };
+const TEMPO: Record<Tempo, number> = { rolig: 7500, vanlig: 3000, raskt: 1500 };
 
 type Oppsett = Valg;
 /** Vaktboka viser sammendraget av så mange av de siste partiene … */
@@ -376,8 +376,13 @@ function Partivisning({
   const visning: Oyeblikk | null =
     fase.navn === 'avslort' ? fase.oyeblikk : fase.navn === 'slutt' && fase.valgt !== null ? oyeblikk[fase.valgt] : null;
   const vurderingHer = parti.vurderinger[i];
-  const piler: Pil[] = visning && vurderingHer ? pilerFor(vurderingHer, visning.svar) : [];
+  // Et trekk som holder, blir stående på brettet. Et som ikke holder, tas tilbake, og pilene viser hva som
+  // holdt.
+  const star = visning?.svar?.holdt ? visning.svar.trekk : null;
+  const piler: Pil[] = visning && vurderingHer && !star ? pilerFor(vurderingHer, visning.svar) : [];
   const forrige = vurderes ? null : parti.trekk[i - 1];
+  const brettTrekk = vurderes ?? star;
+  const iRekke = paRad(oyeblikk);
   // Partiet lagres i vaktboka når det er slutt, eller når brukeren går fra det, om noe har skjedd.
   const lagret = useRef(false);
   const lagre = (slutt: Lagretparti['slutt']) => {
@@ -454,15 +459,20 @@ function Partivisning({
       <div className="vakt-flate">
         <div className="vakt-brettside">
           <div className={brettklasse} style={{ '--tempo': `${TEMPO[tempo]}ms` } as CSSProperties}>
-            <Brett
-              fen={vurderes ? vurderes.fenEtter : fen}
-              nederst={nederst}
-              iTrekket={hvit ? 'white' : 'black'}
-              lovlige={fase.navn === 'svar' && vurdering && !vurderes ? lovlige : undefined}
-              sisteTrekk={vurderes ? [vurderes.fra, vurderes.til] : forrige ? [forrige.fra, forrige.til] : undefined}
-              piler={piler}
-              onTrekk={svar}
-            />
+            <div className="vakt-brettflate">
+              <Brett
+                fen={brettTrekk ? brettTrekk.fenEtter : fen}
+                nederst={nederst}
+                iTrekket={hvit ? 'white' : 'black'}
+                lovlige={fase.navn === 'svar' && vurdering && !vurderes ? lovlige : undefined}
+                sisteTrekk={brettTrekk ? [brettTrekk.fra, brettTrekk.til] : forrige ? [forrige.fra, forrige.til] : undefined}
+                piler={piler}
+                onTrekk={svar}
+              />
+              {star && visning && (visning.utfall === 'treff' || visning.utfall === 'bonus') && (
+                <Gnister key={`${visning.i}-${star.uci}`} rute={star.til} nederst={nederst} utfall={visning.utfall} />
+              )}
+            </div>
             {/* Lunta under brettet brenner ned mens stillingen står. Den starter på nytt for hver stilling. */}
             <span key={`${vist}-${fase.navn}`} className="vakt-lunte" aria-hidden="true" />
           </div>
@@ -531,6 +541,8 @@ function Partivisning({
               elo={elo}
               spilt={parti.trekk[visning.i]}
               etter={parti.vurderinger[visning.i + 1]}
+              star={star !== null}
+              paRad={fase.navn === 'avslort' && visning.utfall === 'treff' ? iRekke : 0}
               onFortsett={fase.navn === 'avslort' ? videre : undefined}
             />
           )}
@@ -552,6 +564,31 @@ function Partivisning({
         </div>
       </div>
     </div>
+  );
+}
+
+/** Hvor mange treff brukeren har hatt på rad til nå. Bonuser bryter ikke rekka, alt annet gjør det. */
+function paRad(oyeblikk: Oyeblikk[]): number {
+  let n = 0;
+  for (let k = oyeblikk.length - 1; k >= 0; k--) {
+    if (oyeblikk[k].utfall === 'treff') n++;
+    else if (oyeblikk[k].utfall !== 'bonus') break;
+  }
+  return n;
+}
+
+/** Gnister fra ruta der brukeren straffet bukken. Ruta er som «e4», og brettet sett fra `nederst`. */
+function Gnister({ rute, nederst, utfall }: { rute: string; nederst: 'white' | 'black'; utfall: 'treff' | 'bonus' }) {
+  const fil = rute.charCodeAt(0) - 97;
+  const rad = Number(rute[1]) - 1;
+  const x = nederst === 'white' ? fil : 7 - fil;
+  const y = nederst === 'white' ? 7 - rad : rad;
+  return (
+    <span className={`vakt-gnister ${utfall}`} style={{ '--x': x, '--y': y } as CSSProperties} aria-hidden="true">
+      {Array.from({ length: 8 }, (_, n) => (
+        <i key={n} style={{ '--n': n } as CSSProperties} />
+      ))}
+    </span>
   );
 }
 
@@ -603,6 +640,8 @@ function Avsloring({
   elo,
   spilt,
   etter,
+  star,
+  paRad,
   onFortsett,
 }: {
   oyeblikk: Oyeblikk;
@@ -614,6 +653,10 @@ function Avsloring({
   spilt?: Partitrekk;
   /** Vurderingen av stillingen etter trekket i partiet, om den er kjent. */
   etter?: Stillingsvurdering | null;
+  /** Om brukerens trekk står på brettet, så det ikke er noen piler å forklare. */
+  star: boolean;
+  /** Treff på rad, med dette, når det er et treff. */
+  paRad: number;
   onFortsett?: () => void;
 }) {
   const t = tekst.vaktpost;
@@ -637,9 +680,10 @@ function Avsloring({
       <h2 className="vakt-avsloring-tittel">
         <span className={`vakt-lapp ${utfall}`}>{t.utfall[utfall]}</span>
         {bukk && <span className="notasjon vakt-bukk">{trekket}</span>}
+        {paRad >= 2 && <span className="vakt-parad">{t.paRad(paRad)}</span>}
       </h2>
       <p>
-        {utfall === 'treff' && t.treff(trekket, ditt)}
+        {utfall === 'treff' && t.treff(trekket, ditt, oyeblikk.i)}
         {utfall === 'sett' && (svar ? t.sett(trekket, ditt) : t.settUtenTrekk(trekket))}
         {utfall === 'bom' && t.bom(trekket)}
         {utfall === 'bom' && svar && ` ${t.bomProvd(ditt, svar.holdt)}`}
@@ -666,7 +710,7 @@ function Avsloring({
           </li>
         ))}
       </ul>
-      <p className="dempet vakt-hjelp">{t.pilene(kritisk)}</p>
+      {!star && <p className="dempet vakt-hjelp">{t.pilene(kritisk)}</p>}
       <p className="dempet vakt-hjelp">
         {t.stockfish(san(beste.uci), fraHvit(beste, hvit))}{' '}
         {spilt && t.iPartiet(t.san(spilt.san), spiltVurdering ? holderTrekket(vurdering, spiltVurdering) : null)}
@@ -690,7 +734,10 @@ function Tellelinje({ telling }: { telling: Telling }) {
     <div className="vakt-telling" role="status">
       {UTFALL.map((u) => (
         <span key={u} className={`vakt-teller ${u}`} title={t.utfallHjelp[u]}>
-          <strong>{telling[u]}</strong> {t.utfall[u].toLowerCase()}
+          <strong key={telling[u]} className={telling[u] > 0 ? 'hopp' : undefined}>
+            {telling[u]}
+          </strong>{' '}
+          {t.utfall[u].toLowerCase()}
         </span>
       ))}
       {(andel !== null || treffsikker !== null) && (

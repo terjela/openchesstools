@@ -1,8 +1,12 @@
 /*
- * Vaktposten. Lunta under brettet brenner ned mens stillingen står. Utfallene følger fargene i design.md: grønt (--aksent) for et treff,
+ * Vaktposten. Lunta under brettet brenner ned mens stillingen står, og blir rød mot slutten. Utfallene følger fargene i design.md: grønt (--aksent) for et treff,
  * rødt (--feil) for en bom, advarselsfargen for det som er sett eller en falsk alarm, og blått (--obs) for
  * en bonus: et riktig stopp etter en mindre feil, som ikke teller for årvåkenheten. Messing er bare
- * fremheving: lunta, rammen mens brukeren svarer, og brukerens eget trekk.
+ * fremheving: lunta, rammen mens brukeren svarer, brukerens eget trekk og gnistene etter et treff.
+ *
+ * Her er det mer liv enn ellers i appen, for det er et spill: rammen blinker når alarmen går, et treff
+ * slår gnister fra ruta der straffen landet, og brettet rister når en bukk slipper forbi eller et stopp
+ * bommer. Alt står stille med prefers-reduced-motion.
  */
 
 .vakt-start {
@@ -215,7 +219,7 @@
   bottom: 4px;
   height: 3px;
   border-radius: 2px;
-  background: linear-gradient(90deg, var(--messing), color-mix(in srgb, var(--messing) 60%, var(--markering)));
+  background: var(--messing);
   transform-origin: left;
   transform: scaleX(0);
 }
@@ -229,8 +233,152 @@
     transform: scaleX(1);
   }
 
+  65% {
+    background-color: var(--messing);
+  }
+
   to {
     transform: scaleX(0);
+    background-color: var(--feil);
+  }
+}
+
+/* Brettet med gnistene over, så en rute er 12,5 % hver vei. */
+.vakt-brettflate {
+  position: relative;
+}
+
+/* Alarmen: rammen blinker ut i messing. Et treff eller en bonus lyser ut i sin farge. */
+.vakt-brett.svar.alarm {
+  animation: vakt-blink-messing 0.6s ease-out;
+}
+
+.vakt-brett.vist.treff {
+  animation: vakt-blink-treff 0.8s ease-out;
+}
+
+.vakt-brett.vist.bonus {
+  animation: vakt-blink-bonus 0.8s ease-out;
+}
+
+@keyframes vakt-blink-messing {
+  from {
+    box-shadow: 0 0 0 3px var(--messing), 0 0 0 3px var(--messing), var(--skygge);
+  }
+
+  to {
+    box-shadow: 0 0 0 3px var(--messing), 0 0 0 24px transparent, var(--skygge);
+  }
+}
+
+@keyframes vakt-blink-treff {
+  from {
+    box-shadow: 0 0 0 3px var(--aksent), 0 0 0 3px var(--aksent), var(--skygge);
+  }
+
+  to {
+    box-shadow: 0 0 0 3px var(--aksent), 0 0 0 30px transparent, var(--skygge);
+  }
+}
+
+@keyframes vakt-blink-bonus {
+  from {
+    box-shadow: 0 0 0 3px var(--obs), 0 0 0 3px var(--obs), var(--skygge);
+  }
+
+  to {
+    box-shadow: 0 0 0 3px var(--obs), 0 0 0 30px transparent, var(--skygge);
+  }
+}
+
+/* En bukk som slapp forbi, eller et stopp som bommet: brettet rister. */
+.vakt-brett.svar.bom,
+.vakt-brett.vist.sett,
+.vakt-brett.vist.falsk {
+  animation: vakt-rist 0.45s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+@keyframes vakt-rist {
+  20%,
+  60% {
+    transform: translateX(-7px);
+  }
+
+  40%,
+  80% {
+    transform: translateX(7px);
+  }
+}
+
+/* Gnistene: en ring i utfallets farge og åtte messinggnister som spruter ut fra ruta. */
+.vakt-gnister {
+  position: absolute;
+  left: calc(var(--x) * 12.5%);
+  top: calc(var(--y) * 12.5%);
+  width: 12.5%;
+  height: 12.5%;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.vakt-gnister::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 3px solid var(--aksent);
+  border-radius: 50%;
+  animation: vakt-ring 0.7s ease-out both;
+}
+
+.vakt-gnister.bonus::before {
+  border-color: var(--obs);
+}
+
+.vakt-gnister i {
+  position: absolute;
+  inset: -45%;
+  rotate: calc(var(--n) * 45deg + 22.5deg);
+  animation: vakt-gnist 0.75s cubic-bezier(0.15, 0.7, 0.3, 1) both;
+}
+
+.vakt-gnister i::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 9px;
+  height: 9px;
+  margin-left: -4.5px;
+  border-radius: 50%;
+  background: var(--messing);
+  box-shadow: 0 0 8px var(--messing);
+}
+
+@keyframes vakt-ring {
+  from {
+    transform: scale(0.3);
+    opacity: 1;
+  }
+
+  to {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+
+@keyframes vakt-gnist {
+  from {
+    transform: scale(0.15);
+    opacity: 1;
+  }
+
+  70% {
+    opacity: 1;
+  }
+
+  to {
+    transform: scale(1);
+    opacity: 0;
   }
 }
 
@@ -375,6 +523,30 @@
   color: var(--messing-tekst);
 }
 
+.vakt-avsloring-tittel .vakt-lapp,
+.vakt-parad {
+  animation: vakt-sprett 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+
+/* Treff på rad: et messingmerke ved siden av lappen. */
+.vakt-parad {
+  margin-left: auto;
+  padding: 3px 10px;
+  border: 1px solid var(--messing);
+  border-radius: 999px;
+  color: var(--messing-tekst);
+  font: 600 13px var(--skrift);
+  white-space: nowrap;
+  animation-delay: 0.2s;
+}
+
+@keyframes vakt-sprett {
+  from {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+}
+
 .kort h3.vakt-underoverskrift {
   margin: 6px 0 0;
 }
@@ -452,6 +624,18 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Et tall som nettopp gikk opp, hopper. */
+.vakt-teller strong.hopp {
+  display: inline-block;
+  animation: vakt-hopp 0.45s cubic-bezier(0.2, 1.8, 0.4, 1);
+}
+
+@keyframes vakt-hopp {
+  from {
+    transform: translateY(-8px) scale(1.5);
+  }
+}
+
 .vakt-teller.treff strong {
   color: var(--aksent);
 }
@@ -490,6 +674,19 @@
   flex-direction: column;
   color: var(--dempet);
   font-size: 14px;
+}
+
+/* Når partiet er slutt, kommer tallene inn ett for ett. */
+.vakt-oppsummering .vakt-tall p {
+  animation: vakt-sprett 0.55s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+
+.vakt-oppsummering .vakt-tall p:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.vakt-oppsummering .vakt-tall p:nth-child(3) {
+  animation-delay: 0.3s;
 }
 
 .vakt-tall span {
@@ -889,8 +1086,18 @@
   .vakt-avsloring,
   .vakt-oppsummering,
   .vakt-vaktbok,
-  .vakt-stigeendring.opp .vakt-medalje {
+  .vakt-stigeendring.opp .vakt-medalje,
+  .vakt-brett.svar,
+  .vakt-brett.vist,
+  .vakt-avsloring-tittel .vakt-lapp,
+  .vakt-parad,
+  .vakt-oppsummering .vakt-tall p,
+  .vakt-teller strong.hopp {
     animation: none;
+  }
+
+  .vakt-gnister {
+    display: none;
   }
 
   /* Lunta står stille og blir borte når tiden er ute, i stedet for å krympe. */

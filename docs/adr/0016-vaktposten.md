@@ -6,7 +6,7 @@ status: accepted
 
 Begynnere klarer oppgavene, men overser det samme i sine egne partier. En taktikkoppgave sier at det finnes noe å finne, og da er det vanskeligste allerede gjort. I et parti er de fleste stillingene helt vanlige, og ingen sier fra når det plutselig står noe på spill. **Vaktposten** trener nettopp det: å legge merke til en bukk mens partiet går, uten noe hint om at noe er der.
 
-Et parti spilles trekk for trekk i et fast tempo (1,5, 3 eller 5 sekunder per trekk). Brukeren trykker Stopp når en av sidene gjør en **Bukk**, og viser hvorfor med trekket som straffer den. Først da får brukeren vite om det var en bukk. Går en bukk forbi uten alarm, stopper partiet og viser den.
+Et parti spilles trekk for trekk i et fast tempo (1,5, 3 eller 7,5 sekunder per trekk). Brukeren trykker Stopp når en av sidene gjør en **Bukk**, og viser hvorfor med trekket som straffer den. Først da får brukeren vite om det var en bukk. Går en bukk forbi uten alarm, stopper partiet og viser den.
 
 ## Partiene spilles av Maia
 
