@@ -326,6 +326,9 @@ function Partivisning({
   /** Trekket brukeren nettopp spilte, mens Stockfish vurderer det. */
   const [vurderes, setVurderes] = useState<Partitrekk | null>(null);
   const [avspilling, setAvspilling] = useState<Avspilling | null>(null);
+  // Stillingen brukeren ser tilbake på, som `vist`: stillingen etter så mange trekk. Den gjelder bare
+  // der den ble satt, så den forsvinner av seg selv når partiet går videre.
+  const [titt, setTittTil] = useState<{ der: string; i: number } | null>(null);
   const parti = useVaktparti(elo, vist);
   // Når stillingen kom på brettet. Tiden for den første stillingen telles fra den er vurdert.
   const visTid = useRef(0);
@@ -374,6 +377,14 @@ function Partivisning({
 
   const fen = fase.navn === 'slutt' && fase.valgt !== null ? parti.fens[oyeblikk[fase.valgt].i] : parti.fens[vist];
   const i = fase.navn === 'slutt' ? (fase.valgt === null ? sist : oyeblikk[fase.valgt].i) : vist;
+  const her = `${vist}-${fase.navn}-${fase.navn === 'slutt' ? fase.valgt : ''}`;
+  const tilbake = titt && titt.der === her && titt.i !== i ? titt.i : null;
+  /**
+   * Viser stillingen etter `n` trekk, eller stillingen som gjelder med null. Når partiet er slutt, kan
+   * brukeren også se fremover fra et øyeblikk.
+   */
+  const setTitt = (n: number | null) =>
+    setTittTil(n === null || n === i ? null : { der: her, i: Math.max(0, Math.min(n, parti.fens.length - 1)) });
   const hvit = hvitITrekket(fen);
   const lovlige = useMemo(() => chessgroundDests(stilling(fen)), [fen]);
 
@@ -439,7 +450,17 @@ function Partivisning({
   useEffect(() => {
     const tast = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement) return;
-      // Pilene virker også når en knapp har fokus, for knapper gjør ingenting med dem selv.
+      // Pilene virker også når en knapp har fokus, for knapper gjør ingenting med dem selv. Venstre pil
+      // ser tilbake i partiet, og høyre pil går fremover igjen til stillingen som gjelder.
+      if (e.key === 'ArrowLeft' && !aktiv) {
+        e.preventDefault();
+        return setTitt((tilbake ?? i) - 1);
+      }
+      if (e.key === 'ArrowRight' && tilbake !== null && tilbake < i) {
+        e.preventDefault();
+        return setTitt(tilbake + 1);
+      }
+      if (e.key === 'Escape' && tilbake !== null) return setTitt(null);
       if (e.key === 'ArrowRight' && fase.navn === 'spiller') {
         e.preventDefault();
         return hoppOver();
@@ -497,12 +518,23 @@ function Partivisning({
     return tell;
   }, [oyeblikk]);
 
+  const brettFen =
+    tilbake !== null
+      ? parti.fens[tilbake]
+      : aktiv && straff && !avspilt
+        ? straff[0].fenFor
+        : brettTrekk
+          ? brettTrekk.fenEtter
+          : fen;
+  const sisteTrekk = tilbake !== null ? parti.trekk[tilbake - 1] : (brettTrekk ?? (aktiv ? undefined : forrige));
+
   const brettklasse = [
     'vakt-brett',
     fase.navn === 'spiller' && klar && vist > 0 && TEMPO[tempo] !== null ? 'gar' : '',
     fase.navn === 'svar' ? `svar ${fase.hvorfor}` : '',
     visning ? `vist ${visning.utfall}` : '',
     aktiv ? 'avspilles' : '',
+    tilbake !== null ? 'titter' : '',
   ].join(' ');
 
   return (
@@ -545,18 +577,26 @@ function Partivisning({
         <div className="vakt-brettside">
           <div className={brettklasse} style={{ '--tempo': `${TEMPO[tempo] ?? 0}ms` } as CSSProperties}>
             <div className="vakt-brettflate">
+              {/* Samme brett også når brukeren ser tilbake, så trekket spilles når brukeren kommer tilbake. */}
               <Brett
-                fen={aktiv && straff && !avspilt ? straff[0].fenFor : brettTrekk ? brettTrekk.fenEtter : fen}
+                fen={brettFen}
                 nederst={nederst}
-                iTrekket={hvit ? 'white' : 'black'}
-                lovlige={fase.navn === 'svar' && vurdering && !vurderes ? lovlige : undefined}
-                sisteTrekk={
-                  brettTrekk ? [brettTrekk.fra, brettTrekk.til] : forrige && !aktiv ? [forrige.fra, forrige.til] : undefined
-                }
-                piler={aktiv ? [] : piler}
+                iTrekket={hvitITrekket(brettFen) ? 'white' : 'black'}
+                lovlige={fase.navn === 'svar' && vurdering && !vurderes && tilbake === null ? lovlige : undefined}
+                sisteTrekk={sisteTrekk ? [sisteTrekk.fra, sisteTrekk.til] : undefined}
+                piler={aktiv || tilbake !== null ? [] : piler}
                 onTrekk={svar}
               />
-              {star && !aktiv && visning && (visning.utfall === 'treff' || visning.utfall === 'bonus') && (
+              {/* Ligger over brettet, så ingenting under flytter seg når brukeren ser tilbake. */}
+              {tilbake !== null && (
+                <p className="vakt-titt" role="status">
+                  <span>{tilbake === 0 ? t.tittStart : t.tittEtter(medNummer(parti.trekk[tilbake - 1]))}</span>
+                  <button type="button" onClick={() => setTitt(null)}>
+                    {t.tittTilbake}
+                  </button>
+                </p>
+              )}
+              {star && !aktiv && tilbake === null && visning && (visning.utfall === 'treff' || visning.utfall === 'bonus') && (
                 <Gnister key={`${visning.i}-${star.uci}`} rute={star.til} nederst={nederst} utfall={visning.utfall} />
               )}
             </div>
@@ -587,6 +627,12 @@ function Partivisning({
                 {klar ? (
                   <>
                     <span className={`vakt-prikk ${hvit ? 'white' : 'black'}`} aria-hidden="true" /> {t.iTrekket(hvit)}
+                    {forrige && (
+                      <>
+                        {' · '}
+                        {t.sisteTrekk} <Trekkmerke trekk={forrige} i={vist} onTitt={setTitt} />
+                      </>
+                    )}
                   </>
                 ) : (
                   t.gjorKlar
@@ -650,6 +696,7 @@ function Partivisning({
               onPause={() => aktiv && setAvspilling({ ...aktiv, gar: false })}
               onSteg={tilSteg}
               onLukk={() => setAvspilling(null)}
+              onTitt={setTitt}
               onFortsett={fase.navn === 'avslort' ? videre : undefined}
             />
           )}
@@ -666,7 +713,12 @@ function Partivisning({
             />
           )}
           {fase.navn !== 'slutt' && <Tellelinje telling={telling} />}
-          <Trekkliste trekk={parti.trekk.slice(0, Math.min(vist, parti.trekk.length))} oyeblikk={oyeblikk} />
+          <Trekkliste
+            trekk={parti.trekk.slice(0, Math.min(vist, parti.trekk.length))}
+            oyeblikk={oyeblikk}
+            titt={tilbake}
+            onTitt={setTitt}
+          />
           <p className="dempet vakt-kreditering">{t.kreditering}</p>
         </div>
       </div>
@@ -737,6 +789,7 @@ function Avsloring({
   onPause,
   onSteg,
   onLukk,
+  onTitt,
   onFortsett,
 }: {
   oyeblikk: Oyeblikk;
@@ -759,6 +812,7 @@ function Avsloring({
   onPause: () => void;
   onSteg: (steg: number) => void;
   onLukk: () => void;
+  onTitt: (n: number | null) => void;
   onFortsett?: () => void;
 }) {
   const t = tekst.vaktpost;
@@ -782,7 +836,7 @@ function Avsloring({
     <section className={`kort vakt-avsloring ${utfall}`} aria-live="polite">
       <h2 className="vakt-avsloring-tittel">
         <span className={`vakt-lapp ${utfall}`}>{t.utfall[utfall]}</span>
-        {bukk && <span className="notasjon vakt-bukk">{trekket}</span>}
+        {bukk && <Trekkmerke trekk={bukk} i={oyeblikk.i} onTitt={onTitt} />}
         {tidsbonus && (
           <span className="vakt-lapp tidsbonus" title={t.tidsbonusHjelp(RASK)}>
             {t.tidsbonus}
@@ -1260,8 +1314,58 @@ function Vaktbok({ partier }: { partier: Lagretparti[] }) {
   );
 }
 
+/**
+ * Et trekk som kan holdes inne for å se stillingen før det. Når det slippes, spilles trekket igjen på
+ * brettet. Med tastaturet vises stillingen før et øyeblikk, og så trekket. `i`: stillingen etter
+ * trekket, som `vist`.
+ */
+function Trekkmerke({ trekk, i, onTitt }: { trekk: Partitrekk; i: number; onTitt: (n: number | null) => void }) {
+  const t = tekst.vaktpost;
+  const holder = useRef(false);
+  const slipp = () => {
+    if (!holder.current) return;
+    holder.current = false;
+    onTitt(null);
+  };
+  return (
+    <button
+      type="button"
+      className="notasjon vakt-bukk vakt-trekkmerke"
+      title={t.holdForA}
+      onPointerDown={(e) => {
+        e.preventDefault();
+        holder.current = true;
+        onTitt(i - 1);
+      }}
+      onPointerUp={slipp}
+      onPointerLeave={slipp}
+      onPointerCancel={slipp}
+      onContextMenu={(e) => e.preventDefault()}
+      onClick={(e) => {
+        if (e.detail !== 0) return;
+        onTitt(i - 1);
+        setTimeout(() => onTitt(null), 700);
+      }}
+    >
+      {medNummer(trekk)}
+    </button>
+  );
+}
+
 /** Trekkene som er spilt så langt. Trekkene brukeren stoppet etter, og bukkene som gikk forbi, er merket. */
-function Trekkliste({ trekk, oyeblikk }: { trekk: Partitrekk[]; oyeblikk: Oyeblikk[] }) {
+function Trekkliste({
+  trekk,
+  oyeblikk,
+  titt,
+  onTitt,
+}: {
+  trekk: Partitrekk[];
+  oyeblikk: Oyeblikk[];
+  /** Stillingen brukeren ser tilbake på, eller null. */
+  titt: number | null;
+  /** Musa over et trekk viser stillingen etter det, og et trykk holder den der. */
+  onTitt: (n: number | null) => void;
+}) {
   const t = tekst.vaktpost;
   const liste = useRef<HTMLOListElement>(null);
   useEffect(() => {
@@ -1280,7 +1384,17 @@ function Trekkliste({ trekk, oyeblikk }: { trekk: Partitrekk[]; oyeblikk: Oyebli
               {tr.farge === 'white' ? '.' : '…'}
             </span>
           )}
-          {t.san(tr.san)}
+          <button
+            type="button"
+            aria-current={titt === n + 1 ? 'step' : undefined}
+            onMouseEnter={() => onTitt(n + 1)}
+            onMouseLeave={() => onTitt(null)}
+            onFocus={() => onTitt(n + 1)}
+            onBlur={() => onTitt(null)}
+            onClick={() => onTitt(n + 1)}
+          >
+            {t.san(tr.san)}
+          </button>
         </li>
       ))}
     </ol>

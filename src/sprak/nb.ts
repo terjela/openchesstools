@@ -295,6 +295,11 @@ export const nb = {
     /** Tasten som også slår alarm. */
     tast: 'Mellomrom',
     hoppOver: 'Neste',
+    sisteTrekk: 'Siste trekk:',
+    holdForA: 'Hold inne for å se stillingen før trekket, og slipp for å se trekket igjen.',
+    tittStart: 'Utgangsstillingen',
+    tittEtter: (trekk: string) => `Etter ${trekk}`,
+    tittTilbake: 'Tilbake til partiet',
     hoppOverHjelp: 'Hopp til neste trekk når du ser at det ikke er noen bukk.',
     iTrekket: (hvit: boolean) => `${hvit ? 'Hvit' : 'Sort'} i trekket`,
     svarStopp: (hvit: boolean) => `Hva var bukken? Spill straffen for ${hvit ? 'hvit' : 'sort'}.`,

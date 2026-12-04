@@ -948,6 +948,88 @@
   color: var(--advarsel);
 }
 
+/* Trekkene i listen er knapper: musa over et trekk viser stillingen etter det. */
+.vakt-trekkliste button {
+  padding: 0 2px;
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.vakt-trekkliste button:hover,
+.vakt-trekkliste button[aria-current] {
+  background: var(--messing);
+  color: var(--flate);
+}
+
+/* Et trekk som kan holdes inne for å se stillingen før det. */
+.vakt-trekkmerke {
+  padding: 1px 6px;
+  border: 1px dashed color-mix(in srgb, var(--messing) 70%, transparent);
+  border-radius: 4px;
+  background: none;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.vakt-trekkmerke:hover,
+.vakt-trekkmerke:active {
+  border-style: solid;
+  background: color-mix(in srgb, var(--messing) 14%, var(--flate));
+}
+
+.vakt-alarmrad .vakt-trekkmerke {
+  font-size: 14px;
+}
+
+/* Når brukeren ser tilbake: stiplet messingramme rundt brettet, og en linje under som sier hvor. */
+.vakt-brett.titter {
+  box-shadow: 0 0 0 3px var(--flate), 0 0 0 5px var(--messing), var(--skygge);
+  animation: none;
+}
+
+.vakt-titt {
+  position: absolute;
+  top: -22px;
+  left: 50%;
+  z-index: 11;
+  translate: -50% 0;
+  max-width: calc(100% - 16px);
+  margin: 0;
+  padding: 6px 8px 6px 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-radius: 999px;
+  background: var(--messing);
+  color: var(--flate);
+  box-shadow: var(--skygge);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  animation: vakt-inn 0.2s ease both;
+}
+
+.vakt-titt span {
+  font-family: var(--skrift-notasjon);
+}
+
+.vakt-titt button {
+  padding: 3px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--flate);
+  color: var(--messing-tekst);
+  font: 600 13px var(--skrift);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
 .vakt-nummer {
   margin-right: 3px;
   opacity: 0.7;
