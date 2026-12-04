@@ -17,9 +17,15 @@ type Samling = typeof PARTIER | typeof VALG;
 
 export type Tempo = 'rolig' | 'vanlig' | 'raskt';
 
-/** Valgene på oppsettsiden. De hører til personen og følger kontoen. */
-export type Valg = { elo: number; nederst: 'white' | 'black'; tempo: Tempo };
-export const STANDARDVALG: Valg = { elo: 1200, nederst: 'white', tempo: 'vanlig' };
+/** Om brukeren følger **Stigen** eller velger rating og tempo selv. */
+export type Modus = 'stige' | 'fritt';
+
+/**
+ * Valgene på oppsettsiden. De hører til personen og følger kontoen. På stigen er `elo` ratingen stigen
+ * begynner på, og `tempo` brukes ikke.
+ */
+export type Valg = { elo: number; nederst: 'white' | 'black'; tempo: Tempo; modus: Modus };
+export const STANDARDVALG: Valg = { elo: 1200, nederst: 'white', tempo: 'vanlig', modus: 'stige' };
 
 /** Et parti i vaktboka. Det endres aldri etter at det er lagret. */
 export type Lagretparti = Partiutfall & {
@@ -32,6 +38,8 @@ export type Lagretparti = Partiutfall & {
   halvtrekk: number;
   /** Hvorfor partiet sluttet, eller null når brukeren gikk fra det før slutten. */
   slutt: Slutt | null;
+  /** Om partiet ble spilt på stigen. Bare de partiene flytter den. */
+  stige?: boolean;
 };
 
 const navn = (lager: string, del: string) => `vaktpost.${lager}.${del}`;
@@ -106,13 +114,14 @@ export function hentValg(lager = lagringsId()): Valg {
     elo: typeof lagret.elo === 'number' ? lagret.elo : STANDARDVALG.elo,
     nederst: lagret.nederst === 'black' ? 'black' : 'white',
     tempo: lagret.tempo === 'rolig' || lagret.tempo === 'raskt' ? lagret.tempo : 'vanlig',
+    modus: lagret.modus === 'fritt' ? 'fritt' : 'stige',
   };
 }
 
 export function lagreValg(valg: Valg) {
   const lager = lagringsId();
   const for_ = hentValg(lager);
-  if (for_.elo === valg.elo && for_.nederst === valg.nederst && for_.tempo === valg.tempo) return;
+  if ((Object.keys(STANDARDVALG) as (keyof Valg)[]).every((k) => for_[k] === valg[k])) return;
   skriv(navn(lager, VALG), valg);
   if (!kontoNaa()) return;
   leggIUtboks(lager, VALG, { id: VALG, tid: Date.now(), data: valg });

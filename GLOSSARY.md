@@ -244,7 +244,7 @@ Et **Verktøy** der et parti mellom to spillere på samme **Rating** spilles tre
 _Avoid_: Taktikktrener, oppgaver
 
 **Kritisk stilling**:
-En stilling der minst 30 % av spillerne på **Ratingen** gjør en **Feil**, og et trekk som holder er **Innen rekkevidde**. Det kan være en sjanse etter en feil fra motstanderen eller en trussel som må besvares; vaktposten skiller ikke på dem. En stilling der nesten alle finner trekket, som et vanlig tilbakeslag, er ikke kritisk.
+En stilling der minst 30 % av spillerne på **Ratingen** gjør en **Feil**, og et trekk som holder er **Innen rekkevidde**. Den er enten en **Sjanse** eller en **Trussel**. En stilling der nesten alle finner trekket, som et vanlig tilbakeslag, er ikke kritisk.
 _Avoid_: Taktisk stilling, øyeblikk, felle (det er når de fleste går feil)
 
 **Alarm**:
@@ -283,3 +283,10 @@ _Avoid_: Fare
 **Vaktbok**:
 Partiene brukeren har sett i vaktposten, med **Årvåkenhet**, **Presisjon** og **Sjanser** og **Trusler** hver for seg, både samlet for de siste partiene og parti for parti. Et parti lagres når det er slutt, eller når brukeren går fra det etter at noe har skjedd. Vaktboka er en del av **Fremdriften** og følger **Kontoen**.
 _Avoid_: Historikk, statistikk
+
+**Stige (i vaktposten)**:
+**Ratingen** og tempoet brukeren øver på, som vaktposten justerer selv. Hver rating har fire **Grader**: bronse i rolig tempo, sølv i vanlig, gull i raskt og krone i raskt med strengere krav. En grad vinnes når **Årvåkenheten** og **Presisjonen** begge er minst 60 % (75 % for kronen) i de siste partiene på trinnet, med minst 3 partier og 8 **Kritiske stillinger**. Kronen flytter stigen 100 opp, til bronse på neste rating. Er årvåkenheten under 30 %, går stigen ett trinn ned: en grad, eller 100 ned fra bronse. Stigen lagres ikke, men regnes ut av partiene i **Vaktboka** som er spilt på den; partier der brukeren valgte rating og tempo selv, flytter den ikke. Ikke det samme som **Stigen** i en **Åpning**.
+_Avoid_: Nivå, level, rangering
+
+**Grad (i vaktposten)**:
+Et trinn på **Stigen** i vaktposten: bronse, sølv, gull eller krone på en **Rating**. En grad som er vunnet, mistes ikke, selv om stigen senere går ned.

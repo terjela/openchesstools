@@ -1,4 +1,21 @@
 :root {
+  /* Metallene i gradene (bronse, sølv, gull) er felles for belønningene i alle verktøy. Som brikkefargene
+     følger de ikke temaet. Hvert metall har midt, lys, glans, mørk og en kant. */
+  --bronse: #b9773f;
+  --bronse-lys: #e3b083;
+  --solv: #8d99a6;
+  --solv-lys: #d5dde4;
+  --gull: #d9a514;
+  --gull-lys: #f7dc7a;
+  --bronse-mork: #7d4a1f;
+  --bronse-kant: #5a3313;
+  --solv-glans: #eef2f5;
+  --solv-mork: #6f7b87;
+  --solv-kant: #4b5661;
+  --gull-glans: #fff0b0;
+  --gull-mork: #93680c;
+  --gull-kant: #6e4d06;
+
   /* Sjakkboka: elfenbensfarget papir, blekk i flaskegrønt og messing som skarp aksent (docs/design.md). */
   --bakgrunn: #ebe3cf;
   --flate: #f8f3e7;

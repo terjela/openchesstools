@@ -1,12 +1,6 @@
 /* Belønninger: rekke-figur, kombo, trofeer og feiring. Alt her er pynt som kan skrus av. */
 
 :root {
-  --bronse: #b9773f;
-  --bronse-lys: #e3b083;
-  --solv: #8d99a6;
-  --solv-lys: #d5dde4;
-  --gull: #d9a514;
-  --gull-lys: #f7dc7a;
   --flamme-ytre: #f08a24;
   --flamme-indre: #ffd447;
   --glo: #ffb43a;
@@ -22,14 +16,6 @@
   --valnott-glans: #8d5b35;
   --valnott-mork: #43260f;
   --valnott-kant: #2a160a;
-  --bronse-mork: #7d4a1f;
-  --bronse-kant: #5a3313;
-  --solv-glans: #eef2f5;
-  --solv-mork: #6f7b87;
-  --solv-kant: #4b5661;
-  --gull-glans: #fff0b0;
-  --gull-mork: #93680c;
-  --gull-kant: #6e4d06;
   /* Messing på brettet og lyset fra lampa: gjennomsiktig, så det ligger over feltene i begge temaer. */
   --rekke-tent: color-mix(in srgb, var(--messing) 75%, transparent);
   --rekke-svak: color-mix(in srgb, var(--messing) 24%, transparent);

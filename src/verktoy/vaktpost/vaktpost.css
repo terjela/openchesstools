@@ -638,12 +638,241 @@
   }
 }
 
+/* ---------------------------------------------------------------- stigen */
+
+/* Stigen på oppsettsiden: ratingen som et stort tall, gradene som fire medaljer på rad, og målerne mot
+   neste grad. Den står mellom doble linjer, som et avsnitt i en trykt bok. */
+.vakt-stige {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 0;
+  border-block: 3px double var(--linje-sterk);
+}
+
+.vakt-stige p {
+  margin: 0;
+}
+
+.vakt-stige-topp {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+
+.vakt-stige-elo {
+  display: flex;
+  flex-direction: column;
+  color: var(--dempet);
+  font-size: 14px;
+}
+
+.vakt-stige-elo span {
+  font: var(--skrift-tittel-vekt) 44px/1.05 var(--skrift-tittel);
+  color: var(--tekst);
+  font-variant-numeric: tabular-nums;
+}
+
+.vakt-grader {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  gap: 4px;
+}
+
+.vakt-grader li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 52px;
+  padding: 6px 2px 4px;
+  border-radius: 6px;
+  font-size: 12px;
+  color: var(--dempet);
+}
+
+/* Graden brukeren øver mot er merket med en grønn ramme. */
+.vakt-grader li.aktiv {
+  color: var(--tekst);
+  box-shadow: inset 0 0 0 1.5px var(--aksent);
+}
+
+.vakt-stige-neste {
+  font: var(--skrift-tittel-vekt) 19px/1.3 var(--skrift-tittel);
+}
+
+/* Medaljene: metallet når graden er vunnet, ellers bare et stiplet omriss. Metallene følger ikke temaet. */
+.vakt-medalje {
+  flex: none;
+  overflow: visible;
+  --metall: var(--bronse);
+  --metall-lys: var(--bronse-lys);
+  --metall-kant: var(--bronse-kant);
+}
+
+.vakt-medalje.grad-solv {
+  --metall: var(--solv);
+  --metall-lys: var(--solv-glans);
+  --metall-kant: var(--solv-kant);
+}
+
+.vakt-medalje.grad-gull,
+.vakt-medalje.grad-krone {
+  --metall: var(--gull);
+  --metall-lys: var(--gull-lys);
+  --metall-kant: var(--gull-kant);
+}
+
+.vakt-medalje-ring,
+.vakt-medalje-flate,
+.vakt-medalje-krone {
+  fill: none;
+  stroke: var(--linje-sterk);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 2.5;
+  stroke-linejoin: round;
+}
+
+.vakt-medalje-krone {
+  stroke-dasharray: none;
+  stroke-width: 1;
+}
+
+.vakt-medalje.vunnet .vakt-medalje-ring {
+  fill: var(--metall);
+  stroke: var(--metall-kant);
+  stroke-dasharray: none;
+}
+
+.vakt-medalje.vunnet .vakt-medalje-flate {
+  fill: var(--metall-lys);
+  stroke: var(--metall-kant);
+  stroke-width: 1;
+  stroke-dasharray: none;
+}
+
+.vakt-medalje.vunnet .vakt-medalje-krone {
+  fill: var(--gull-lys);
+  stroke: var(--gull-kant);
+  stroke-dasharray: none;
+}
+
+/* Målerne mot kravet: stolpen fylles grønt når kravet er nådd, ellers i blekk, og en strek viser kravet. */
+.vakt-fremdrift {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.vakt-krav {
+  display: grid;
+  grid-template-columns: 92px minmax(60px, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+}
+
+.vakt-krav-stolpe {
+  position: relative;
+  height: 8px;
+  border-radius: 4px;
+  --fyll: var(--linje-sterk);
+  background: linear-gradient(90deg, var(--fyll) calc(var(--andel) * 100%), var(--linje) 0);
+}
+
+.vakt-krav.nadd .vakt-krav-stolpe {
+  --fyll: var(--aksent);
+}
+
+.vakt-krav-stolpe::after {
+  content: '';
+  position: absolute;
+  left: calc(var(--mal) * 100%);
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--tekst);
+}
+
+.vakt-krav-tall {
+  white-space: nowrap;
+  font: 500 14px var(--skrift-notasjon);
+  font-variant-numeric: tabular-nums;
+  color: var(--dempet);
+}
+
+.vakt-krav.nadd .vakt-krav-tall {
+  color: var(--aksent);
+}
+
+/* På smale skjermer står stolpen under navnet og tallet. */
+@media (max-width: 480px) {
+  .vakt-krav {
+    grid-template-columns: 1fr auto;
+    grid-template-areas: 'navn tall' 'stolpe stolpe';
+    gap: 6px 12px;
+  }
+
+  .vakt-krav-stolpe {
+    grid-area: stolpe;
+  }
+
+  .vakt-krav-tall {
+    grid-area: tall;
+  }
+}
+
+/* Hva partiet gjorde med stigen, øverst i oppsummeringen. En ny grad får medaljen stor. */
+.vakt-stigeendring {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 0;
+  border-block: 3px double var(--linje-sterk);
+}
+
+.vakt-stigeendring > div {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.vakt-stigeendring p {
+  margin: 0;
+}
+
+.vakt-stigeendring.opp {
+  border-color: var(--messing);
+}
+
+.vakt-stigeendring.opp .vakt-medalje {
+  animation: vakt-medalje-inn 0.6s cubic-bezier(0.2, 1.5, 0.4, 1);
+}
+
+.vakt-stigeendring-tittel {
+  font: var(--skrift-tittel-vekt) 26px/1.15 var(--skrift-tittel);
+}
+
+@keyframes vakt-medalje-inn {
+  from {
+    transform: scale(0.4) rotate(-20deg);
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .vakt-start,
   .vakt-panel,
   .vakt-avsloring,
   .vakt-oppsummering,
-  .vakt-vaktbok {
+  .vakt-vaktbok,
+  .vakt-stigeendring.opp .vakt-medalje {
     animation: none;
   }
 

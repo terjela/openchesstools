@@ -7,7 +7,7 @@ import { type Motorvurdering, etterTrekk, snu } from '../../motor/rekkevidde';
 import { useTittel } from '../../ramme/tittel';
 import { prosent, tekst } from '../../tekst';
 import { useVaktparti } from './kjoring';
-import { type Lagretparti, type Tempo, type Valg, allePartier, hentValg, lagreParti, lagreValg, nyId, synkroniser } from './lager';
+import { type Lagretparti, type Modus, type Tempo, type Valg, allePartier, hentValg, lagreParti, lagreValg, nyId, synkroniser } from './lager';
 import {
   type Art,
   type Partiutfall,
@@ -22,10 +22,20 @@ import {
   sammendrag,
   tomTelling,
 } from './logikk';
+import {
+  GRADER,
+  type Grad,
+  MAKS_ELO,
+  MIN_ELO,
+  STIGE_KRITISKE,
+  STIGE_NED,
+  STIGE_PARTIER,
+  STIGE_STEG,
+  type Stigestand,
+  endring,
+  stigen,
+} from './stige';
 import './vaktpost.css';
-
-const MIN_ELO = 600;
-const MAKS_ELO = 2400;
 
 /** Hvor lenge hver stilling står, i millisekunder. */
 const TEMPO: Record<Tempo, number> = { rolig: 5000, vanlig: 3000, raskt: 1500 };
@@ -39,6 +49,9 @@ const VAKTBOK_RADER = 8;
 const UTFALL: Utfall[] = ['treff', 'sett', 'bom', 'falsk'];
 
 const hvitITrekket = (fen: string) => fen.split(' ')[1] === 'w';
+
+/** Det et parti på stigen trenger: standen før partiet, og det som skal til for å regne ut standen etter. */
+type Stigeparti = { for_: Stigestand; partier: Lagretparti[]; start: number };
 
 /** Vaktposten: se et parti på ditt nivå og slå alarm når det gjelder (ADR 0016). */
 export default function Vaktpost() {
@@ -59,13 +72,20 @@ export default function Vaktpost() {
     setOppsett(o);
     lagreValg(o);
   };
+  // På stigen er det stigen som velger rating og tempo.
+  const stand = useMemo(() => stigen(partier, oppsett.elo), [partier, oppsett.elo]);
+  const paStigen = oppsett.modus === 'stige';
   if (parti === null)
-    return <Oppsettside oppsett={oppsett} partier={partier} onEndre={endre} onStart={() => setParti(Date.now())} />;
+    return <Oppsettside oppsett={oppsett} stand={stand} partier={partier} onEndre={endre} onStart={() => setParti(Date.now())} />;
   return (
     <Partivisning
       key={parti}
-      oppsett={oppsett}
-      onNytt={() => setParti(Date.now())}
+      oppsett={paStigen ? { ...oppsett, elo: stand.elo, tempo: stand.tempo } : oppsett}
+      stige={paStigen ? { for_: stand, partier, start: oppsett.elo } : null}
+      onNytt={() => {
+        setPartier(allePartier());
+        setParti(Date.now());
+      }}
       onAvslutt={() => {
         setPartier(allePartier());
         setParti(null);
@@ -76,11 +96,13 @@ export default function Vaktpost() {
 
 function Oppsettside({
   oppsett,
+  stand,
   partier,
   onEndre,
   onStart,
 }: {
   oppsett: Oppsett;
+  stand: Stigestand;
   partier: Lagretparti[];
   onEndre: (o: Oppsett) => void;
   onStart: () => void;
@@ -94,6 +116,9 @@ function Oppsettside({
     if (ny !== oppsett.elo) onEndre({ ...oppsett, elo: ny });
     return ny;
   };
+  const paStigen = oppsett.modus === 'stige';
+  // På stigen velges ratingen bare før det første partiet; siden er det stigen som flytter den.
+  const visRating = !paStigen || !stand.begynt;
   return (
     <div className="vakt-start smal">
       <header>
@@ -105,27 +130,51 @@ function Oppsettside({
         className="kort vakt-skjema"
         onSubmit={(e) => {
           e.preventDefault();
-          onEndre({ ...oppsett, elo: bruk() });
+          onEndre({ ...oppsett, elo: visRating ? bruk() : oppsett.elo });
           onStart();
         }}
       >
-        <label className="felt">
-          {t.rating}
-          <input
-            type="number"
-            inputMode="numeric"
-            min={MIN_ELO}
-            max={MAKS_ELO}
-            step={50}
-            value={elo}
-            onChange={(e) => setElo(e.target.value)}
-            onBlur={bruk}
-            aria-describedby="vakt-rating-hjelp"
-          />
-        </label>
-        <p id="vakt-rating-hjelp" className="dempet vakt-hjelp">
-          {t.ratingHjelp}
-        </p>
+        <fieldset className="vakt-valg">
+          <legend className="felt">{t.modus}</legend>
+          <div className="vakt-segment">
+            {(['stige', 'fritt'] as Modus[]).map((modus) => (
+              <label key={modus} className={`vakt-segmentknapp${oppsett.modus === modus ? ' valgt' : ''}`}>
+                <input
+                  type="radio"
+                  name="vakt-modus"
+                  checked={oppsett.modus === modus}
+                  onChange={() => onEndre({ ...oppsett, modus })}
+                />
+                {t.modi[modus]}
+              </label>
+            ))}
+          </div>
+          <p className="dempet vakt-hjelp">{t.modusHjelp[oppsett.modus]}</p>
+        </fieldset>
+
+        {paStigen && <Stigekort stand={stand} />}
+
+        {visRating && (
+          <>
+            <label className="felt">
+              {paStigen ? t.begynnPa : t.rating}
+              <input
+                type="number"
+                inputMode="numeric"
+                min={MIN_ELO}
+                max={MAKS_ELO}
+                step={50}
+                value={elo}
+                onChange={(e) => setElo(e.target.value)}
+                onBlur={bruk}
+                aria-describedby="vakt-rating-hjelp"
+              />
+            </label>
+            <p id="vakt-rating-hjelp" className="dempet vakt-hjelp">
+              {t.ratingHjelp}
+            </p>
+          </>
+        )}
 
         <fieldset className="vakt-valg">
           <legend className="felt">{t.farge}</legend>
@@ -146,25 +195,27 @@ function Oppsettside({
           <p className="dempet vakt-hjelp">{t.fargeHjelp}</p>
         </fieldset>
 
-        <fieldset className="vakt-valg">
-          <legend className="felt">{t.tempo}</legend>
-          <div className="vakt-segment">
-            {(Object.keys(TEMPO) as Tempo[]).map((tempo) => (
-              <label key={tempo} className={`vakt-segmentknapp${oppsett.tempo === tempo ? ' valgt' : ''}`}>
-                <input
-                  type="radio"
-                  name="vakt-tempo"
-                  checked={oppsett.tempo === tempo}
-                  onChange={() => onEndre({ ...oppsett, tempo })}
-                />
-                <span>
-                  {t.tempoer[tempo]}
-                  <small>{t.sekunder(TEMPO[tempo] / 1000)}</small>
-                </span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
+        {!paStigen && (
+          <fieldset className="vakt-valg">
+            <legend className="felt">{t.tempo}</legend>
+            <div className="vakt-segment">
+              {(Object.keys(TEMPO) as Tempo[]).map((tempo) => (
+                <label key={tempo} className={`vakt-segmentknapp${oppsett.tempo === tempo ? ' valgt' : ''}`}>
+                  <input
+                    type="radio"
+                    name="vakt-tempo"
+                    checked={oppsett.tempo === tempo}
+                    onChange={() => onEndre({ ...oppsett, tempo })}
+                  />
+                  <span>
+                    {t.tempoer[tempo]}
+                    <small>{t.sekunder(TEMPO[tempo] / 1000)}</small>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        )}
 
         <div className="knapperad">
           <button type="submit" className="knapp">
@@ -185,7 +236,12 @@ type Svar = { trekk: Partitrekk; holdt: boolean };
  * Et øyeblikk i partiet som teller: en alarm eller en kritisk stilling som gikk forbi. `art` er null
  * når stillingen ikke var kritisk.
  */
-type Oyeblikk = { i: number; utfall: Utfall; art: Art | null; svar: Svar | null };
+type Oyeblikk = {
+  i: number;
+  utfall: Utfall;
+  art: Art | null;
+  svar: Svar | null;
+};
 
 /** Det som teller fra øyeblikkene i et parti. */
 const utfallAv = (oyeblikk: Oyeblikk[]): Partiutfall => ({
@@ -201,7 +257,18 @@ type Fase =
   /** Partiet er slutt. `valgt` er øyeblikket som vises, eller null for sluttstillingen. */
   | { navn: 'slutt'; valgt: number | null };
 
-function Partivisning({ oppsett, onNytt, onAvslutt }: { oppsett: Oppsett; onNytt: () => void; onAvslutt: () => void }) {
+function Partivisning({
+  oppsett,
+  stige,
+  onNytt,
+  onAvslutt,
+}: {
+  oppsett: Oppsett;
+  /** Stigen når partiet spilles på den, ellers null. */
+  stige: Stigeparti | null;
+  onNytt: () => void;
+  onAvslutt: () => void;
+}) {
   const t = tekst.vaktpost;
   const { elo, nederst, tempo } = oppsett;
   const [vist, setVist] = useState(0);
@@ -296,7 +363,12 @@ function Partivisning({ oppsett, onNytt, onAvslutt }: { oppsett: Oppsett; onNytt
    */
   function trekkTilbake() {
     if (fase.navn !== 'svar' || fase.hvorfor !== 'alarm' || !vurdering || vurderes) return;
-    const nytt: Oyeblikk = { i: vist, utfall: vurdering.kritisk ? 'sett' : 'falsk', art: artHer(vurdering), svar: null };
+    const nytt: Oyeblikk = {
+      i: vist,
+      utfall: vurdering.kritisk ? 'sett' : 'falsk',
+      art: artHer(vurdering),
+      svar: null,
+    };
     setOyeblikk((o) => [...o, nytt]);
     if (vurdering.kritisk) setFase({ navn: 'avslort', oyeblikk: nytt });
     else videre();
@@ -312,7 +384,16 @@ function Partivisning({ oppsett, onNytt, onAvslutt }: { oppsett: Oppsett; onNytt
   const lagre = (slutt: Lagretparti['slutt']) => {
     if (lagret.current || (oyeblikk.length === 0 && slutt === null)) return;
     lagret.current = true;
-    lagreParti({ id: nyId(), tid: Date.now(), elo, tempo, halvtrekk: vist, slutt, ...utfallAv(oyeblikk) });
+    lagreParti({
+      id: nyId(),
+      tid: Date.now(),
+      elo,
+      tempo,
+      halvtrekk: vist,
+      slutt,
+      ...utfallAv(oyeblikk),
+      ...(stige && { stige: true }),
+    });
   };
   const sisteLagre = useRef(lagre);
   useEffect(() => {
@@ -340,7 +421,10 @@ function Partivisning({ oppsett, onNytt, onAvslutt }: { oppsett: Oppsett; onNytt
     <div className="vakt">
       <header className="vakt-topp">
         <div>
-          <p className="stikk">{t.navn}</p>
+          <p className="stikk">
+            {t.navn}
+            {stige && ` · ${t.paStigen}: ${t.grader[stige.for_.grad].toLowerCase()}, ${t.tempoer[tempo].toLowerCase()}`}
+          </p>
           <h1 className="tittel">{t.spillere(elo)}</h1>
         </div>
         <div className="knapperad">
@@ -424,7 +508,12 @@ function Partivisning({ oppsett, onNytt, onAvslutt }: { oppsett: Oppsett; onNytt
                   <button
                     type="button"
                     className="knapp sekundar liten"
-                    onClick={() => setFase({ navn: 'avslort', oyeblikk: oyeblikk[oyeblikk.length - 1] })}
+                    onClick={() =>
+                      setFase({
+                        navn: 'avslort',
+                        oyeblikk: oyeblikk[oyeblikk.length - 1],
+                      })
+                    }
                     disabled={!!vurderes}
                   >
                     {t.visSvaret}
@@ -446,6 +535,9 @@ function Partivisning({ oppsett, onNytt, onAvslutt }: { oppsett: Oppsett; onNytt
           )}
           {fase.navn === 'slutt' && (
             <Oppsummering
+              stige={stige}
+              elo={elo}
+              tempo={tempo}
               telling={telling}
               oyeblikk={oyeblikk}
               parti={parti}
@@ -589,12 +681,18 @@ function Tellelinje({ telling }: { telling: Telling }) {
 }
 
 function Oppsummering({
+  stige,
+  elo,
+  tempo,
   telling,
   oyeblikk,
   parti,
   valgt,
   onVelg,
 }: {
+  stige: Stigeparti | null;
+  elo: number;
+  tempo: Tempo;
   telling: Telling;
   oyeblikk: Oyeblikk[];
   parti: ReturnType<typeof useVaktparti>;
@@ -603,12 +701,18 @@ function Oppsummering({
 }) {
   const t = tekst.vaktpost;
   const s = sammendrag([utfallAv(oyeblikk)]);
+  // Stigen etter partiet regnes ut av partiene før og dette, så den ikke venter på at partiet er lagret.
+  const etter = useMemo(
+    () => (stige ? stigen([...stige.partier, { ...utfallAv(oyeblikk), elo, tempo, stige: true }], stige.start) : null),
+    [stige, oyeblikk, elo, tempo],
+  );
   return (
     <section className="kort vakt-oppsummering">
       <h2>{t.oppsummering}</h2>
       {parti.slutt && <p className="dempet">{t.slutt[parti.slutt]}</p>}
       <Sammendragstall s={s} />
       <p>{UTFALL.filter((u) => telling[u] > 0).map((u) => t.antall[u](telling[u])).join(' · ')}</p>
+      {stige && etter && <Stigeendring for_={stige.for_} etter={etter} />}
       {oyeblikk.length === 0 ? (
         <p className="dempet">{t.ingenOyeblikk}</p>
       ) : (
@@ -673,6 +777,143 @@ function Sammendragstall({ s }: { s: ReturnType<typeof sammendrag> }) {
         </ul>
       )}
     </>
+  );
+}
+
+/** En grad på stigen som en liten medalje. Kronen har en krone over. `vunnet`: ellers er den bare omrisset. */
+function Medalje({ grad, vunnet, storrelse = 32 }: { grad: Grad; vunnet: boolean; storrelse?: number }) {
+  return (
+    <svg
+      className={`vakt-medalje grad-${grad}${vunnet ? ' vunnet' : ''}`}
+      viewBox="0 0 40 40"
+      width={storrelse}
+      height={storrelse}
+      aria-hidden="true"
+    >
+      <circle className="vakt-medalje-ring" cx="20" cy="23" r="14" />
+      <circle className="vakt-medalje-flate" cx="20" cy="23" r="9.5" />
+      {grad === 'krone' && <path className="vakt-medalje-krone" d="M11 9 L13 2 L17 6 L20 0.5 L23 6 L27 2 L29 9 Z" />}
+    </svg>
+  );
+}
+
+/** En måler mot et krav: hvor langt brukeren er kommet, med en strek der kravet går. */
+function Kravmaler({ navn, verdi, mal, hjelp }: { navn: string; verdi: number | null; mal: number; hjelp: string }) {
+  const t = tekst.vaktpost;
+  const nadd = verdi !== null && verdi >= mal;
+  return (
+    <div className={`vakt-krav${nadd ? ' nadd' : ''}`} title={hjelp}>
+      <span>{navn}</span>
+      <span
+        className="vakt-krav-stolpe"
+        role="meter"
+        aria-label={navn}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round((verdi ?? 0) * 100)}
+        aria-valuetext={t.malt(verdi, mal)}
+        style={{ '--andel': verdi ?? 0, '--mal': mal } as CSSProperties}
+      />
+      <span className="vakt-krav-tall">{t.malt(verdi, mal)}</span>
+    </div>
+  );
+}
+
+/** Hvor langt brukeren er kommet mot graden: årvåkenhet og presisjon mot kravet, og partiene som trengs. */
+function Fremdrift({ stand }: { stand: Stigestand }) {
+  const t = tekst.vaktpost;
+  const { vindu, krav } = stand;
+  return (
+    <div className="vakt-fremdrift">
+      <Kravmaler navn={t.arvakenhet} verdi={vindu.arvakenhet} mal={krav.arvakenhet} hjelp={t.arvakenhetHjelp} />
+      <Kravmaler navn={t.presisjon} verdi={vindu.presisjon} mal={krav.presisjon} hjelp={t.presisjonHjelp} />
+      {!stand.avgjort && (
+        <p className="dempet vakt-hjelp">
+          {t.partierPaTrinnet(vindu.partier, STIGE_PARTIER)} · {t.kritiskePaTrinnet(vindu.kritiske, STIGE_KRITISKE)}
+        </p>
+      )}
+    </div>
+  );
+}
+
+const paToppen = (s: Stigestand) => s.elo >= MAKS_ELO && s.beste[s.elo] === 'krone';
+
+/** **Stigen** på oppsettsiden: ratingen, gradene på den, og hvor langt det er til neste. */
+function Stigekort({ stand }: { stand: Stigestand }) {
+  const t = tekst.vaktpost;
+  const vunnet = stand.beste[stand.elo];
+  const tempo = t.tempoer[stand.tempo];
+  return (
+    <section className="vakt-stige" aria-label={t.stigen}>
+      <div className="vakt-stige-topp">
+        <p className="vakt-stige-elo">
+          <span>{stand.elo}</span>
+          {t.rating}
+        </p>
+        <ol className="vakt-grader">
+          {GRADER.map((grad) => {
+            const er = (vunnet ? GRADER.indexOf(vunnet) : -1) >= GRADER.indexOf(grad);
+            return (
+              <li key={grad} className={grad === stand.grad && !paToppen(stand) ? 'aktiv' : undefined}>
+                <Medalje grad={grad} vunnet={er} />
+                <span>{t.grader[grad]}</span>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+      {paToppen(stand) ? (
+        <p>{t.toppen}</p>
+      ) : (
+        <>
+          <p className="vakt-stige-neste">
+            {t.motGrad(t.grader[stand.grad], tempo)}
+            {stand.grad === 'krone' && stand.elo < MAKS_ELO && ` · ${t.kroneGir(stand.elo + STIGE_STEG)}`}
+          </p>
+          <Fremdrift stand={stand} />
+          <p className="dempet vakt-hjelp">
+            {t.stigeKrav(stand.krav.arvakenhet, stand.krav.presisjon, STIGE_PARTIER, STIGE_KRITISKE, STIGE_NED)}
+          </p>
+        </>
+      )}
+    </section>
+  );
+}
+
+/** Hva partiet gjorde med stigen: en ny grad, ett trinn ned, eller hvor langt det er igjen. */
+function Stigeendring({ for_, etter }: { for_: Stigestand; etter: Stigestand }) {
+  const t = tekst.vaktpost;
+  const e = endring(for_, etter);
+  const neste = t.nesteParti(etter.elo, t.grader[etter.grad], t.tempoer[etter.tempo]);
+  if (e?.slag === 'opp')
+    return (
+      <div className="vakt-stigeendring opp" role="status">
+        <Medalje grad={e.grad} vunnet storrelse={56} />
+        <div>
+          <p className="stikk">{t.nyGrad}</p>
+          <p className="vakt-stigeendring-tittel">{t.gradIRating(t.grader[e.grad], e.elo)}</p>
+          {!paToppen(etter) && <p className="dempet">{neste}</p>}
+        </div>
+      </div>
+    );
+  if (e?.slag === 'ned')
+    return (
+      <div className="vakt-stigeendring ned" role="status">
+        <div>
+          <p className="stikk">{t.nedTrinn}</p>
+          <p className="dempet">{t.nedForklaring(etter.elo, t.grader[etter.grad], t.tempoer[etter.tempo])}</p>
+        </div>
+      </div>
+    );
+  if (paToppen(etter)) return null;
+  return (
+    <div className="vakt-stigeendring">
+      <div>
+        <p className="stikk">{t.stigen}</p>
+        <p className="vakt-stige-neste">{t.motGrad(t.grader[etter.grad], t.tempoer[etter.tempo])}</p>
+        <Fremdrift stand={etter} />
+      </div>
+    </div>
   );
 }
 

@@ -37,8 +37,12 @@ describe('vaktpostens lagring', () => {
   it('husker valgene, og bruker standardvalgene for det som mangler', async () => {
     const { hentValg, lagreValg, STANDARDVALG } = await lager();
     expect(hentValg()).toEqual(STANDARDVALG);
-    lagreValg({ elo: 1500, nederst: 'black', tempo: 'raskt' });
-    expect(hentValg()).toEqual({ elo: 1500, nederst: 'black', tempo: 'raskt' });
+    lagreValg({ elo: 1500, nederst: 'black', tempo: 'raskt', modus: 'fritt' });
+    expect(hentValg()).toEqual({ elo: 1500, nederst: 'black', tempo: 'raskt', modus: 'fritt' });
+    // Valg lagret før stigen fantes, får stigen.
+    const { lagringsId } = await import('../../ramme/lagring');
+    localStorage.setItem(`vaktpost.${lagringsId()}.valg`, JSON.stringify({ elo: 1000, nederst: 'white', tempo: 'rolig' }));
+    expect(hentValg().modus).toBe('stige');
   });
 
   it('henter inn en sikkerhetskopi uten ugyldige partier, og tåler kopier fra før det ble lagret noe', async () => {
@@ -53,7 +57,7 @@ describe('vaktpostens lagring', () => {
   it('sletter alt her', async () => {
     const { allePartier, hentValg, lagreParti, lagreValg, slett, STANDARDVALG } = await lager();
     lagreParti(parti('a', 1));
-    lagreValg({ elo: 1500, nederst: 'black', tempo: 'raskt' });
+    lagreValg({ elo: 1500, nederst: 'black', tempo: 'raskt', modus: 'fritt' });
     await slett();
     expect(allePartier()).toEqual([]);
     expect(hentValg()).toEqual(STANDARDVALG);
