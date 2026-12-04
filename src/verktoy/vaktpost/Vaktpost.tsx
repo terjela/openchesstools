@@ -7,38 +7,84 @@ import { type Motorvurdering, etterTrekk, snu } from '../../motor/rekkevidde';
 import { useTittel } from '../../ramme/tittel';
 import { prosent, tekst } from '../../tekst';
 import { useVaktparti } from './kjoring';
-import { type Stillingsvurdering, type Telling, type Utfall, arvakenhet, etterAlarm, holderTrekket, tomTelling } from './logikk';
+import { type Lagretparti, type Tempo, type Valg, allePartier, hentValg, lagreParti, lagreValg, nyId, synkroniser } from './lager';
+import {
+  type Art,
+  type Partiutfall,
+  type Stillingsvurdering,
+  type Telling,
+  type Utfall,
+  artAv,
+  arvakenhet,
+  etterAlarm,
+  holderTrekket,
+  presisjon,
+  sammendrag,
+  tomTelling,
+} from './logikk';
 import './vaktpost.css';
 
 const MIN_ELO = 600;
 const MAKS_ELO = 2400;
-const STANDARD_ELO = 1200;
 
-type Tempo = 'rolig' | 'vanlig' | 'raskt';
 /** Hvor lenge hver stilling står, i millisekunder. */
 const TEMPO: Record<Tempo, number> = { rolig: 5000, vanlig: 3000, raskt: 1500 };
 
-type Oppsett = { elo: number; nederst: 'white' | 'black'; tempo: Tempo };
+type Oppsett = Valg;
+/** Vaktboka viser sammendraget av så mange av de siste partiene … */
+const VAKTBOK_SAMMENDRAG = 20;
+/** … og så mange av dem rad for rad. */
+const VAKTBOK_RADER = 8;
 
 const UTFALL: Utfall[] = ['treff', 'sett', 'bom', 'falsk'];
 
 const hvitITrekket = (fen: string) => fen.split(' ')[1] === 'w';
 
-/** Vaktposten: se et parti på ditt nivå og slå alarm når det gjelder (ADR 0016). Ingenting lagres. */
+/** Vaktposten: se et parti på ditt nivå og slå alarm når det gjelder (ADR 0016). */
 export default function Vaktpost() {
   const t = tekst.vaktpost;
-  const [oppsett, setOppsett] = useState<Oppsett>({ elo: STANDARD_ELO, nederst: 'white', tempo: 'vanlig' });
+  const [oppsett, setOppsett] = useState<Oppsett>(hentValg);
+  const [partier, setPartier] = useState<Lagretparti[]>(allePartier);
   // Hvert parti får sin egen visning, med en ny nøkkel.
   const [parti, setParti] = useState<number | null>(null);
   useTittel(t.navn);
+  useEffect(() => {
+    void synkroniser().then((byttet) => {
+      if (!byttet) return;
+      setPartier(allePartier());
+      setOppsett(hentValg());
+    });
+  }, []);
+  const endre = (o: Oppsett) => {
+    setOppsett(o);
+    lagreValg(o);
+  };
   if (parti === null)
-    return <Oppsettside oppsett={oppsett} onEndre={setOppsett} onStart={() => setParti(Date.now())} />;
+    return <Oppsettside oppsett={oppsett} partier={partier} onEndre={endre} onStart={() => setParti(Date.now())} />;
   return (
-    <Partivisning key={parti} oppsett={oppsett} onNytt={() => setParti(Date.now())} onAvslutt={() => setParti(null)} />
+    <Partivisning
+      key={parti}
+      oppsett={oppsett}
+      onNytt={() => setParti(Date.now())}
+      onAvslutt={() => {
+        setPartier(allePartier());
+        setParti(null);
+      }}
+    />
   );
 }
 
-function Oppsettside({ oppsett, onEndre, onStart }: { oppsett: Oppsett; onEndre: (o: Oppsett) => void; onStart: () => void }) {
+function Oppsettside({
+  oppsett,
+  partier,
+  onEndre,
+  onStart,
+}: {
+  oppsett: Oppsett;
+  partier: Lagretparti[];
+  onEndre: (o: Oppsett) => void;
+  onStart: () => void;
+}) {
   const t = tekst.vaktpost;
   const [elo, setElo] = useState(String(oppsett.elo));
   const bruk = () => {
@@ -126,6 +172,7 @@ function Oppsettside({ oppsett, onEndre, onStart }: { oppsett: Oppsett; onEndre:
           </button>
         </div>
       </form>
+      <Vaktbok partier={partier} />
       <p className="dempet vakt-kreditering">{t.kreditering}</p>
     </div>
   );
@@ -134,8 +181,17 @@ function Oppsettside({ oppsett, onEndre, onStart }: { oppsett: Oppsett; onEndre:
 /** Det brukeren svarte med i en stilling, og om det holder. */
 type Svar = { trekk: Partitrekk; holdt: boolean };
 
-/** Et øyeblikk i partiet som teller: en alarm eller en kritisk stilling som gikk forbi. */
-type Oyeblikk = { i: number; utfall: Utfall; svar: Svar | null };
+/**
+ * Et øyeblikk i partiet som teller: en alarm eller en kritisk stilling som gikk forbi. `art` er null
+ * når stillingen ikke var kritisk.
+ */
+type Oyeblikk = { i: number; utfall: Utfall; art: Art | null; svar: Svar | null };
+
+/** Det som teller fra øyeblikkene i et parti. */
+const utfallAv = (oyeblikk: Oyeblikk[]): Partiutfall => ({
+  kritiske: oyeblikk.flatMap((o) => (o.art && o.utfall !== 'falsk' ? [{ art: o.art, utfall: o.utfall }] : [])),
+  falske: oyeblikk.filter((o) => o.utfall === 'falsk').length,
+});
 
 type Fase =
   | { navn: 'spiller' }
@@ -154,6 +210,8 @@ function Partivisning({ oppsett, onNytt, onAvslutt }: { oppsett: Oppsett; onNytt
   /** Trekket brukeren nettopp spilte, mens Stockfish vurderer det. */
   const [vurderes, setVurderes] = useState<Partitrekk | null>(null);
   const parti = useVaktparti(elo, vist);
+  /** Arten til stillingen på brettet, når den er kritisk. */
+  const artHer = (v: Stillingsvurdering): Art | null => (v.kritisk ? artAv(parti.vurderinger[vist - 1], v) : null);
   // Når stillingen kom på brettet. Tiden for den første stillingen telles fra den er vurdert.
   const visTid = useRef(0);
   const klar = parti.vurderinger[0] !== undefined;
@@ -180,7 +238,7 @@ function Partivisning({ oppsett, onNytt, onAvslutt }: { oppsett: Oppsett; onNytt
     const igjen = vist === 0 ? 0 : TEMPO[tempo] - (performance.now() - visTid.current);
     const id = setTimeout(() => {
       if (vurdering?.kritisk) {
-        setOyeblikk((o) => [...o, { i: vist, utfall: 'bom', svar: null }]);
+        setOyeblikk((o) => [...o, { i: vist, utfall: 'bom', art: artHer(vurdering), svar: null }]);
         setFase({ navn: 'svar', hvorfor: 'bom' });
       } else videre();
     }, Math.max(0, igjen));
@@ -221,7 +279,12 @@ function Partivisning({ oppsett, onNytt, onAvslutt }: { oppsett: Oppsett; onNytt
     const v = vurdering.vurderinger.get(trekk.uci) ?? (await etterTrekk(fen, trekk.uci).catch(() => null));
     setVurderes(null);
     const holdt = v ? holderTrekket(vurdering, v) : false;
-    const nytt: Oyeblikk = { i: vist, utfall: fase.hvorfor === 'bom' ? 'bom' : etterAlarm(vurdering, holdt), svar: { trekk, holdt } };
+    const nytt: Oyeblikk = {
+      i: vist,
+      utfall: fase.hvorfor === 'bom' ? 'bom' : etterAlarm(vurdering, holdt),
+      art: artHer(vurdering),
+      svar: { trekk, holdt },
+    };
     // Etter en bom er øyeblikket alt talt; svaret legges bare til.
     setOyeblikk((o) => (fase.hvorfor === 'bom' ? [...o.slice(0, -1), nytt] : [...o, nytt]));
     setFase({ navn: 'avslort', oyeblikk: nytt });
@@ -233,7 +296,7 @@ function Partivisning({ oppsett, onNytt, onAvslutt }: { oppsett: Oppsett; onNytt
    */
   function trekkTilbake() {
     if (fase.navn !== 'svar' || fase.hvorfor !== 'alarm' || !vurdering || vurderes) return;
-    const nytt: Oyeblikk = { i: vist, utfall: vurdering.kritisk ? 'sett' : 'falsk', svar: null };
+    const nytt: Oyeblikk = { i: vist, utfall: vurdering.kritisk ? 'sett' : 'falsk', art: artHer(vurdering), svar: null };
     setOyeblikk((o) => [...o, nytt]);
     if (vurdering.kritisk) setFase({ navn: 'avslort', oyeblikk: nytt });
     else videre();
@@ -244,6 +307,22 @@ function Partivisning({ oppsett, onNytt, onAvslutt }: { oppsett: Oppsett; onNytt
   const vurderingHer = parti.vurderinger[i];
   const piler: Pil[] = visning && vurderingHer ? pilerFor(vurderingHer, visning.svar) : [];
   const forrige = vurderes ? null : parti.trekk[i - 1];
+  // Partiet lagres i vaktboka når det er slutt, eller når brukeren går fra det, om noe har skjedd.
+  const lagret = useRef(false);
+  const lagre = (slutt: Lagretparti['slutt']) => {
+    if (lagret.current || (oyeblikk.length === 0 && slutt === null)) return;
+    lagret.current = true;
+    lagreParti({ id: nyId(), tid: Date.now(), elo, tempo, halvtrekk: vist, slutt, ...utfallAv(oyeblikk) });
+  };
+  const sisteLagre = useRef(lagre);
+  useEffect(() => {
+    sisteLagre.current = lagre;
+  });
+  useEffect(() => () => sisteLagre.current(null), []);
+  useEffect(() => {
+    if (fase.navn === 'slutt') sisteLagre.current(parti.slutt);
+  }, [fase.navn, parti.slutt]);
+
   const telling = useMemo(() => {
     const tell = tomTelling();
     for (const o of oyeblikk) tell[o.utfall]++;
@@ -265,10 +344,24 @@ function Partivisning({ oppsett, onNytt, onAvslutt }: { oppsett: Oppsett; onNytt
           <h1 className="tittel">{t.spillere(elo)}</h1>
         </div>
         <div className="knapperad">
-          <button type="button" className="knapp sekundar liten" onClick={onAvslutt}>
+          <button
+            type="button"
+            className="knapp sekundar liten"
+            onClick={() => {
+              lagre(null);
+              onAvslutt();
+            }}
+          >
             {t.avslutt}
           </button>
-          <button type="button" className="knapp sekundar liten" onClick={onNytt}>
+          <button
+            type="button"
+            className="knapp sekundar liten"
+            onClick={() => {
+              lagre(null);
+              onNytt();
+            }}
+          >
             {t.nyttParti}
           </button>
         </div>
@@ -417,6 +510,11 @@ function Avsloring({
     <section className={`kort vakt-avsloring ${utfall}`} aria-live="polite">
       <h2 className="vakt-avsloring-tittel">
         <span className={`vakt-lapp ${utfall}`}>{t.utfall[utfall]}</span>
+        {oyeblikk.art && (
+          <span className="vakt-art" title={t.artHjelp[oyeblikk.art]}>
+            {t.arter[oyeblikk.art]}
+          </span>
+        )}
         <span className="notasjon dempet">{t.stilling(pos.fullmoves, hvit)}</span>
       </h2>
       <p>
@@ -464,6 +562,7 @@ function Avsloring({
 function Tellelinje({ telling }: { telling: Telling }) {
   const t = tekst.vaktpost;
   const andel = arvakenhet(telling);
+  const treffsikker = presisjon(telling);
   return (
     <div className="vakt-telling" role="status">
       {UTFALL.map((u) => (
@@ -471,9 +570,18 @@ function Tellelinje({ telling }: { telling: Telling }) {
           <strong>{telling[u]}</strong> {t.utfall[u].toLowerCase()}
         </span>
       ))}
-      {andel !== null && (
-        <span className="vakt-teller arvakenhet" title={t.arvakenhetHjelp}>
-          {t.arvakenhet} <strong>{prosent(andel)}</strong>
+      {(andel !== null || treffsikker !== null) && (
+        <span className="vakt-andeler">
+          {andel !== null && (
+            <span className="vakt-teller" title={t.arvakenhetHjelp}>
+              {t.arvakenhet} <strong>{prosent(andel)}</strong>
+            </span>
+          )}
+          {treffsikker !== null && (
+            <span className="vakt-teller" title={t.presisjonHjelp}>
+              {t.presisjon} <strong>{prosent(treffsikker)}</strong>
+            </span>
+          )}
         </span>
       )}
     </div>
@@ -494,16 +602,12 @@ function Oppsummering({
   onVelg: (valgt: number | null) => void;
 }) {
   const t = tekst.vaktpost;
-  const andel = arvakenhet(telling);
+  const s = sammendrag([utfallAv(oyeblikk)]);
   return (
     <section className="kort vakt-oppsummering">
       <h2>{t.oppsummering}</h2>
       {parti.slutt && <p className="dempet">{t.slutt[parti.slutt]}</p>}
-      {andel !== null && (
-        <p className="vakt-stort-tall">
-          <span>{prosent(andel)}</span> {t.arvakenhet.toLowerCase()}
-        </p>
-      )}
+      <Sammendragstall s={s} />
       <p>{UTFALL.filter((u) => telling[u] > 0).map((u) => t.antall[u](telling[u])).join(' · ')}</p>
       {oyeblikk.length === 0 ? (
         <p className="dempet">{t.ingenOyeblikk}</p>
@@ -533,6 +637,88 @@ function Oppsummering({
           </ul>
         </>
       )}
+    </section>
+  );
+}
+
+/** Årvåkenhet og presisjon som store tall, og sjanser og trusler hver for seg. */
+function Sammendragstall({ s }: { s: ReturnType<typeof sammendrag> }) {
+  const t = tekst.vaktpost;
+  if (s.arvakenhet === null && s.presisjon === null) return null;
+  return (
+    <>
+      <div className="vakt-tall">
+        <p title={t.arvakenhetHjelp}>
+          <span>{s.arvakenhet === null ? '–' : prosent(s.arvakenhet)}</span>
+          {t.arvakenhet}
+        </p>
+        <p title={t.presisjonHjelp}>
+          <span>{s.presisjon === null ? '–' : prosent(s.presisjon)}</span>
+          {t.presisjon}
+        </p>
+      </div>
+      {s.kritiske > 0 && (
+        <ul className="vakt-arter">
+          {(['sjanse', 'trussel'] as const).map((art) => {
+            const andel = art === 'sjanse' ? s.sjanser : s.trusler;
+            const antall = art === 'sjanse' ? s.antallSjanser : s.antallTrusler;
+            return (
+              <li key={art} title={t.artHjelp[art]}>
+                <span>{t.arterFlertall[art]}</span>
+                <span className="vakt-art-stolpe" style={{ '--andel': andel ?? 0 } as CSSProperties} aria-hidden="true" />
+                <span className="vakt-art-tall">{andel === null ? '–' : t.settAv(Math.round(andel * antall), antall)}</span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </>
+  );
+}
+
+/** **Vaktboka**: sammendraget av de siste partiene, og de siste partiene rad for rad. */
+function Vaktbok({ partier }: { partier: Lagretparti[] }) {
+  const t = tekst.vaktpost;
+  if (partier.length === 0) return null;
+  const siste = partier.slice(-VAKTBOK_SAMMENDRAG);
+  const s = sammendrag(siste);
+  return (
+    <section className="kort vakt-vaktbok">
+      <h2>{t.vaktbok}</h2>
+      <p className="dempet vakt-hjelp">{t.vaktbokHjelp(siste.length)}</p>
+      <Sammendragstall s={s} />
+      <h3 className="liten-tittel vakt-underoverskrift">{t.sistePartier}</h3>
+      <table className="vakt-logg">
+        <thead>
+          <tr>
+            <th scope="col">{t.dato}</th>
+            <th scope="col">{t.rating}</th>
+            <th scope="col">{t.tempo}</th>
+            <th scope="col">{t.arvakenhet}</th>
+            <th scope="col">{t.presisjon}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {partier
+            .slice(-VAKTBOK_RADER)
+            .reverse()
+            .map((p) => {
+              const r = sammendrag([p]);
+              return (
+                <tr key={p.id}>
+                  <td>
+                    {t.dag(p.tid)}
+                    {p.slutt === null && <span className="dempet"> · {t.avbrutt}</span>}
+                  </td>
+                  <td>{p.elo}</td>
+                  <td>{t.tempoer[p.tempo]}</td>
+                  <td>{r.arvakenhet === null ? '–' : prosent(r.arvakenhet)}</td>
+                  <td>{r.presisjon === null ? '–' : prosent(r.presisjon)}</td>
+                </tr>
+              );
+            })}
+        </tbody>
+      </table>
     </section>
   );
 }

@@ -240,7 +240,7 @@ _Avoid_: Variant, utforskning
 ### Vaktposten
 
 **Vaktpost**:
-Et **Verktøy** der et parti mellom to spillere på samme **Rating** spilles trekk for trekk foran brukeren, i et fast tempo. Brukeren slår **Alarm** når en av sidene står i en **Kritisk stilling**, og viser trekket. Partiet spilles av Maia, og ingenting lagres (ADR 0016). Brettet snus ikke: brukeren ser fra én farge og må også se motstanderens trusler.
+Et **Verktøy** der et parti mellom to spillere på samme **Rating** spilles trekk for trekk foran brukeren, i et fast tempo. Brukeren slår **Alarm** når en av sidene står i en **Kritisk stilling**, og viser trekket. Partiet spilles av Maia (ADR 0016), og hvordan det gikk, lagres i **Vaktboka**. Brettet snus ikke: brukeren ser fra én farge og må også se motstanderens trusler.
 _Avoid_: Taktikktrener, oppgaver
 
 **Kritisk stilling**:
@@ -267,3 +267,19 @@ En **Alarm** i en stilling som ikke var kritisk, også når trekket brukeren spi
 **Årvåkenhet**:
 Andelen av de **Kritiske stillingene** i partiet der brukeren slo **Alarm**: **Treff** og **Sett** delt på alle de kritiske. **Falske alarmer** teller ikke med, men vises ved siden av.
 _Avoid_: Score, treffprosent
+
+**Presisjon**:
+Andelen av **Alarmene** som var i en **Kritisk stilling**: **Treff** og **Sett** delt på alle alarmene, også de som ble trukket tilbake. Årvåkenhet og presisjon hører sammen: stopper man overalt, faller presisjonen, og stopper man aldri, faller årvåkenheten.
+_Avoid_: Nøyaktighet, treffsikkerhet
+
+**Sjanse**:
+En **Kritisk stilling** der motstanderens forrige trekk var en **Feil**, så den som er i trekket kan ta igjen for den.
+_Avoid_: Mulighet, taktikk
+
+**Trussel**:
+En **Kritisk stilling** som ikke er en **Sjanse**: noe må besvares, ellers går det galt. Begynnere overser oftere truslene enn sjansene, så de telles hver for seg.
+_Avoid_: Fare
+
+**Vaktbok**:
+Partiene brukeren har sett i vaktposten, med **Årvåkenhet**, **Presisjon** og **Sjanser** og **Trusler** hver for seg, både samlet for de siste partiene og parti for parti. Et parti lagres når det er slutt, eller når brukeren går fra det etter at noe har skjedd. Vaktboka er en del av **Fremdriften** og følger **Kontoen**.
+_Avoid_: Historikk, statistikk

@@ -43,5 +43,7 @@ Vurderingsstolpen og pilene ville avslørt at noe har skjedd. Stockfish sin vurd
 ## Consequences
 
 - Det første partiet venter til Maia er lastet ned (rundt 15 MB, som i partianalysen).
-- Ingenting lagres ennå, verken rating, valg eller resultater. Å følge årvåkenheten over tid hører til et senere steg, og da i **Fremdriften**.
+- Hvordan det gikk, lagres i **Vaktboka**, som en del av **Fremdriften** som følger kontoen (ADR 0010, 0012): én rad per parti med rating, tempo og utfallet i hver kritisk stilling, og valgene som én rad. Det er lite data, så det ligger i localStorage med en utboks til kontoen, i stedet for i IndexedDB som i åpningstreneren.
+- Hver kritisk stilling er en **Sjanse** (motstanderens forrige trekk var en feil) eller en **Trussel**, og de telles hver for seg. Vaktboka viser dem sammen med **Presisjonen**, andelen av alarmene som var riktige, så det aldri lønner seg å stoppe overalt.
+- Bestemt, men ikke laget ennå: **Rekken** blir felles for alle verktøyene, og vaktposten får én stige som justerer ratingen selv etter årvåkenhet og presisjon.
 - Det som partianalysen og vaktposten deler (feilgrensen og trekkene innen rekkevidde), ligger i `src/motor/rekkevidde.ts`, og trekkhjelperne i `src/brett/trekk.ts`, så verktøyene ikke er avhengige av hverandre.
