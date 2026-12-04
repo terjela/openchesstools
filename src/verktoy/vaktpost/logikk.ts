@@ -11,6 +11,7 @@ import {
   besteInnenRekkevidde,
   innenRekkevidde,
   sjanse,
+  snu,
 } from '../../motor/rekkevidde';
 
 /** En stilling er **Kritisk** når minst så stor andel av spillerne på ratingen gjør en feil i den. */
@@ -74,9 +75,11 @@ export const holderTrekket = (s: Stillingsvurdering, v: Motorvurdering) => sjans
 /**
  * Hvordan et øyeblikk i partiet gikk:
  * - **Treff**: brukeren slo alarm i en kritisk stilling og fant et trekk som holder.
- * - **Sett**: brukeren slo alarm i en kritisk stilling, men trekket holder ikke.
+ * - **Sett**: brukeren slo alarm i en kritisk stilling, men spilte et trekk som ikke holder, eller
+ *   trakk alarmen tilbake.
  * - **Bom**: en kritisk stilling gikk forbi uten alarm.
- * - **Falsk alarm**: brukeren slo alarm der stillingen ikke var kritisk.
+ * - **Falsk alarm**: brukeren slo alarm der stillingen ikke var kritisk, også når alarmen ble trukket
+ *   tilbake.
  */
 export type Utfall = 'treff' | 'sett' | 'bom' | 'falsk';
 
@@ -134,4 +137,65 @@ export function erAvgjort(sjanser: number[], hvitBegynte = true): boolean {
     return hvitITrekket ? s : 1 - s;
   });
   return siste.every((s) => s >= AVGJORT_SJANSE) || siste.every((s) => s <= 1 - AVGJORT_SJANSE);
+}
+
+/** Andelen av alarmene som var i en kritisk stilling, eller null før den første alarmen. */
+export function presisjon(t: Telling): number | null {
+  const alarmer = t.treff + t.sett + t.falsk;
+  return alarmer === 0 ? null : (t.treff + t.sett) / alarmer;
+}
+
+/**
+ * Hva slags kritisk stilling det er:
+ * - **Sjanse**: motstanderens forrige trekk var en feil, og den som er i trekket kan ta igjen for det.
+ * - **Trussel**: alle andre kritiske stillinger, der noe må besvares.
+ */
+export type Art = 'sjanse' | 'trussel';
+
+/** Arten til stillingen `her`, ut fra vurderingen av stillingen før motstanderens siste trekk. */
+export function artAv(forrige: Stillingsvurdering | null | undefined, her: Stillingsvurdering): Art {
+  if (!forrige) return 'trussel';
+  // Vurderingen etter trekket, sett fra den som trakk, er det motsatte av det beste trekket herfra.
+  const fall = sjanse(forrige.beste) - sjanse(snu(her.beste));
+  return fall >= FEIL_FALL ? 'sjanse' : 'trussel';
+}
+
+/** En kritisk stilling i et lagret parti: hva slags den var, og hvordan det gikk. */
+export type Kritisk = { art: Art; utfall: Exclude<Utfall, 'falsk'> };
+
+/** Det som teller fra et parti, i **Vaktboka**. */
+export type Partiutfall = { kritiske: Kritisk[]; falske: number };
+
+/** Andelen av noen kritiske stillinger brukeren stoppet i, eller null når det ikke var noen. */
+const stoppetAndel = (k: Kritisk[]) => (k.length ? k.filter((x) => x.utfall !== 'bom').length / k.length : null);
+
+export type Sammendrag = {
+  partier: number;
+  kritiske: number;
+  arvakenhet: number | null;
+  presisjon: number | null;
+  /** Årvåkenheten i stillinger med en sjanse og i stillinger med en trussel, hver for seg. */
+  sjanser: number | null;
+  trusler: number | null;
+  antallSjanser: number;
+  antallTrusler: number;
+};
+
+/** Sammendraget av noen partier, som om de var ett langt parti. */
+export function sammendrag(partier: Partiutfall[]): Sammendrag {
+  const kritiske = partier.flatMap((p) => p.kritiske);
+  const falske = partier.reduce((s, p) => s + p.falske, 0);
+  const stoppet = kritiske.filter((k) => k.utfall !== 'bom').length;
+  const sjanser = kritiske.filter((k) => k.art === 'sjanse');
+  const trusler = kritiske.filter((k) => k.art === 'trussel');
+  return {
+    partier: partier.length,
+    kritiske: kritiske.length,
+    arvakenhet: stoppetAndel(kritiske),
+    presisjon: stoppet + falske === 0 ? null : stoppet / (stoppet + falske),
+    sjanser: stoppetAndel(sjanser),
+    trusler: stoppetAndel(trusler),
+    antallSjanser: sjanser.length,
+    antallTrusler: trusler.length,
+  };
 }

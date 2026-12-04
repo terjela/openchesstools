@@ -249,9 +249,6 @@ function Faner() {
           {v.navn}
         </NavLink>
       ))}
-      <NavLink to="/" end className="fane">
-        {tekst.ramme.alleVerktoy}
-      </NavLink>
     </nav>
   );
 }

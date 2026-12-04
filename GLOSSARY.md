@@ -240,30 +240,53 @@ _Avoid_: Variant, utforskning
 ### Vaktposten
 
 **Vaktpost**:
-Et **Verktøy** der et parti mellom to spillere på samme **Rating** spilles trekk for trekk foran brukeren, i et fast tempo. Brukeren slår **Alarm** når en av sidene står i en **Kritisk stilling**, og viser trekket. Partiet spilles av Maia, og ingenting lagres (ADR 0016). Brettet snus ikke: brukeren ser fra én farge og må også se motstanderens trusler.
+Et **Verktøy** der et parti mellom to spillere på samme **Rating** spilles trekk for trekk foran brukeren, i et fast tempo. Brukeren slår **Alarm** når en av sidene står i en **Kritisk stilling**, og viser trekket. Partiet spilles av Maia (ADR 0016), og hvordan det gikk, lagres i **Vaktboka**. Brettet snus ikke: brukeren ser fra én farge og må også se motstanderens trusler.
 _Avoid_: Taktikktrener, oppgaver
 
 **Kritisk stilling**:
-En stilling der minst 30 % av spillerne på **Ratingen** gjør en **Feil**, og et trekk som holder er **Innen rekkevidde**. Det kan være en sjanse etter en feil fra motstanderen eller en trussel som må besvares; vaktposten skiller ikke på dem. En stilling der nesten alle finner trekket, som et vanlig tilbakeslag, er ikke kritisk.
+En stilling der minst 30 % av spillerne på **Ratingen** gjør en **Feil**, og et trekk som holder er **Innen rekkevidde**. Den er enten en **Sjanse** eller en **Trussel**. En stilling der nesten alle finner trekket, som et vanlig tilbakeslag, er ikke kritisk.
 _Avoid_: Taktisk stilling, øyeblikk, felle (det er når de fleste går feil)
 
 **Alarm**:
-At brukeren stopper partiet i stillingen på brettet. Brukeren må da spille et trekk for den som er i trekket; alarmen kan ikke trekkes tilbake. Først etter trekket får brukeren vite om stillingen var kritisk.
+At brukeren stopper partiet i stillingen på brettet. Brukeren spiller da et trekk for den som er i trekket, og får først etterpå vite om stillingen var kritisk. Ser brukeren at det ikke var noe likevel, kan alarmen trekkes tilbake uten å spille noe, og partiet går videre. Den teller likevel: som **Falsk alarm**, eller som **Sett** hvis stillingen var kritisk.
 _Avoid_: Pause
 
 **Treff**:
 En **Alarm** i en **Kritisk stilling** der brukeren fant et trekk som holder.
 
 **Sett**:
-En **Alarm** i en **Kritisk stilling** der trekket brukeren spilte, ikke holder. Brukeren så at det var noe, men fant det ikke.
+En **Alarm** i en **Kritisk stilling** der trekket brukeren spilte, ikke holder, eller der brukeren trakk alarmen tilbake. Brukeren så at det var noe, men fant det ikke.
 
 **Bom**:
 En **Kritisk stilling** som gikk forbi uten **Alarm**. Partiet stopper, og brukeren kan prøve å finne trekket eller se svaret; bommen står uansett.
 _Avoid_: Glipp (det er en feil i partianalysen)
 
 **Falsk alarm**:
-En **Alarm** i en stilling som ikke var kritisk, også når trekket brukeren spilte holder.
+En **Alarm** i en stilling som ikke var kritisk, også når trekket brukeren spilte holder, og også når alarmen ble trukket tilbake.
 
 **Årvåkenhet**:
 Andelen av de **Kritiske stillingene** i partiet der brukeren slo **Alarm**: **Treff** og **Sett** delt på alle de kritiske. **Falske alarmer** teller ikke med, men vises ved siden av.
 _Avoid_: Score, treffprosent
+
+**Presisjon**:
+Andelen av **Alarmene** som var i en **Kritisk stilling**: **Treff** og **Sett** delt på alle alarmene, også de som ble trukket tilbake. Årvåkenhet og presisjon hører sammen: stopper man overalt, faller presisjonen, og stopper man aldri, faller årvåkenheten.
+_Avoid_: Nøyaktighet, treffsikkerhet
+
+**Sjanse**:
+En **Kritisk stilling** der motstanderens forrige trekk var en **Feil**, så den som er i trekket kan ta igjen for den.
+_Avoid_: Mulighet, taktikk
+
+**Trussel**:
+En **Kritisk stilling** som ikke er en **Sjanse**: noe må besvares, ellers går det galt. Begynnere overser oftere truslene enn sjansene, så de telles hver for seg.
+_Avoid_: Fare
+
+**Vaktbok**:
+Partiene brukeren har sett i vaktposten, med **Årvåkenhet**, **Presisjon** og **Sjanser** og **Trusler** hver for seg, både samlet for de siste partiene og parti for parti. Et parti lagres når det er slutt, eller når brukeren går fra det etter at noe har skjedd. Vaktboka er en del av **Fremdriften** og følger **Kontoen**.
+_Avoid_: Historikk, statistikk
+
+**Stige (i vaktposten)**:
+**Ratingen** og tempoet brukeren øver på, som vaktposten justerer selv. Hver rating har fire **Grader**: bronse i rolig tempo, sølv i vanlig, gull i raskt og krone i raskt med strengere krav. En grad vinnes når **Årvåkenheten** og **Presisjonen** begge er minst 60 % (75 % for kronen) i de siste partiene på trinnet, med minst 3 partier og 8 **Kritiske stillinger**. Kronen flytter stigen 100 opp, til bronse på neste rating. Er årvåkenheten under 30 %, går stigen ett trinn ned: en grad, eller 100 ned fra bronse. Stigen lagres ikke, men regnes ut av partiene i **Vaktboka** som er spilt på den; partier der brukeren valgte rating og tempo selv, flytter den ikke. Ikke det samme som **Stigen** i en **Åpning**.
+_Avoid_: Nivå, level, rangering
+
+**Grad (i vaktposten)**:
+Et trinn på **Stigen** i vaktposten: bronse, sølv, gull eller krone på en **Rating**. En grad som er vunnet, mistes ikke, selv om stigen senere går ned.

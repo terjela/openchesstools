@@ -1,8 +1,7 @@
 /*
- * Vaktposten. Alarmknappen er formet som knappen på en sjakklokke, i messing, og lunta under brettet
- * brenner ned mens stillingen står. Utfallene følger fargene i design.md: grønt (--aksent) for et treff,
+ * Vaktposten. Lunta under brettet brenner ned mens stillingen står. Utfallene følger fargene i design.md: grønt (--aksent) for et treff,
  * rødt (--feil) for en bom, advarselsfargen for det som er sett eller en falsk alarm. Messing er bare
- * fremheving: alarmen og brukerens eget trekk.
+ * fremheving: lunta, rammen mens brukeren svarer, og brukerens eget trekk.
  */
 
 .vakt-start {
@@ -232,64 +231,72 @@
 
 .vakt-alarmrad {
   display: flex;
-  align-items: center;
-  gap: 16px;
+  flex-direction: column;
+  gap: 8px;
 }
 
 /*
- * Alarmknappen som knappen på en sjakklokke: en messingtopp på en mørk sokkel. Den trykkes ned når man
- * slår alarm. Messing er pynt her, ikke et svar.
+ * Alarmknappen: en bred, flat knapp i blekkfarge under brettet, så den er lett å treffe uten å se. Den
+ * tynne innerste linjen gir den dobbel ramme, som boksene i en trykt bok. I mørkt tema blir blekket
+ * elfenben.
  */
 .vakt-alarm {
-  position: relative;
-  flex: none;
-  width: 132px;
-  height: 64px;
-  padding: 0;
+  width: 100%;
+  min-height: 56px;
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
   border: 0;
-  border-radius: 10px 10px 8px 8px;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--tekst-fast) 82%, var(--messing)), var(--tekst-fast));
-  box-shadow: 0 6px 0 -1px color-mix(in srgb, var(--tekst-fast) 70%, black), 0 10px 18px -8px rgb(0 0 0 / 0.5);
+  border-radius: 6px;
+  background: var(--tekst);
+  color: var(--flate);
+  box-shadow:
+    inset 0 0 0 3px var(--tekst),
+    inset 0 0 0 4px color-mix(in srgb, var(--flate) 45%, transparent);
+  font: var(--skrift-tittel-vekt) 22px/1 var(--skrift-tittel);
+  letter-spacing: 0.02em;
   cursor: pointer;
-  transition: transform 0.08s, box-shadow 0.08s;
+  transition: background 0.15s, transform 0.08s;
 }
 
-.vakt-alarm-topp {
-  position: absolute;
-  inset: 6px 10px 18px;
-  border-radius: 8px 8px 4px 4px;
-  background:
-    radial-gradient(120% 90% at 50% 0%, rgb(255 244 210 / 0.65), transparent 55%),
-    linear-gradient(180deg, color-mix(in srgb, var(--messing) 80%, white), var(--messing) 55%, color-mix(in srgb, var(--messing) 70%, black));
-  box-shadow: 0 2px 0 color-mix(in srgb, var(--messing) 55%, black);
-}
-
-.vakt-alarm-tekst {
-  position: absolute;
-  inset: auto 0 2px;
-  font: 700 12px var(--skrift);
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: #f3e7c6;
-}
-
-.vakt-alarm:hover:not(:disabled) .vakt-alarm-topp {
-  filter: brightness(1.06);
+.vakt-alarm:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--tekst) 88%, var(--messing));
 }
 
 .vakt-alarm:active:not(:disabled) {
-  transform: translateY(4px);
-  box-shadow: 0 2px 0 -1px color-mix(in srgb, var(--tekst-fast) 70%, black), 0 4px 10px -6px rgb(0 0 0 / 0.5);
+  transform: translateY(1px);
 }
 
 .vakt-alarm:focus-visible {
-  outline: 2px solid var(--aksent);
-  outline-offset: 4px;
+  outline: 2px solid var(--messing);
+  outline-offset: 3px;
 }
 
 .vakt-alarm:disabled {
   cursor: default;
-  opacity: 0.55;
+  opacity: 0.4;
+}
+
+.vakt-tast {
+  padding: 3px 8px;
+  border: 1px solid color-mix(in srgb, var(--flate) 40%, transparent);
+  border-radius: 4px;
+  font: 400 12px var(--skrift-notasjon);
+  letter-spacing: 0;
+  opacity: 0.75;
+}
+
+.knapp .vakt-tast {
+  margin-left: 10px;
+  border-color: var(--linje-sterk);
+  color: var(--dempet);
+  opacity: 1;
+}
+
+.vakt-alarmrad .vakt-hjelp {
+  text-align: center;
 }
 
 .vakt-panel {
@@ -443,17 +450,110 @@
   color: var(--feil);
 }
 
-.vakt-teller.arvakenhet {
+.vakt-andeler {
   margin-left: auto;
+  display: flex;
+  gap: 18px;
 }
 
-.vakt-stort-tall {
+/* Arten av en kritisk stilling: en liten stikktittel ved utfallet, som i en trykt bok. */
+.vakt-art {
+  font: 600 12px var(--skrift);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--messing-tekst);
+}
+
+/* Årvåkenhet og presisjon som to store tall side om side, i tittelskriften. */
+.vakt-tall {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 32px;
+}
+
+.vakt-tall p {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  color: var(--dempet);
+  font-size: 14px;
+}
+
+.vakt-tall span {
+  font: var(--skrift-tittel-vekt) 44px/1.05 var(--skrift-tittel);
+  color: var(--tekst);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Sjanser og trusler hver for seg: hvor mange av dem brukeren stoppet i. */
+.vakt-arter {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.vakt-arter li {
+  display: grid;
+  grid-template-columns: 72px minmax(60px, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+}
+
+.vakt-art-stolpe {
+  height: 8px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--aksent) calc(var(--andel) * 100%), var(--linje) 0);
+}
+
+.vakt-art-tall {
+  font: 500 14px var(--skrift-notasjon);
+  font-variant-numeric: tabular-nums;
   color: var(--dempet);
 }
 
-.vakt-stort-tall span {
-  font: var(--skrift-tittel-vekt) 44px/1 var(--skrift-tittel);
-  color: var(--tekst);
+.vakt-vaktbok {
+  gap: 12px;
+  border-top: 3px double var(--linje-sterk);
+  animation: vakt-inn 0.5s 0.15s ease both;
+}
+
+.vakt-vaktbok h2 {
+  margin: 0;
+}
+
+/* Loggen over partiene: linjer som i en protokoll, tallene i notasjonsskriften. */
+.vakt-logg {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.vakt-logg th {
+  padding: 6px 8px 6px 0;
+  border-bottom: 1px solid var(--linje-sterk);
+  color: var(--dempet);
+  font-weight: 600;
+  font-size: 12px;
+  text-align: left;
+}
+
+.vakt-logg td {
+  padding: 8px 8px 8px 0;
+  border-bottom: 1px solid var(--linje);
+  font-variant-numeric: tabular-nums;
+}
+
+.vakt-logg td:nth-child(n + 4),
+.vakt-logg th:nth-child(n + 4) {
+  text-align: right;
+}
+
+.vakt-logg td:nth-child(n + 4) {
+  font-family: var(--skrift-notasjon);
 }
 
 .vakt-oyeblikk {
@@ -538,11 +638,241 @@
   }
 }
 
+/* ---------------------------------------------------------------- stigen */
+
+/* Stigen på oppsettsiden: ratingen som et stort tall, gradene som fire medaljer på rad, og målerne mot
+   neste grad. Den står mellom doble linjer, som et avsnitt i en trykt bok. */
+.vakt-stige {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 0;
+  border-block: 3px double var(--linje-sterk);
+}
+
+.vakt-stige p {
+  margin: 0;
+}
+
+.vakt-stige-topp {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+
+.vakt-stige-elo {
+  display: flex;
+  flex-direction: column;
+  color: var(--dempet);
+  font-size: 14px;
+}
+
+.vakt-stige-elo span {
+  font: var(--skrift-tittel-vekt) 44px/1.05 var(--skrift-tittel);
+  color: var(--tekst);
+  font-variant-numeric: tabular-nums;
+}
+
+.vakt-grader {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  gap: 4px;
+}
+
+.vakt-grader li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 52px;
+  padding: 6px 2px 4px;
+  border-radius: 6px;
+  font-size: 12px;
+  color: var(--dempet);
+}
+
+/* Graden brukeren øver mot er merket med en grønn ramme. */
+.vakt-grader li.aktiv {
+  color: var(--tekst);
+  box-shadow: inset 0 0 0 1.5px var(--aksent);
+}
+
+.vakt-stige-neste {
+  font: var(--skrift-tittel-vekt) 19px/1.3 var(--skrift-tittel);
+}
+
+/* Medaljene: metallet når graden er vunnet, ellers bare et stiplet omriss. Metallene følger ikke temaet. */
+.vakt-medalje {
+  flex: none;
+  overflow: visible;
+  --metall: var(--bronse);
+  --metall-lys: var(--bronse-lys);
+  --metall-kant: var(--bronse-kant);
+}
+
+.vakt-medalje.grad-solv {
+  --metall: var(--solv);
+  --metall-lys: var(--solv-glans);
+  --metall-kant: var(--solv-kant);
+}
+
+.vakt-medalje.grad-gull,
+.vakt-medalje.grad-krone {
+  --metall: var(--gull);
+  --metall-lys: var(--gull-lys);
+  --metall-kant: var(--gull-kant);
+}
+
+.vakt-medalje-ring,
+.vakt-medalje-flate,
+.vakt-medalje-krone {
+  fill: none;
+  stroke: var(--linje-sterk);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 2.5;
+  stroke-linejoin: round;
+}
+
+.vakt-medalje-krone {
+  stroke-dasharray: none;
+  stroke-width: 1;
+}
+
+.vakt-medalje.vunnet .vakt-medalje-ring {
+  fill: var(--metall);
+  stroke: var(--metall-kant);
+  stroke-dasharray: none;
+}
+
+.vakt-medalje.vunnet .vakt-medalje-flate {
+  fill: var(--metall-lys);
+  stroke: var(--metall-kant);
+  stroke-width: 1;
+  stroke-dasharray: none;
+}
+
+.vakt-medalje.vunnet .vakt-medalje-krone {
+  fill: var(--gull-lys);
+  stroke: var(--gull-kant);
+  stroke-dasharray: none;
+}
+
+/* Målerne mot kravet: stolpen fylles grønt når kravet er nådd, ellers i blekk, og en strek viser kravet. */
+.vakt-fremdrift {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.vakt-krav {
+  display: grid;
+  grid-template-columns: 92px minmax(60px, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+}
+
+.vakt-krav-stolpe {
+  position: relative;
+  height: 8px;
+  border-radius: 4px;
+  --fyll: var(--linje-sterk);
+  background: linear-gradient(90deg, var(--fyll) calc(var(--andel) * 100%), var(--linje) 0);
+}
+
+.vakt-krav.nadd .vakt-krav-stolpe {
+  --fyll: var(--aksent);
+}
+
+.vakt-krav-stolpe::after {
+  content: '';
+  position: absolute;
+  left: calc(var(--mal) * 100%);
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--tekst);
+}
+
+.vakt-krav-tall {
+  white-space: nowrap;
+  font: 500 14px var(--skrift-notasjon);
+  font-variant-numeric: tabular-nums;
+  color: var(--dempet);
+}
+
+.vakt-krav.nadd .vakt-krav-tall {
+  color: var(--aksent);
+}
+
+/* På smale skjermer står stolpen under navnet og tallet. */
+@media (max-width: 480px) {
+  .vakt-krav {
+    grid-template-columns: 1fr auto;
+    grid-template-areas: 'navn tall' 'stolpe stolpe';
+    gap: 6px 12px;
+  }
+
+  .vakt-krav-stolpe {
+    grid-area: stolpe;
+  }
+
+  .vakt-krav-tall {
+    grid-area: tall;
+  }
+}
+
+/* Hva partiet gjorde med stigen, øverst i oppsummeringen. En ny grad får medaljen stor. */
+.vakt-stigeendring {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 0;
+  border-block: 3px double var(--linje-sterk);
+}
+
+.vakt-stigeendring > div {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.vakt-stigeendring p {
+  margin: 0;
+}
+
+.vakt-stigeendring.opp {
+  border-color: var(--messing);
+}
+
+.vakt-stigeendring.opp .vakt-medalje {
+  animation: vakt-medalje-inn 0.6s cubic-bezier(0.2, 1.5, 0.4, 1);
+}
+
+.vakt-stigeendring-tittel {
+  font: var(--skrift-tittel-vekt) 26px/1.15 var(--skrift-tittel);
+}
+
+@keyframes vakt-medalje-inn {
+  from {
+    transform: scale(0.4) rotate(-20deg);
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .vakt-start,
   .vakt-panel,
   .vakt-avsloring,
-  .vakt-oppsummering {
+  .vakt-oppsummering,
+  .vakt-vaktbok,
+  .vakt-stigeendring.opp .vakt-medalje {
     animation: none;
   }
 

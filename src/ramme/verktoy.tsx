@@ -66,10 +66,9 @@ export const verktoy: Verktoy[] = [
       return tekst.vaktpost.beskrivelse;
     },
     Komponent: lazy(() => import('../verktoy/vaktpost/Vaktpost')),
-    // Vaktposten lagrer ingenting ennå (ADR 0016).
-    eksporter: async () => null,
-    importer: async () => {},
-    slett: async () => {},
-    send: async () => true,
+    eksporter: async () => (await import('../verktoy/vaktpost/lager')).eksporter(),
+    importer: async (data) => (await import('../verktoy/vaktpost/lager')).importer(data),
+    slett: async () => (await import('../verktoy/vaktpost/lager')).slett(),
+    send: async () => (await import('../verktoy/vaktpost/lager')).sendAlt(),
   },
 ];

@@ -22,7 +22,9 @@ Grensen er målt på fire partier mellom Maia på 1200 (201 stillinger): med 25 
 
 ## Utfallene
 
-En alarm i en kritisk stilling er et **Treff** om trekket holder, og **Sett** om det ikke gjør det. En kritisk stilling uten alarm er en **Bom**, og en alarm i en stilling som ikke er kritisk, er en **Falsk alarm**. **Årvåkenheten** er andelen av de kritiske stillingene brukeren stoppet i. Alarmen kan ikke angres, ellers kunne man stoppet overalt uten å betale for det.
+En alarm i en kritisk stilling er et **Treff** om trekket holder, og **Sett** om det ikke gjør det. En kritisk stilling uten alarm er en **Bom**, og en alarm i en stilling som ikke er kritisk, er en **Falsk alarm**. **Årvåkenheten** er andelen av de kritiske stillingene brukeren stoppet i.
+
+Ser brukeren etter et stopp at det ikke var noe likevel, kan alarmen trekkes tilbake uten å spille et trekk, og partiet går videre. Den teller fortsatt, ellers kunne man stoppet overalt uten å betale for det: som falsk alarm, eller som sett hvis stillingen var kritisk. I det siste tilfellet var stoppet riktig, så det ville vært galt å kalle det falsk, og brukeren får se hva som var der.
 
 ## Brettet snus ikke
 
@@ -41,5 +43,8 @@ Vurderingsstolpen og pilene ville avslørt at noe har skjedd. Stockfish sin vurd
 ## Consequences
 
 - Det første partiet venter til Maia er lastet ned (rundt 15 MB, som i partianalysen).
-- Ingenting lagres ennå, verken rating, valg eller resultater. Å følge årvåkenheten over tid hører til et senere steg, og da i **Fremdriften**.
+- Hvordan det gikk, lagres i **Vaktboka**, som en del av **Fremdriften** som følger kontoen (ADR 0010, 0012): én rad per parti med rating, tempo og utfallet i hver kritisk stilling, og valgene som én rad. Det er lite data, så det ligger i localStorage med en utboks til kontoen, i stedet for i IndexedDB som i åpningstreneren.
+- Hver kritisk stilling er en **Sjanse** (motstanderens forrige trekk var en feil) eller en **Trussel**, og de telles hver for seg. Vaktboka viser dem sammen med **Presisjonen**, andelen av alarmene som var riktige, så det aldri lønner seg å stoppe overalt.
+- Vaktposten har én **Stige** som justerer rating og tempo selv. Den regnes ut av partiene i vaktboka hver gang, i stedet for å lagres, så den følger kontoen og sikkerhetskopien uten egen synkronisering, og to enheter kan ikke få hver sin stige. Et parti som ikke passer trinnet stigen står på (for eksempel spilt på en annen enhet før synkroniseringen), hoppes over. Kravet ser på de siste partiene på trinnet, ikke alle, så en dårlig start kan tas igjen. Det krever både årvåkenhet og presisjon, så det lønner seg ikke å stoppe overalt for å komme opp. Brukeren kan fortsatt velge rating og tempo selv; de partiene flytter ikke stigen.
+- Bestemt, men ikke laget ennå: **Rekken** blir felles for alle verktøyene.
 - Det som partianalysen og vaktposten deler (feilgrensen og trekkene innen rekkevidde), ligger i `src/motor/rekkevidde.ts`, og trekkhjelperne i `src/brett/trekk.ts`, så verktøyene ikke er avhengige av hverandre.

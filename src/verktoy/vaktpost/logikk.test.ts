@@ -5,10 +5,13 @@ import type { Motorvurdering } from '../../motor/rekkevidde';
 import {
   AVGJORT_ETTER,
   MAKS_HALVTREKK,
+  artAv,
   arvakenhet,
   erAvgjort,
   etterAlarm,
   holderTrekket,
+  presisjon,
+  sammendrag,
   sluttIStillingen,
   tomTelling,
   trekkFra,
@@ -111,5 +114,43 @@ describe('slutten på partiet', () => {
     expect(erAvgjort(hvitVinner)).toBe(true);
     expect(erAvgjort(hvitVinner.slice(0, -1))).toBe(false);
     expect(erAvgjort(Array.from({ length: 10 }, () => 0.99))).toBe(false);
+  });
+});
+
+describe('sjanser og trusler', () => {
+  const v = (cp: number) =>
+    vurder({ uci: 'e2e4', cp }, vurdert([['e2e4', cp]]), mennesker([['e2e4', 1]]))!;
+
+  it('er en sjanse når motstanderens forrige trekk var en feil', () => {
+    // Før trekket sto motstanderen likt; etter trekket står den som er i trekket tre bønder bedre.
+    expect(artAv(v(0), v(300))).toBe('sjanse');
+  });
+
+  it('er en trussel når motstanderens trekk holdt', () => {
+    expect(artAv(v(20), v(-20))).toBe('trussel');
+    expect(artAv(undefined, v(0))).toBe('trussel');
+  });
+});
+
+describe('presisjon og sammendrag', () => {
+  it('presisjon er andelen av alarmene som var riktige', () => {
+    expect(presisjon(tomTelling())).toBeNull();
+    expect(presisjon({ treff: 2, sett: 1, bom: 4, falsk: 1 })).toBe(0.75);
+  });
+
+  it('regner flere partier som ett, og sjanser og trusler hver for seg', () => {
+    const s = sammendrag([
+      { kritiske: [{ art: 'sjanse', utfall: 'treff' }, { art: 'trussel', utfall: 'bom' }], falske: 1 },
+      { kritiske: [{ art: 'trussel', utfall: 'sett' }, { art: 'trussel', utfall: 'bom' }], falske: 0 },
+    ]);
+    expect(s).toMatchObject({ partier: 2, kritiske: 4, antallSjanser: 1, antallTrusler: 3 });
+    expect(s.arvakenhet).toBe(0.5);
+    expect(s.presisjon).toBeCloseTo(2 / 3);
+    expect(s.sjanser).toBe(1);
+    expect(s.trusler).toBeCloseTo(1 / 3);
+  });
+
+  it('har ingen tall uten kritiske stillinger og alarmer', () => {
+    expect(sammendrag([{ kritiske: [], falske: 0 }])).toMatchObject({ arvakenhet: null, presisjon: null, sjanser: null });
   });
 });

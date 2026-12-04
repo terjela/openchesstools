@@ -1,4 +1,21 @@
 :root {
+  /* Metallene i gradene (bronse, sølv, gull) er felles for belønningene i alle verktøy. Som brikkefargene
+     følger de ikke temaet. Hvert metall har midt, lys, glans, mørk og en kant. */
+  --bronse: #b9773f;
+  --bronse-lys: #e3b083;
+  --solv: #8d99a6;
+  --solv-lys: #d5dde4;
+  --gull: #d9a514;
+  --gull-lys: #f7dc7a;
+  --bronse-mork: #7d4a1f;
+  --bronse-kant: #5a3313;
+  --solv-glans: #eef2f5;
+  --solv-mork: #6f7b87;
+  --solv-kant: #4b5661;
+  --gull-glans: #fff0b0;
+  --gull-mork: #93680c;
+  --gull-kant: #6e4d06;
+
   /* Sjakkboka: elfenbensfarget papir, blekk i flaskegrønt og messing som skarp aksent (docs/design.md). */
   --bakgrunn: #ebe3cf;
   --flate: #f8f3e7;
@@ -184,12 +201,13 @@ a {
 .topp-inn {
   padding-block: 12px;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 12px 28px;
 }
 
 .merke {
+  flex: none;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -207,16 +225,43 @@ a {
   display: block;
 }
 
+/* Toppen er alltid én rad. Er det ikke plass til alle fanene, ruller de sidelengs i stedet for å bryte
+   linjen. */
 .topp-nav {
   flex: 1;
+  min-width: 0;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  /* Plass til fokusrammen, som ellers klippes av rullefeltet, uten at toppen blir høyere. */
+  padding: 2px;
+  margin-block: -2px;
+}
+
+/* Fanene toner ut mot den kanten det er mer å rulle til, så man ser at de fortsetter. Uten rulling
+   (alt får plass) er tidslinjen ikke aktiv, og ingenting tones. Den aktive fanen rulles frem av Faner
+   i Ramme.tsx. */
+@supports (animation-timeline: scroll()) {
+  .topp-nav {
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 var(--fane-kant-v),
+      #000 calc(100% - var(--fane-kant-h)),
+      transparent
+    );
+    animation: fanekanter linear both;
+    animation-timeline: scroll(self inline);
+  }
 }
 
 /* Den aktive fanen har en messingstrek under seg, som vokser frem fra midten når den blir aktiv. */
 .fane {
   position: relative;
+  flex: none;
+  white-space: nowrap;
   padding: 10px 14px;
   color: var(--dempet);
   font-size: 15px;
@@ -859,27 +904,10 @@ select.sprakvalg {
   font-weight: 600;
 }
 
-/* Smal skjerm: toppfeltet blir én rad. Merkenavnet skjules (logoen står), kontoknappen viser bare
-   forbokstaven, og fanene ruller sidelengs i stedet for å bryte linjen. */
-@media (max-width: 640px) {
+/* Mellomstore skjermer: merkenavnet skjules (logoen står), så fanene får plass. */
+@media (max-width: 1000px) {
   .topp-inn {
-    padding-inline: 12px;
-    padding-block: 4px;
-    flex-wrap: nowrap;
-    gap: 6px;
-  }
-
-  .merke {
-    flex: none;
-    min-height: 40px;
-  }
-
-  .stikk {
-    letter-spacing: 0.08em;
-  }
-
-  .stikk::before {
-    display: none;
+    gap: 12px 16px;
   }
 
   .merke-navn {
@@ -891,31 +919,31 @@ select.sprakvalg {
     clip-path: inset(50%);
     white-space: nowrap;
   }
+}
 
-  .topp-nav {
-    min-width: 0;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    /* Plass til fokusrammen, som ellers klippes av rullefeltet. */
-    padding: 2px;
+/* Smal skjerm: toppfeltet blir lavere, og kontoknappen viser bare forbokstaven. */
+@media (max-width: 640px) {
+  .topp-inn {
+    padding-inline: 12px;
+    padding-block: 4px;
+    gap: 6px;
   }
 
-  /* Fanene toner ut mot den kanten det er mer å rulle til, så man ser at de fortsetter. Uten
-     rulling (alt får plass) er tidslinjen ikke aktiv, og ingenting tones. Den aktive fanen rulles
-     frem av Faner i Ramme.tsx. */
-  @supports (animation-timeline: scroll()) {
-    .topp-nav {
-      mask-image: linear-gradient(
-        to right,
-        transparent,
-        #000 var(--fane-kant-v),
-        #000 calc(100% - var(--fane-kant-h)),
-        transparent
-      );
-      animation: fanekanter linear both;
-      animation-timeline: scroll(self inline);
-    }
+  .merke {
+    min-height: 40px;
+  }
+
+  .stikk {
+    letter-spacing: 0.08em;
+  }
+
+  .stikk::before {
+    display: none;
+  }
+
+  /* Toppen er lav her, så fanene får beholde plassen til fokusrammen. */
+  .topp-nav {
+    margin-block: 0;
   }
 
   .fane {
