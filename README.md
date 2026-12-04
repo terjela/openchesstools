@@ -13,7 +13,7 @@ npm run dev
 
 `npm run dev` og `npm run build` henter åpningsdataene (`stillinger.bin` og `tekster.json`, rundt 16 MB) fra en GitHub-release første gang. De er for store til git (ADR 0006, 0008).
 
-De henter også Maia-3 (`public/maia/maia3-5m.fp16.onnx`, 11 MB) fra Hugging Face, som partianalysen bruker (ADR 0015). Filen er låst til en fast revisjon og sjekkes mot sha-256 i `scripts/hent-maia.mjs`.
+De henter også Maia-3 (`public/maia/maia3-5m.fp16.onnx`, 11 MB) fra Hugging Face, som partianalysen og vaktposten bruker (ADR 0015, 0016). Filen er låst til en fast revisjon og sjekkes mot sha-256 i `scripts/hent-maia.mjs`.
 
 ## Åpningsdata
 

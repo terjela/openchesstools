@@ -236,3 +236,34 @@ _Avoid_: Menneskelig beste trekk, anbefalt trekk
 **Sidelinje**:
 Trekk brukeren prøver i partianalysen i stedet for det som ble spilt, fra en stilling i partiet. Motstanderen svarer med det vanligste trekket på sin **Rating**, så man ser hvordan det kunne gått. Sidelinjer lagres ikke.
 _Avoid_: Variant, utforskning
+
+### Vaktposten
+
+**Vaktpost**:
+Et **Verktøy** der et parti mellom to spillere på samme **Rating** spilles trekk for trekk foran brukeren, i et fast tempo. Brukeren slår **Alarm** når en av sidene står i en **Kritisk stilling**, og viser trekket. Partiet spilles av Maia, og ingenting lagres (ADR 0016). Brettet snus ikke: brukeren ser fra én farge og må også se motstanderens trusler.
+_Avoid_: Taktikktrener, oppgaver
+
+**Kritisk stilling**:
+En stilling der minst 30 % av spillerne på **Ratingen** gjør en **Feil**, og et trekk som holder er **Innen rekkevidde**. Det kan være en sjanse etter en feil fra motstanderen eller en trussel som må besvares; vaktposten skiller ikke på dem. En stilling der nesten alle finner trekket, som et vanlig tilbakeslag, er ikke kritisk.
+_Avoid_: Taktisk stilling, øyeblikk, felle (det er når de fleste går feil)
+
+**Alarm**:
+At brukeren stopper partiet i stillingen på brettet. Brukeren må da spille et trekk for den som er i trekket; alarmen kan ikke trekkes tilbake. Først etter trekket får brukeren vite om stillingen var kritisk.
+_Avoid_: Pause
+
+**Treff**:
+En **Alarm** i en **Kritisk stilling** der brukeren fant et trekk som holder.
+
+**Sett**:
+En **Alarm** i en **Kritisk stilling** der trekket brukeren spilte, ikke holder. Brukeren så at det var noe, men fant det ikke.
+
+**Bom**:
+En **Kritisk stilling** som gikk forbi uten **Alarm**. Partiet stopper, og brukeren kan prøve å finne trekket eller se svaret; bommen står uansett.
+_Avoid_: Glipp (det er en feil i partianalysen)
+
+**Falsk alarm**:
+En **Alarm** i en stilling som ikke var kritisk, også når trekket brukeren spilte holder.
+
+**Årvåkenhet**:
+Andelen av de **Kritiske stillingene** i partiet der brukeren slo **Alarm**: **Treff** og **Sett** delt på alle de kritiske. **Falske alarmer** teller ikke med, men vises ved siden av.
+_Avoid_: Score, treffprosent
