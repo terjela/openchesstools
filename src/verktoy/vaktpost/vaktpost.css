@@ -1,8 +1,7 @@
 /*
- * Vaktposten. Alarmknappen er formet som knappen på en sjakklokke, i messing, og lunta under brettet
- * brenner ned mens stillingen står. Utfallene følger fargene i design.md: grønt (--aksent) for et treff,
+ * Vaktposten. Lunta under brettet brenner ned mens stillingen står. Utfallene følger fargene i design.md: grønt (--aksent) for et treff,
  * rødt (--feil) for en bom, advarselsfargen for det som er sett eller en falsk alarm. Messing er bare
- * fremheving: alarmen og brukerens eget trekk.
+ * fremheving: lunta, rammen mens brukeren svarer, og brukerens eget trekk.
  */
 
 .vakt-start {
@@ -232,64 +231,72 @@
 
 .vakt-alarmrad {
   display: flex;
-  align-items: center;
-  gap: 16px;
+  flex-direction: column;
+  gap: 8px;
 }
 
 /*
- * Alarmknappen som knappen på en sjakklokke: en messingtopp på en mørk sokkel. Den trykkes ned når man
- * slår alarm. Messing er pynt her, ikke et svar.
+ * Alarmknappen: en bred, flat knapp i blekkfarge under brettet, så den er lett å treffe uten å se. Den
+ * tynne innerste linjen gir den dobbel ramme, som boksene i en trykt bok. I mørkt tema blir blekket
+ * elfenben.
  */
 .vakt-alarm {
-  position: relative;
-  flex: none;
-  width: 132px;
-  height: 64px;
-  padding: 0;
+  width: 100%;
+  min-height: 56px;
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
   border: 0;
-  border-radius: 10px 10px 8px 8px;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--tekst-fast) 82%, var(--messing)), var(--tekst-fast));
-  box-shadow: 0 6px 0 -1px color-mix(in srgb, var(--tekst-fast) 70%, black), 0 10px 18px -8px rgb(0 0 0 / 0.5);
+  border-radius: 6px;
+  background: var(--tekst);
+  color: var(--flate);
+  box-shadow:
+    inset 0 0 0 3px var(--tekst),
+    inset 0 0 0 4px color-mix(in srgb, var(--flate) 45%, transparent);
+  font: var(--skrift-tittel-vekt) 22px/1 var(--skrift-tittel);
+  letter-spacing: 0.02em;
   cursor: pointer;
-  transition: transform 0.08s, box-shadow 0.08s;
+  transition: background 0.15s, transform 0.08s;
 }
 
-.vakt-alarm-topp {
-  position: absolute;
-  inset: 6px 10px 18px;
-  border-radius: 8px 8px 4px 4px;
-  background:
-    radial-gradient(120% 90% at 50% 0%, rgb(255 244 210 / 0.65), transparent 55%),
-    linear-gradient(180deg, color-mix(in srgb, var(--messing) 80%, white), var(--messing) 55%, color-mix(in srgb, var(--messing) 70%, black));
-  box-shadow: 0 2px 0 color-mix(in srgb, var(--messing) 55%, black);
-}
-
-.vakt-alarm-tekst {
-  position: absolute;
-  inset: auto 0 2px;
-  font: 700 12px var(--skrift);
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: #f3e7c6;
-}
-
-.vakt-alarm:hover:not(:disabled) .vakt-alarm-topp {
-  filter: brightness(1.06);
+.vakt-alarm:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--tekst) 88%, var(--messing));
 }
 
 .vakt-alarm:active:not(:disabled) {
-  transform: translateY(4px);
-  box-shadow: 0 2px 0 -1px color-mix(in srgb, var(--tekst-fast) 70%, black), 0 4px 10px -6px rgb(0 0 0 / 0.5);
+  transform: translateY(1px);
 }
 
 .vakt-alarm:focus-visible {
-  outline: 2px solid var(--aksent);
-  outline-offset: 4px;
+  outline: 2px solid var(--messing);
+  outline-offset: 3px;
 }
 
 .vakt-alarm:disabled {
   cursor: default;
-  opacity: 0.55;
+  opacity: 0.4;
+}
+
+.vakt-tast {
+  padding: 3px 8px;
+  border: 1px solid color-mix(in srgb, var(--flate) 40%, transparent);
+  border-radius: 4px;
+  font: 400 12px var(--skrift-notasjon);
+  letter-spacing: 0;
+  opacity: 0.75;
+}
+
+.knapp .vakt-tast {
+  margin-left: 10px;
+  border-color: var(--linje-sterk);
+  color: var(--dempet);
+  opacity: 1;
+}
+
+.vakt-alarmrad .vakt-hjelp {
+  text-align: center;
 }
 
 .vakt-panel {

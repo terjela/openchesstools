@@ -248,21 +248,21 @@ En stilling der minst 30 % av spillerne på **Ratingen** gjør en **Feil**, og e
 _Avoid_: Taktisk stilling, øyeblikk, felle (det er når de fleste går feil)
 
 **Alarm**:
-At brukeren stopper partiet i stillingen på brettet. Brukeren må da spille et trekk for den som er i trekket; alarmen kan ikke trekkes tilbake. Først etter trekket får brukeren vite om stillingen var kritisk.
+At brukeren stopper partiet i stillingen på brettet. Brukeren spiller da et trekk for den som er i trekket, og får først etterpå vite om stillingen var kritisk. Ser brukeren at det ikke var noe likevel, kan alarmen trekkes tilbake uten å spille noe, og partiet går videre. Den teller likevel: som **Falsk alarm**, eller som **Sett** hvis stillingen var kritisk.
 _Avoid_: Pause
 
 **Treff**:
 En **Alarm** i en **Kritisk stilling** der brukeren fant et trekk som holder.
 
 **Sett**:
-En **Alarm** i en **Kritisk stilling** der trekket brukeren spilte, ikke holder. Brukeren så at det var noe, men fant det ikke.
+En **Alarm** i en **Kritisk stilling** der trekket brukeren spilte, ikke holder, eller der brukeren trakk alarmen tilbake. Brukeren så at det var noe, men fant det ikke.
 
 **Bom**:
 En **Kritisk stilling** som gikk forbi uten **Alarm**. Partiet stopper, og brukeren kan prøve å finne trekket eller se svaret; bommen står uansett.
 _Avoid_: Glipp (det er en feil i partianalysen)
 
 **Falsk alarm**:
-En **Alarm** i en stilling som ikke var kritisk, også når trekket brukeren spilte holder.
+En **Alarm** i en stilling som ikke var kritisk, også når trekket brukeren spilte holder, og også når alarmen ble trukket tilbake.
 
 **Årvåkenhet**:
 Andelen av de **Kritiske stillingene** i partiet der brukeren slo **Alarm**: **Treff** og **Sett** delt på alle de kritiske. **Falske alarmer** teller ikke med, men vises ved siden av.

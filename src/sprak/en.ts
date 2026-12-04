@@ -250,13 +250,14 @@ export const en: Tekst = {
     spillere: (elo: number) => `Two players around ${elo}`,
     gjorKlar: 'Preparing the game …',
     stopp: 'Stop',
-    stoppHjelp: 'or the space bar',
+    tast: 'Space',
     iTrekket: (hvit: boolean) => `${hvit ? 'White' : 'Black'} to move`,
     svarStopp: (hvit: boolean) => `What do you see? Play the move for ${hvit ? 'White' : 'Black'}.`,
     svarBom: (hvit: boolean) =>
       `There was something here, and the game moved on. Find the move for ${hvit ? 'White' : 'Black'}, or see the answer.`,
     venter: 'Evaluating the position …',
     visSvaret: 'Show the answer',
+    ingentingLikevel: 'Nothing after all',
     fortsett: 'Continue',
     utfall: { treff: 'Hit', sett: 'Seen', bom: 'Miss', falsk: 'False alarm' },
     antall: {
@@ -267,12 +268,13 @@ export const en: Tekst = {
     },
     utfallHjelp: {
       treff: 'You stopped in a critical position and found a move that holds.',
-      sett: 'You stopped in a critical position, but the move did not hold.',
+      sett: 'You stopped in a critical position, but did not find a move that holds.',
       bom: 'A critical position went by without you stopping.',
       falsk: 'You stopped where there was nothing special.',
     },
     treff: (trekk: string) => `You saw it, and ${trekk} holds.`,
     sett: (trekk: string) => `Right to stop, there was something here. But ${trekk} does not hold.`,
+    settUtenTrekk: 'Right to stop, there was something here. See what it was.',
     bom: 'There was something to see here.',
     bomProvd: (trekk: string, holdt: boolean) =>
       holdt ? `${trekk} holds. Next time you will see it while the game is running.` : `${trekk} does not hold either.`,
@@ -454,6 +456,7 @@ export const en: Tekst = {
       `Last time you played ${forrige} here. Coverage and mastery are now counted along ${nytt}, so the numbers may drop until you have been through the lines after it.`,
     visHint: 'Show hint',
     visSvaret: 'Show the answer',
+    ingentingLikevel: 'Nothing after all',
     henterHint: 'Getting a hint …',
     hintTekst: (felt: string) => `Hint: move the piece on ${felt}.`,
     svarTekst: (trekk: string) => `The answer: ${trekk}. Play it on the board.`,

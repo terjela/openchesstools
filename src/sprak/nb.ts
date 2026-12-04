@@ -258,13 +258,15 @@ export const nb = {
     spillere: (elo: number) => `To spillere rundt ${elo}`,
     gjorKlar: 'Gjør klar partiet …',
     stopp: 'Stopp',
-    stoppHjelp: 'eller mellomromstasten',
+    /** Tasten som også slår alarm. */
+    tast: 'Mellomrom',
     iTrekket: (hvit: boolean) => `${hvit ? 'Hvit' : 'Sort'} i trekket`,
     svarStopp: (hvit: boolean) => `Hva ser du? Spill trekket for ${hvit ? 'hvit' : 'sort'}.`,
     svarBom: (hvit: boolean) =>
       `Her var det noe, og partiet gikk videre. Finn trekket for ${hvit ? 'hvit' : 'sort'}, eller se svaret.`,
     venter: 'Vurderer stillingen …',
     visSvaret: 'Vis svaret',
+    ingentingLikevel: 'Ingenting likevel',
     fortsett: 'Fortsett',
     utfall: { treff: 'Treff', sett: 'Sett', bom: 'Bom', falsk: 'Falsk alarm' },
     antall: {
@@ -275,13 +277,14 @@ export const nb = {
     },
     utfallHjelp: {
       treff: 'Du stoppet i en kritisk stilling og fant et trekk som holder.',
-      sett: 'Du stoppet i en kritisk stilling, men trekket holdt ikke.',
+      sett: 'Du stoppet i en kritisk stilling, men fant ikke et trekk som holder.',
       bom: 'En kritisk stilling gikk forbi uten at du stoppet.',
       falsk: 'Du stoppet der det ikke var noe spesielt.',
     },
     /** Trekkene er allerede i SAN med norske brikkebokstaver. */
     treff: (trekk: string) => `Du så det, og ${trekk} holder.`,
     sett: (trekk: string) => `Riktig å stoppe, for her var det noe. Men ${trekk} holder ikke.`,
+    settUtenTrekk: 'Riktig å stoppe, for her var det noe. Se hva det var.',
     bom: 'Her var det noe å se.',
     bomProvd: (trekk: string, holdt: boolean) =>
       holdt ? `${trekk} holder. Neste gang ser du det mens partiet går.` : `${trekk} holder ikke heller.`,
@@ -471,6 +474,7 @@ export const nb = {
       `Sist spilte du ${forrige} her. Dekning og mestring regnes nå langs ${nytt}, så tallene kan falle til du har vært gjennom linjene etter det.`,
     visHint: 'Vis hint',
     visSvaret: 'Vis svaret',
+    ingentingLikevel: 'Ingenting likevel',
     henterHint: 'Henter hint …',
     hintTekst: (felt: string) => `Hint: flytt brikken på ${felt}.`,
     svarTekst: (trekk: string) => `Svaret: ${trekk}. Spill det på brettet.`,

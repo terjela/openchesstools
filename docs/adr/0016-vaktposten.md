@@ -22,7 +22,9 @@ Grensen er målt på fire partier mellom Maia på 1200 (201 stillinger): med 25 
 
 ## Utfallene
 
-En alarm i en kritisk stilling er et **Treff** om trekket holder, og **Sett** om det ikke gjør det. En kritisk stilling uten alarm er en **Bom**, og en alarm i en stilling som ikke er kritisk, er en **Falsk alarm**. **Årvåkenheten** er andelen av de kritiske stillingene brukeren stoppet i. Alarmen kan ikke angres, ellers kunne man stoppet overalt uten å betale for det.
+En alarm i en kritisk stilling er et **Treff** om trekket holder, og **Sett** om det ikke gjør det. En kritisk stilling uten alarm er en **Bom**, og en alarm i en stilling som ikke er kritisk, er en **Falsk alarm**. **Årvåkenheten** er andelen av de kritiske stillingene brukeren stoppet i.
+
+Ser brukeren etter et stopp at det ikke var noe likevel, kan alarmen trekkes tilbake uten å spille et trekk, og partiet går videre. Den teller fortsatt, ellers kunne man stoppet overalt uten å betale for det: som falsk alarm, eller som sett hvis stillingen var kritisk. I det siste tilfellet var stoppet riktig, så det ville vært galt å kalle det falsk, og brukeren får se hva som var der.
 
 ## Brettet snus ikke
 

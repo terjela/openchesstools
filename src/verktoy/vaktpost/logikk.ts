@@ -74,9 +74,11 @@ export const holderTrekket = (s: Stillingsvurdering, v: Motorvurdering) => sjans
 /**
  * Hvordan et øyeblikk i partiet gikk:
  * - **Treff**: brukeren slo alarm i en kritisk stilling og fant et trekk som holder.
- * - **Sett**: brukeren slo alarm i en kritisk stilling, men trekket holder ikke.
+ * - **Sett**: brukeren slo alarm i en kritisk stilling, men spilte et trekk som ikke holder, eller
+ *   trakk alarmen tilbake.
  * - **Bom**: en kritisk stilling gikk forbi uten alarm.
- * - **Falsk alarm**: brukeren slo alarm der stillingen ikke var kritisk.
+ * - **Falsk alarm**: brukeren slo alarm der stillingen ikke var kritisk, også når alarmen ble trukket
+ *   tilbake.
  */
 export type Utfall = 'treff' | 'sett' | 'bom' | 'falsk';
 

@@ -172,12 +172,12 @@ function Partivisning({ oppsett, onNytt, onAvslutt }: { oppsett: Oppsett; onNytt
   const videre = () => (vist < parti.trekk.length ? ga(vist + 1) : parti.slutt ? ferdig() : undefined);
 
   // Klokka: hver stilling står i tempoet, og så går partiet videre. En kritisk stilling som går forbi
-  // uten alarm, stopper partiet.
+  // uten alarm, stopper partiet. I utgangsstillingen er det ingenting å se, så første trekk kommer straks.
   const vurdering = parti.vurderinger[vist];
   const harNeste = vist < parti.trekk.length || (parti.slutt !== null && vist === sist);
   useEffect(() => {
     if (fase.navn !== 'spiller' || vurdering === undefined || !harNeste || parti.feil) return;
-    const igjen = TEMPO[tempo] - (performance.now() - visTid.current);
+    const igjen = vist === 0 ? 0 : TEMPO[tempo] - (performance.now() - visTid.current);
     const id = setTimeout(() => {
       if (vurdering?.kritisk) {
         setOyeblikk((o) => [...o, { i: vist, utfall: 'bom', svar: null }]);
@@ -194,6 +194,7 @@ function Partivisning({ oppsett, onNytt, onAvslutt }: { oppsett: Oppsett; onNytt
   useEffect(() => {
     const tast = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLButtonElement) return;
+      if (e.key === 'Escape') return trekkTilbake();
       if (e.key !== ' ' && e.key !== 'Enter') return;
       if (fase.navn === 'spiller' && e.key === ' ') {
         e.preventDefault();
@@ -226,6 +227,18 @@ function Partivisning({ oppsett, onNytt, onAvslutt }: { oppsett: Oppsett; onNytt
     setFase({ navn: 'avslort', oyeblikk: nytt });
   }
 
+  /**
+   * Brukeren trekker alarmen tilbake uten å spille noe. Det teller som en falsk alarm, og partiet går
+   * videre. Var stillingen kritisk, var alarmen riktig: da teller den som sett, og svaret vises.
+   */
+  function trekkTilbake() {
+    if (fase.navn !== 'svar' || fase.hvorfor !== 'alarm' || !vurdering || vurderes) return;
+    const nytt: Oyeblikk = { i: vist, utfall: vurdering.kritisk ? 'sett' : 'falsk', svar: null };
+    setOyeblikk((o) => [...o, nytt]);
+    if (vurdering.kritisk) setFase({ navn: 'avslort', oyeblikk: nytt });
+    else videre();
+  }
+
   const visning: Oyeblikk | null =
     fase.navn === 'avslort' ? fase.oyeblikk : fase.navn === 'slutt' && fase.valgt !== null ? oyeblikk[fase.valgt] : null;
   const vurderingHer = parti.vurderinger[i];
@@ -239,7 +252,7 @@ function Partivisning({ oppsett, onNytt, onAvslutt }: { oppsett: Oppsett; onNytt
 
   const brettklasse = [
     'vakt-brett',
-    fase.navn === 'spiller' && klar ? 'gar' : '',
+    fase.navn === 'spiller' && klar && vist > 0 ? 'gar' : '',
     fase.navn === 'svar' ? `svar ${fase.hvorfor}` : '',
     visning ? `vist ${visning.utfall}` : '',
   ].join(' ');
@@ -279,14 +292,13 @@ function Partivisning({ oppsett, onNytt, onAvslutt }: { oppsett: Oppsett; onNytt
           {fase.navn === 'spiller' && (
             <div className="vakt-alarmrad">
               <button type="button" className="vakt-alarm" onClick={alarm} disabled={!kanAlarm}>
-                <span className="vakt-alarm-topp" aria-hidden="true" />
-                <span className="vakt-alarm-tekst">{t.stopp}</span>
+                {t.stopp}
+                <kbd className="vakt-tast">{t.tast}</kbd>
               </button>
               <p className="dempet vakt-hjelp">
                 {klar ? (
                   <>
-                    <span className={`vakt-prikk ${hvit ? 'white' : 'black'}`} aria-hidden="true" /> {t.iTrekket(hvit)} ·{' '}
-                    {t.stoppHjelp}
+                    <span className={`vakt-prikk ${hvit ? 'white' : 'black'}`} aria-hidden="true" /> {t.iTrekket(hvit)}
                   </>
                 ) : (
                   t.gjorKlar
@@ -306,6 +318,14 @@ function Partivisning({ oppsett, onNytt, onAvslutt }: { oppsett: Oppsett; onNytt
             <section className={`kort vakt-oppgave ${fase.hvorfor}`} aria-live="polite">
               <p>{fase.hvorfor === 'alarm' ? t.svarStopp(hvit) : t.svarBom(hvit)}</p>
               {(!vurdering || vurderes) && <p className="dempet">{t.venter}</p>}
+              {fase.hvorfor === 'alarm' && (
+                <div className="knapperad">
+                  <button type="button" className="knapp sekundar liten" onClick={trekkTilbake} disabled={!vurdering || !!vurderes}>
+                    {t.ingentingLikevel}
+                    <kbd className="vakt-tast">Esc</kbd>
+                  </button>
+                </div>
+              )}
               {fase.hvorfor === 'bom' && vurdering && (
                 <div className="knapperad">
                   <button
@@ -401,7 +421,7 @@ function Avsloring({
       </h2>
       <p>
         {utfall === 'treff' && t.treff(ditt)}
-        {utfall === 'sett' && t.sett(ditt)}
+        {utfall === 'sett' && (svar ? t.sett(ditt) : t.settUtenTrekk)}
         {utfall === 'bom' && t.bom}
         {utfall === 'bom' && svar && ` ${t.bomProvd(ditt, svar.holdt)}`}
         {utfall === 'falsk' && t.falsk(ditt, svar?.holdt ?? false)}
