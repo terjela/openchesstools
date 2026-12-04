@@ -309,17 +309,21 @@ function Partivisning({
   // stopper partiet. I utgangsstillingen er det ingenting å se, så første trekk kommer straks.
   const vurdering = parti.vurderinger[vist];
   const harNeste = vist < parti.trekk.length || (parti.slutt !== null && vist === sist);
+  const kanNeste = fase.navn === 'spiller' && vurdering !== undefined && harNeste && !parti.feil;
+  /** Tiden for stillingen er ute, eller brukeren hoppet over den. Var det en bukk, er det en bom. */
+  const neste = () => {
+    if (vurdering?.kritisk) {
+      setOyeblikk((o) => [...o, { i: vist, utfall: 'bom', svar: null }]);
+      setFase({ navn: 'svar', hvorfor: 'bom' });
+    } else videre();
+  };
   useEffect(() => {
-    if (fase.navn !== 'spiller' || vurdering === undefined || !harNeste || parti.feil) return;
+    if (!kanNeste) return;
     const igjen = vist === 0 ? 0 : TEMPO[tempo] - (performance.now() - visTid.current);
-    const id = setTimeout(() => {
-      if (vurdering?.kritisk) {
-        setOyeblikk((o) => [...o, { i: vist, utfall: 'bom', svar: null }]);
-        setFase({ navn: 'svar', hvorfor: 'bom' });
-      } else videre();
-    }, Math.max(0, igjen));
+    const id = setTimeout(neste, Math.max(0, igjen));
     return () => clearTimeout(id);
   });
+  const hoppOver = () => kanNeste && vist > 0 && neste();
 
   // I sluttstillingen er det ingenting å svare med.
   const kanAlarm = klar && vurdering !== null && !parti.feil;
@@ -327,7 +331,13 @@ function Partivisning({
 
   useEffect(() => {
     const tast = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLButtonElement) return;
+      if (e.target instanceof HTMLInputElement) return;
+      // Pila virker også når en knapp har fokus, for knapper gjør ingenting med den selv.
+      if (e.key === 'ArrowRight' && fase.navn === 'spiller') {
+        e.preventDefault();
+        return hoppOver();
+      }
+      if (e.target instanceof HTMLButtonElement) return;
       if (e.key === 'Escape') return trekkTilbake();
       if (e.key !== ' ' && e.key !== 'Enter') return;
       if (fase.navn === 'spiller' && e.key === ' ') {
@@ -478,10 +488,24 @@ function Partivisning({
           </div>
           {fase.navn === 'spiller' && (
             <div className="vakt-alarmrad">
-              <button type="button" className="vakt-alarm" onClick={alarm} disabled={!kanAlarm}>
-                {t.stopp}
-                <kbd className="vakt-tast">{t.tast}</kbd>
-              </button>
+              <div className="vakt-knapper">
+                <button type="button" className="vakt-alarm" onClick={alarm} disabled={!kanAlarm}>
+                  {t.stopp}
+                  <kbd className="vakt-tast">{t.tast}</kbd>
+                </button>
+                {/* Musa skal ikke gi knappen fokus, for da ville mellomrom hoppe over i stedet for å stoppe. */}
+                <button
+                  type="button"
+                  className="vakt-hopp"
+                  onClick={hoppOver}
+                  onMouseDown={(e) => e.preventDefault()}
+                  disabled={!kanNeste || vist === 0}
+                  title={t.hoppOverHjelp}
+                >
+                  {t.hoppOver}
+                  <kbd className="vakt-tast">→</kbd>
+                </button>
+              </div>
               <p className="dempet vakt-hjelp">
                 {klar ? (
                   <>

@@ -288,6 +288,8 @@ export const nb = {
     stopp: 'Stopp',
     /** Tasten som også slår alarm. */
     tast: 'Mellomrom',
+    hoppOver: 'Neste',
+    hoppOverHjelp: 'Hopp til neste trekk når du ser at det ikke er noen bukk.',
     iTrekket: (hvit: boolean) => `${hvit ? 'Hvit' : 'Sort'} i trekket`,
     svarStopp: (hvit: boolean) => `Hva var bukken? Spill straffen for ${hvit ? 'hvit' : 'sort'}.`,
     svarBom: (hvit: boolean) => `Der gikk det en bukk forbi! Finner du straffen for ${hvit ? 'hvit' : 'sort'}?`,

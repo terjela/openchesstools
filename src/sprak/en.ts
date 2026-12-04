@@ -279,6 +279,8 @@ export const en: Tekst = {
     gjorKlar: 'Setting up the pieces …',
     stopp: 'Stop',
     tast: 'Space',
+    hoppOver: 'Next',
+    hoppOverHjelp: 'Skip to the next move when you can see there is no blunder.',
     iTrekket: (hvit: boolean) => `${hvit ? 'White' : 'Black'} to move`,
     svarStopp: (hvit: boolean) => `What was the blunder? Play the punishment for ${hvit ? 'White' : 'Black'}.`,
     svarBom: (hvit: boolean) => `A blunder just went by! Can you find the punishment for ${hvit ? 'White' : 'Black'}?`,

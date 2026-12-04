@@ -448,6 +448,55 @@
   opacity: 1;
 }
 
+/* Stopp tar det meste av plassen, og Neste står smalere ved siden av. */
+.vakt-knapper {
+  display: flex;
+  gap: 8px;
+}
+
+.vakt-knapper .vakt-alarm {
+  flex: 1;
+}
+
+.vakt-hopp {
+  min-height: 56px;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid var(--linje-sterk);
+  border-radius: 6px;
+  background: var(--flate);
+  color: var(--tekst);
+  font: 600 15px var(--skrift);
+  cursor: pointer;
+  transition: background 0.15s, transform 0.08s;
+}
+
+.vakt-hopp:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--flate) 85%, var(--messing));
+}
+
+.vakt-hopp:active:not(:disabled) {
+  transform: translateX(2px);
+}
+
+.vakt-hopp:focus-visible {
+  outline: 2px solid var(--messing);
+  outline-offset: 3px;
+}
+
+.vakt-hopp:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+
+.vakt-hopp .vakt-tast {
+  border-color: var(--linje-sterk);
+  color: var(--dempet);
+  opacity: 1;
+}
+
 .vakt-alarmrad .vakt-hjelp {
   text-align: center;
 }
