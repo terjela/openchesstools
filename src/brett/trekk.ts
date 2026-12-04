@@ -99,10 +99,15 @@ export function tapILinjen(fen: string, linje: string[], maks = 10): number {
 /**
  * Hvor mye materiell den som er i trekket vinner i en linje, i bønder, eller 0. Som `tapILinjen`, men
  * med det dårligste av de to siste stillingene: en gevinst teller bare når den står seg etter svaret.
+ * `forFen`: stillingen før motstanderens siste trekk. Med den regnes gevinsten fra det beste av de to
+ * stillingene, så å slå tilbake i et avbytte ikke teller som å vinne noe.
  */
-export function vinningILinjen(fen: string, linje: string[], maks = 10): number {
+export function vinningILinjen(fen: string, linje: string[], maks = 10, forFen?: string): number {
   const m = materiellILinjen(fen, linje, maks);
-  return m ? Math.max(0, Math.min(...m.siste) - m.for_) : 0;
+  if (!m) return 0;
+  const farge = stilling(fen).turn;
+  const grunnlag = forFen ? Math.max(m.for_, materiell(stilling(forFen), farge)) : m.for_;
+  return Math.max(0, Math.min(...m.siste) - grunnlag);
 }
 
 /** Et trekk i en stilling som `Partitrekk`, eller null hvis det ikke er lovlig der. */

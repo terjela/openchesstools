@@ -5,7 +5,6 @@ import type { Motorvurdering } from '../../motor/rekkevidde';
 import {
   AVGJORT_ETTER,
   MAKS_HALVTREKK,
-  artAv,
   arvakenhet,
   erAvgjort,
   etterAlarm,
@@ -15,7 +14,7 @@ import {
   sluttIStillingen,
   tapUansett,
   tomTelling,
-  paSpill,
+  konkretArt,
   trekkFra,
   truer,
   vurder,
@@ -121,21 +120,6 @@ describe('slutten på partiet', () => {
   });
 });
 
-describe('sjanser og trusler', () => {
-  const v = (cp: number) =>
-    vurder({ uci: 'e2e4', cp }, vurdert([['e2e4', cp]]), mennesker([['e2e4', 1]]))!;
-
-  it('er en sjanse når motstanderens forrige trekk var en feil', () => {
-    // Før trekket sto motstanderen likt; etter trekket står den som er i trekket tre bønder bedre.
-    expect(artAv(v(0), v(300))).toBe('sjanse');
-  });
-
-  it('er en trussel når motstanderens trekk holdt', () => {
-    expect(artAv(v(20), v(-20))).toBe('trussel');
-    expect(artAv(undefined, v(0))).toBe('trussel');
-  });
-});
-
 describe('presisjon og sammendrag', () => {
   it('presisjon er andelen av alarmene som var riktige', () => {
     expect(presisjon(tomTelling())).toBeNull();
@@ -149,11 +133,13 @@ describe('presisjon og sammendrag', () => {
       { kritiske: [{ art: 'sjanse', utfall: 'treff' }, { art: 'trussel', utfall: 'bom' }], falske: 1 },
       { kritiske: [{ art: 'trussel', utfall: 'sett' }, { art: 'trussel', utfall: 'bom' }], falske: 0 },
     ]);
-    expect(s).toMatchObject({ partier: 2, kritiske: 4, antallSjanser: 1, antallTrusler: 3 });
+    expect(s).toMatchObject({ partier: 2, kritiske: 4 });
+    expect(s.arter.sjanse).toEqual({ antall: 1, arvakenhet: 1 });
+    expect(s.arter.fallgruve).toEqual({ antall: 0, arvakenhet: null });
     expect(s.arvakenhet).toBe(0.5);
     expect(s.presisjon).toBeCloseTo(2 / 3);
-    expect(s.sjanser).toBe(1);
-    expect(s.trusler).toBeCloseTo(1 / 3);
+    expect(s.arter.trussel.antall).toBe(3);
+    expect(s.arter.trussel.arvakenhet).toBeCloseTo(1 / 3);
   });
 
   it('regner lette alarmer som riktige i presisjonen, men ikke i årvåkenheten', () => {
@@ -163,7 +149,7 @@ describe('presisjon og sammendrag', () => {
   });
 
   it('har ingen tall uten kritiske stillinger og alarmer', () => {
-    expect(sammendrag([{ kritiske: [], falske: 0 }])).toMatchObject({ arvakenhet: null, presisjon: null, sjanser: null });
+    expect(sammendrag([{ kritiske: [], falske: 0 }])).toMatchObject({ arvakenhet: null, presisjon: null });
   });
 });
 
@@ -181,31 +167,6 @@ describe('trusselen og det som går tapt uansett', () => {
     const her = vurder({ uci: 'd1e2', cp: -88 }, vurdert([['d1e2', -88]]), mennesker([['d1e2', 1]]))!;
     expect(truer(her, { cp: 286 })).toBe(true);
     expect(truer(her, { cp: 100 })).toBe(false);
-  });
-
-  it('noe står på spill ved en trussel som vinner materiell', () => {
-    const v = (cp: number) => vurder({ uci: 'd1e2', cp }, vurdert([['d1e2', cp]]), mennesker([['d1e2', 1]]))!;
-    const motstander = nulltrekk(fen)!;
-    // Står hvit over, vinner sort g5-bonden med Th5 og Txg5.
-    const vinner = { cp: 286, pv: 'h8h5 d1e2 h5g5 d2c3'.split(' '), fen: motstander };
-    expect(paSpill(fen, v(-60), v(-88), vinner)).toBe(true);
-    // Et stille trekk som bare bedrer stillingen, er ingen trussel, selv om det koster.
-    const stille = { cp: 286, pv: 'h8h5 d1e2 d8h8 a1g1'.split(' '), fen: motstander };
-    expect(paSpill(fen, v(-60), v(-88), stille)).toBe(false);
-    // Og en trussel som koster lite, teller ikke.
-    expect(paSpill(fen, v(-60), v(-88), { ...vinner, cp: 60 })).toBe(false);
-    expect(paSpill(fen, v(-60), v(-88), null)).toBe(false);
-    // Matt teller alltid.
-    expect(paSpill(fen, v(-60), v(-88), { ...stille, cp: 10000, matt: 2 })).toBe(true);
-  });
-
-  it('noe står på spill etter en feil fra motstanderen når den kan straffes med materiell', () => {
-    const dame = '4k3/8/8/8/8/8/3q4/3QK3 w - - 0 1';
-    const her = (pv: string[]) => vurder({ uci: pv[0], cp: 900, pv }, vurdert([[pv[0], 900]]), mennesker([[pv[0], 1]]))!;
-    const forrige = vurder({ uci: 'e2e4', cp: 0 }, vurdert([['e2e4', 0]]), mennesker([['e2e4', 1]]))!;
-    expect(paSpill(dame, forrige, her(['d1d2', 'e8e7']), null)).toBe(true);
-    // Feilen var bare posisjonell: det beste svaret vinner ikke noe.
-    expect(paSpill(dame, forrige, her(['e1f1', 'e8e7']), null)).toBe(false);
   });
 
   it('regner materiellet som går tapt i hovedlinjen, også når avbyttet er halvveis', () => {
@@ -226,5 +187,47 @@ describe('trusselen og det som går tapt uansett', () => {
     expect(tapUansett(fen, med(hovedlinje))).toBe(0);
     expect(tapUansett(fen, med(['d1e2', 'h8h5']))).toBe(0);
     expect(tapUansett(fen, med(hovedlinje.slice(0, 6), -5))).toBe(0);
+  });
+
+  describe('hva som konkret står på spill', () => {
+    const motstander = nulltrekk(fen)!;
+    /** Stillingen med de vanlige trekkene og hva Stockfish venter etter dem, sett fra hvit. */
+    const her = (beste: string[], h4: string[]) => {
+      const vurderinger = new Map<string, Motorvurdering>([
+        ['d1e2', { cp: -88, pv: beste }],
+        ['h3h4', { cp: -330, pv: h4 }],
+      ]);
+      return vurder({ uci: 'd1e2', cp: -88, pv: beste }, vurderinger, mennesker([['d1e2', 0.4], ['h3h4', 0.4]]))!;
+    };
+    // Etter h4 slår sort på g5, og så på h4.
+    const h4taper = 'h3h4 e7g5 d1e2 g5h4 a1g1 h8h5'.split(' ');
+    const h4stille = 'h3h4 b7b6 a2a3 c8b7'.split(' ');
+    const truer = { cp: 286, pv: 'h8h5 d1e2 h5g5 d2c3'.split(' '), fen: motstander };
+
+    it('er en trussel når motstanderen truer med å vinne materiell', () => {
+      expect(konkretArt(her(hovedlinje, h4taper), fen, null, truer)).toBe('trussel');
+      // Et stille trekk som bare bedrer stillingen, er ingen trussel, selv om det koster.
+      const stille = { ...truer, pv: 'h8h5 d1e2 d8h8 a1g1'.split(' ') };
+      expect(konkretArt(her(hovedlinje, h4stille), fen, null, stille)).toBeNull();
+      // Matt teller alltid.
+      expect(konkretArt(her(hovedlinje, h4stille), fen, null, { ...stille, cp: 10000, matt: 2 })).toBe('trussel');
+    });
+
+    it('er en fallgruve når ingen truer noe, men det vanlige feiltrekket taper materiell', () => {
+      expect(konkretArt(her(hovedlinje, h4taper), fen, null, null)).toBe('fallgruve');
+      expect(konkretArt(her(hovedlinje, h4stille), fen, null, null)).toBeNull();
+    });
+
+    it('er en sjanse når det beste trekket vinner materiell, men ikke når det bare slår tilbake', () => {
+      const sjanse = (pv: string[]) =>
+        vurder({ uci: pv[0], cp: 900, pv }, new Map([[pv[0], { cp: 900, pv }]]), mennesker([[pv[0], 1]]))!;
+      const dame = '4k3/8/8/8/8/8/3q4/3QK3 w - - 0 1';
+      expect(konkretArt(sjanse(['d1d2', 'e8e7']), dame, null, null)).toBe('sjanse');
+      // Sort slo nettopp damen på d2 med sin egen: å slå tilbake vinner ingenting.
+      const etterSlag = '4k3/8/8/8/8/8/3q4/3RK3 w - - 0 2';
+      const forSlag = '3qk3/8/8/8/8/8/3Q4/3RK3 b - - 0 1';
+      expect(konkretArt(sjanse(['d1d2', 'e8e7']), etterSlag, forSlag, null)).toBeNull();
+      expect(konkretArt(sjanse(['d1d2', 'e8e7']), etterSlag, null, null)).toBe('sjanse');
+    });
   });
 });

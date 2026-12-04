@@ -8,7 +8,7 @@
 
 import { kontoNaa, lagringsId } from '../../ramme/lagring';
 import { hentRader, sendRader, type Rad } from '../../ramme/synk';
-import type { Art, Kritisk, Partiutfall, Slutt } from './logikk';
+import { ARTER, type Kritisk, type Partiutfall, type Slutt } from './logikk';
 
 const VERKTOY = 'vaktpost';
 const PARTIER = 'partier';
@@ -61,7 +61,6 @@ function skriv(nokkel: string, verdi: unknown) {
   }
 }
 
-const ARTER: Art[] = ['sjanse', 'trussel'];
 const erKritisk = (k: unknown): k is Kritisk =>
   ARTER.includes((k as Kritisk)?.art) && ['treff', 'sett', 'bom'].includes((k as Kritisk)?.utfall);
 export const erParti = (p: unknown): p is Lagretparti => {
