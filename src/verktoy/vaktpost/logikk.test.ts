@@ -1,0 +1,115 @@
+import { describe, expect, it } from 'vitest';
+import { stilling } from '../../brett/trekk';
+import type { Menneskelig } from '../../motor/maiakoding';
+import type { Motorvurdering } from '../../motor/rekkevidde';
+import {
+  AVGJORT_ETTER,
+  MAKS_HALVTREKK,
+  arvakenhet,
+  erAvgjort,
+  etterAlarm,
+  holderTrekket,
+  sluttIStillingen,
+  tomTelling,
+  trekkFra,
+  vurder,
+} from './logikk';
+
+const mennesker = (trekk: [string, number][]): Menneskelig => ({
+  trekk: trekk.map(([uci, andel]) => ({ uci, andel })),
+  gevinst: 0.4,
+  remis: 0.2,
+  tap: 0.4,
+});
+const vurdert = (trekk: [string, number][]) => new Map<string, Motorvurdering>(trekk.map(([uci, cp]) => [uci, { cp }]));
+
+describe('kritiske stillinger', () => {
+  // Motstanderen har latt en løper stå: å ta den vinner, alt annet er en feil.
+  const beste = { uci: 'd1d5', cp: 300 };
+  const vurderinger = vurdert([
+    ['d1d5', 300],
+    ['g1f3', 0],
+    ['b1c3', -10],
+  ]);
+
+  it('er kritisk når mange på nivået går feil og et trekk som holder er innen rekkevidde', () => {
+    const v = vurder(beste, vurderinger, mennesker([['g1f3', 0.5], ['d1d5', 0.3], ['b1c3', 0.2]]))!;
+    expect(v.kritisk).toBe(true);
+    expect(v.feiler).toBeCloseTo(0.7);
+    expect(v.holder).toBeCloseTo(0.3);
+    expect(v.godt?.uci).toBe('d1d5');
+  });
+
+  it('er ikke kritisk når nesten alle finner trekket', () => {
+    const v = vurder(beste, vurderinger, mennesker([['d1d5', 0.9], ['g1f3', 0.1]]))!;
+    expect(v.kritisk).toBe(false);
+  });
+
+  it('er ikke kritisk når trekket som holder er utenfor rekkevidde', () => {
+    const v = vurder(beste, vurderinger, mennesker([['g1f3', 0.6], ['b1c3', 0.35], ['d1d5', 0.05]]))!;
+    expect(v.godt).toBeNull();
+    expect(v.kritisk).toBe(false);
+  });
+
+  it('er ikke kritisk i en rolig stilling der alle trekk holder', () => {
+    const v = vurder({ uci: 'g1f3', cp: 20 }, vurdert([['g1f3', 20], ['b1c3', 10], ['e2e3', 0]]), mennesker([['g1f3', 0.4], ['b1c3', 0.4], ['e2e3', 0.2]]))!;
+    expect(v.kritisk).toBe(false);
+    expect(v.feiler).toBe(0);
+  });
+
+  it('har ingen vurdering når stillingen ikke har trekk', () => {
+    expect(vurder({ uci: '', cp: -10000 }, new Map(), mennesker([]))).toBeNull();
+  });
+
+  it('bedømmer svaret etter om trekket holder', () => {
+    const v = vurder(beste, vurderinger, mennesker([['g1f3', 0.5], ['d1d5', 0.3], ['b1c3', 0.2]]))!;
+    expect(holderTrekket(v, { cp: 280 })).toBe(true);
+    expect(holderTrekket(v, { cp: 0 })).toBe(false);
+    expect(etterAlarm(v, true)).toBe('treff');
+    expect(etterAlarm(v, false)).toBe('sett');
+    expect(etterAlarm({ ...v, kritisk: false }, true)).toBe('falsk');
+  });
+});
+
+describe('årvåkenhet', () => {
+  it('er andelen av de kritiske stillingene brukeren stoppet i', () => {
+    expect(arvakenhet(tomTelling())).toBeNull();
+    expect(arvakenhet({ treff: 2, sett: 1, bom: 1, falsk: 5 })).toBe(0.75);
+  });
+});
+
+describe('Maia sitt trekk', () => {
+  const m = mennesker([['e2e4', 0.6], ['d2d4', 0.395], ['g2g4', 0.005]]);
+
+  it('trekkes etter hvor ofte det spilles', () => {
+    expect(trekkFra(m, 0)).toBe('e2e4');
+    expect(trekkFra(m, 0.59)).toBe('e2e4');
+    expect(trekkFra(m, 0.62)).toBe('d2d4');
+  });
+
+  it('er aldri et trekk nesten ingen spiller', () => {
+    expect(trekkFra(m, 0.9999)).toBe('d2d4');
+  });
+
+  it('er det vanligste når alle trekk er sjeldne', () => {
+    expect(trekkFra(mennesker([['a2a3', 0.004]]), 0.5)).toBe('a2a3');
+  });
+});
+
+describe('slutten på partiet', () => {
+  it('kjenner matt, patt og remis', () => {
+    expect(sluttIStillingen(stilling('rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3'), 4)).toBe('matt');
+    expect(sluttIStillingen(stilling('7k/5Q2/6K1/8/8/8/8/8 b - - 0 1'), 30)).toBe('patt');
+    expect(sluttIStillingen(stilling('8/8/4k3/8/8/3K4/8/8 w - - 0 1'), 30)).toBe('remis');
+    expect(sluttIStillingen(stilling('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1'), 1)).toBeNull();
+    expect(sluttIStillingen(stilling('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1'), MAKS_HALVTREKK)).toBe('lengde');
+  });
+
+  it('er avgjort når den ene siden har stått til vinst en stund', () => {
+    // Sjansene er for den som er i trekket: hvit i partall, sort i oddetall.
+    const hvitVinner = Array.from({ length: AVGJORT_ETTER + 2 }, (_, i) => (i < 2 ? 0.5 : i % 2 === 0 ? 0.99 : 0.01));
+    expect(erAvgjort(hvitVinner)).toBe(true);
+    expect(erAvgjort(hvitVinner.slice(0, -1))).toBe(false);
+    expect(erAvgjort(Array.from({ length: 10 }, () => 0.99))).toBe(false);
+  });
+});

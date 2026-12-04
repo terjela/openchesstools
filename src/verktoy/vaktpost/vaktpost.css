@@ -1,0 +1,563 @@
+/*
+ * Vaktposten. Alarmknappen er formet som knappen på en sjakklokke, i messing, og lunta under brettet
+ * brenner ned mens stillingen står. Utfallene følger fargene i design.md: grønt (--aksent) for et treff,
+ * rødt (--feil) for en bom, advarselsfargen for det som er sett eller en falsk alarm. Messing er bare
+ * fremheving: alarmen og brukerens eget trekk.
+ */
+
+.vakt-start {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  animation: vakt-inn 0.5s ease both;
+}
+
+.vakt-skjema {
+  gap: 14px;
+}
+
+.vakt-skjema .felt input {
+  max-width: 160px;
+  font-family: var(--skrift-notasjon);
+  font-variant-numeric: tabular-nums;
+}
+
+.vakt-hjelp {
+  margin: 0;
+  font-size: 14px;
+}
+
+.vakt-kreditering {
+  margin: 0;
+  font-size: 13px;
+}
+
+.vakt-feil {
+  margin: 0;
+  color: var(--feil);
+  font-weight: 600;
+}
+
+.vakt-valg {
+  margin: 6px 0 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.vakt-valg legend {
+  padding: 0;
+  margin-bottom: 8px;
+}
+
+/* Valgene står som trykte faner i en rad: den valgte har grønn kant og hake, som fargevalget i åpningstreneren. */
+.vakt-segment {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.vakt-segmentknapp {
+  position: relative;
+  min-height: 48px;
+  padding: 6px 16px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--linje-sterk);
+  border-radius: 6px;
+  background: var(--flate);
+  color: var(--tekst);
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.vakt-segmentknapp small {
+  display: block;
+  font-weight: 400;
+  font-size: 12px;
+  color: var(--dempet);
+}
+
+.vakt-segmentknapp input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.vakt-segmentknapp:hover {
+  border-color: var(--tekst);
+}
+
+.vakt-segmentknapp.valgt {
+  border-color: var(--aksent);
+  background: var(--aksent-svak);
+  color: var(--aksent-svak-tekst);
+  box-shadow: 0 0 0 1px var(--aksent) inset;
+}
+
+.vakt-segmentknapp:has(input:focus-visible) {
+  outline: 2px solid var(--aksent);
+  outline-offset: 2px;
+}
+
+/* Brikkefargene er faste og følger ikke temaet (design.md). */
+.vakt-prikk {
+  display: inline-block;
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  vertical-align: -1px;
+  box-shadow: 0 0 0 1px var(--linje-sterk);
+}
+
+.vakt-prikk.white {
+  background: #f6f1e4;
+}
+
+.vakt-prikk.black {
+  background: #2b2a27;
+}
+
+.vakt {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.vakt-topp {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+}
+
+.vakt-topp .tittel {
+  margin: 6px 0 0;
+  font-size: clamp(24px, 3vw, 32px);
+}
+
+.vakt-topp .knapperad {
+  gap: 8px;
+}
+
+/* Brettet så stort som høyden tillater, panelet ved siden av på brede skjermer og under på smale. */
+.vakt-flate {
+  --brett-maks: calc(100vh - 290px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+@media (min-width: 900px) {
+  .vakt-flate {
+    grid-template-columns: minmax(300px, min(600px, var(--brett-maks), 58%)) minmax(0, 1fr);
+    gap: 32px;
+  }
+
+  .vakt-brettside {
+    position: sticky;
+    top: 16px;
+  }
+}
+
+.vakt-brettside {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+/* Rammen rundt brettet sier hva som skjer: messing når alarmen går, og utfallets farge etterpå. */
+.vakt-brett {
+  position: relative;
+  padding: 5px 5px 11px;
+  border-radius: 8px;
+  background: var(--flate);
+  box-shadow: 0 0 0 1px var(--linje-sterk), var(--skygge);
+  transition: box-shadow 0.25s;
+}
+
+.vakt-brett.svar {
+  box-shadow: 0 0 0 3px var(--messing), var(--skygge);
+}
+
+.vakt-brett.svar.bom,
+.vakt-brett.vist.bom,
+.vakt-brett.vist.sett {
+  box-shadow: 0 0 0 3px var(--feil), var(--skygge);
+}
+
+.vakt-brett.vist.treff {
+  box-shadow: 0 0 0 3px var(--aksent), var(--skygge);
+}
+
+.vakt-brett.vist.falsk {
+  box-shadow: 0 0 0 3px var(--advarsel), var(--skygge);
+}
+
+/* Lunta: en tynn messingtråd under brettet som brenner ned fra høyre mens stillingen står. */
+.vakt-lunte {
+  position: absolute;
+  left: 5px;
+  right: 5px;
+  bottom: 4px;
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--messing), color-mix(in srgb, var(--messing) 60%, var(--markering)));
+  transform-origin: left;
+  transform: scaleX(0);
+}
+
+.vakt-brett.gar .vakt-lunte {
+  animation: vakt-lunte var(--tempo) linear both;
+}
+
+@keyframes vakt-lunte {
+  from {
+    transform: scaleX(1);
+  }
+
+  to {
+    transform: scaleX(0);
+  }
+}
+
+.vakt-alarmrad {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+/*
+ * Alarmknappen som knappen på en sjakklokke: en messingtopp på en mørk sokkel. Den trykkes ned når man
+ * slår alarm. Messing er pynt her, ikke et svar.
+ */
+.vakt-alarm {
+  position: relative;
+  flex: none;
+  width: 132px;
+  height: 64px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px 10px 8px 8px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--tekst-fast) 82%, var(--messing)), var(--tekst-fast));
+  box-shadow: 0 6px 0 -1px color-mix(in srgb, var(--tekst-fast) 70%, black), 0 10px 18px -8px rgb(0 0 0 / 0.5);
+  cursor: pointer;
+  transition: transform 0.08s, box-shadow 0.08s;
+}
+
+.vakt-alarm-topp {
+  position: absolute;
+  inset: 6px 10px 18px;
+  border-radius: 8px 8px 4px 4px;
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgb(255 244 210 / 0.65), transparent 55%),
+    linear-gradient(180deg, color-mix(in srgb, var(--messing) 80%, white), var(--messing) 55%, color-mix(in srgb, var(--messing) 70%, black));
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--messing) 55%, black);
+}
+
+.vakt-alarm-tekst {
+  position: absolute;
+  inset: auto 0 2px;
+  font: 700 12px var(--skrift);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #f3e7c6;
+}
+
+.vakt-alarm:hover:not(:disabled) .vakt-alarm-topp {
+  filter: brightness(1.06);
+}
+
+.vakt-alarm:active:not(:disabled) {
+  transform: translateY(4px);
+  box-shadow: 0 2px 0 -1px color-mix(in srgb, var(--tekst-fast) 70%, black), 0 4px 10px -6px rgb(0 0 0 / 0.5);
+}
+
+.vakt-alarm:focus-visible {
+  outline: 2px solid var(--aksent);
+  outline-offset: 4px;
+}
+
+.vakt-alarm:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.vakt-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  animation: vakt-inn 0.5s 0.1s ease both;
+}
+
+.vakt-oppgave p,
+.vakt-avsloring p,
+.vakt-oppsummering p {
+  margin: 0;
+}
+
+.vakt-oppgave {
+  gap: 12px;
+  border-top: 3px double var(--messing);
+}
+
+.vakt-oppgave.bom {
+  border-top-color: var(--feil);
+}
+
+.vakt-avsloring,
+.vakt-oppsummering {
+  gap: 10px;
+  animation: vakt-inn 0.3s ease both;
+}
+
+.vakt-avsloring-tittel {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 18px;
+}
+
+.vakt-lapp {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font: 600 13px var(--skrift);
+  white-space: nowrap;
+}
+
+.vakt-lapp.treff {
+  background: var(--aksent-svak);
+  color: var(--aksent-svak-tekst);
+}
+
+.vakt-lapp.bom {
+  background: color-mix(in srgb, var(--feil) 14%, var(--flate));
+  color: var(--feil);
+}
+
+.vakt-lapp.sett,
+.vakt-lapp.falsk {
+  background: var(--advarsel-svak);
+  color: var(--advarsel);
+}
+
+/* Brukerens eget trekk, i messing som pilen på brettet. Messing sier ikke om det var godt. */
+.vakt-lapp.ditt {
+  background: color-mix(in srgb, var(--messing) 16%, var(--flate));
+  color: var(--messing-tekst);
+}
+
+.kort h3.vakt-underoverskrift {
+  margin: 6px 0 0;
+}
+
+.vakt-kandidater {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.vakt-kandidater li {
+  display: grid;
+  grid-template-columns: 18px 64px minmax(40px, 1fr) 48px auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.vakt-kandidat-tegn {
+  font-weight: 700;
+  text-align: center;
+  color: var(--dempet);
+}
+
+.vakt-kandidater li.holder .vakt-kandidat-tegn {
+  color: var(--aksent);
+}
+
+.vakt-kandidater li.feil .vakt-kandidat-tegn {
+  color: var(--feil);
+}
+
+.vakt-andel {
+  height: 8px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--linje-sterk) calc(var(--andel) * 100%), var(--linje) 0);
+}
+
+.vakt-kandidater li.holder .vakt-andel {
+  background: linear-gradient(90deg, var(--aksent) calc(var(--andel) * 100%), var(--linje) 0);
+}
+
+.vakt-kandidater li.feil .vakt-andel {
+  background: linear-gradient(90deg, var(--feil) calc(var(--andel) * 100%), var(--linje) 0);
+}
+
+.vakt-prosent {
+  font: 500 14px var(--skrift-notasjon);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.vakt-kandidat-lapper {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.vakt-telling {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  padding: 10px 0;
+  border-top: 3px double var(--linje-sterk);
+  border-bottom: 1px solid var(--linje);
+  color: var(--dempet);
+  font-size: 14px;
+}
+
+.vakt-teller strong {
+  font: var(--skrift-tittel-vekt) 22px/1 var(--skrift-tittel);
+  color: var(--tekst);
+  font-variant-numeric: tabular-nums;
+}
+
+.vakt-teller.treff strong {
+  color: var(--aksent);
+}
+
+.vakt-teller.bom strong {
+  color: var(--feil);
+}
+
+.vakt-teller.arvakenhet {
+  margin-left: auto;
+}
+
+.vakt-stort-tall {
+  color: var(--dempet);
+}
+
+.vakt-stort-tall span {
+  font: var(--skrift-tittel-vekt) 44px/1 var(--skrift-tittel);
+  color: var(--tekst);
+}
+
+.vakt-oyeblikk {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.vakt-oyeblikk button {
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  color: var(--tekst);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.vakt-oyeblikk button:hover {
+  border-color: var(--linje-sterk);
+}
+
+.vakt-oyeblikk button[aria-current='true'] {
+  border-color: var(--messing);
+  background: color-mix(in srgb, var(--messing) 10%, var(--flate));
+}
+
+.vakt-trekkliste {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 168px;
+  overflow-y: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  font-size: 14px;
+  color: var(--dempet);
+}
+
+.vakt-trekkliste li {
+  white-space: nowrap;
+}
+
+.vakt-trekkliste li:last-child {
+  color: var(--tekst);
+  font-weight: 600;
+}
+
+.vakt-trekkliste li.treff {
+  color: var(--aksent);
+}
+
+.vakt-trekkliste li.bom {
+  color: var(--feil);
+}
+
+.vakt-trekkliste li.sett,
+.vakt-trekkliste li.falsk {
+  color: var(--advarsel);
+}
+
+.vakt-nummer {
+  margin-right: 3px;
+  opacity: 0.7;
+}
+
+@keyframes vakt-inn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vakt-start,
+  .vakt-panel,
+  .vakt-avsloring,
+  .vakt-oppsummering {
+    animation: none;
+  }
+
+  /* Lunta står stille og blir borte når tiden er ute, i stedet for å krympe. */
+  .vakt-brett.gar .vakt-lunte {
+    animation: vakt-lunte-stille var(--tempo) steps(1, end) both;
+  }
+
+  @keyframes vakt-lunte-stille {
+    from {
+      transform: scaleX(1);
+    }
+
+    to {
+      transform: scaleX(0);
+    }
+  }
+}

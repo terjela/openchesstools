@@ -2,12 +2,11 @@
 // starten, så de første merkene kommer mens resten regnes ut (ADR 0015).
 
 import { useEffect, useRef, useState } from 'react';
-import { Chess, normalizeMove } from 'chessops/chess';
-import { makeFen, parseFen } from 'chessops/fen';
-import { parseUci } from 'chessops/util';
 import { type Menneskelig, menneskelig } from '../../motor/maia';
 import { type Analyse, analyser } from '../../motor/stockfish';
-import { type Motorvurdering, type Parti, type Trekkdom, dom, maVurderes, snu } from './analyse';
+import { type Motorvurdering, snu, vurderVanlige } from '../../motor/rekkevidde';
+import { type Parti, type Trekkdom, dom } from './analyse';
+
 
 /** Det som er funnet om én stilling i partiet. */
 export type Stillingsanalyse = {
@@ -37,28 +36,6 @@ const tom = (parti: Parti): Analysetilstand => ({
   ferdige: 0,
   feil: { stockfish: false, maia: false },
 });
-
-/** Vurderingen etter et trekk som ikke er på partiets vei, sett fra den som trakk. */
-export async function etterTrekk(fen: string, uci: string): Promise<Motorvurdering | null> {
-  const pos = Chess.fromSetup(parseFen(fen).unwrap()).unwrap();
-  const trekk = parseUci(uci);
-  if (!trekk) return null;
-  pos.play(normalizeMove(pos, trekk));
-  const [beste] = await analyser(makeFen(pos.toSetup()), 1);
-  return beste ? snu(beste) : null;
-}
-
-/**
- * Lar Stockfish vurdere de vanlige trekkene på nivået som ikke alt er i `vurderinger`, og legger dem
- * inn der. Stopper når `avbrutt` sier det.
- */
-async function vurderVanlige(fen: string, mennesker: Menneskelig, vurderinger: Map<string, Motorvurdering>, avbrutt: () => boolean) {
-  for (const uci of maVurderes(mennesker, vurderinger.keys())) {
-    const v = await etterTrekk(fen, uci).catch(() => null);
-    if (avbrutt()) return;
-    if (v) vurderinger.set(uci, v);
-  }
-}
 
 /**
  * Analysen av én stilling utenfor partiet, i en sidelinje: Stockfish, Maia for den som er i trekket,

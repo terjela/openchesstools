@@ -57,4 +57,19 @@ export const verktoy: Verktoy[] = [
     slett: async () => {},
     send: async () => true,
   },
+  {
+    id: 'vaktpost',
+    get navn() {
+      return tekst.vaktpost.navn;
+    },
+    get beskrivelse() {
+      return tekst.vaktpost.beskrivelse;
+    },
+    Komponent: lazy(() => import('../verktoy/vaktpost/Vaktpost')),
+    // Vaktposten lagrer ingenting ennå (ADR 0016).
+    eksporter: async () => null,
+    importer: async () => {},
+    slett: async () => {},
+    send: async () => true,
+  },
 ];

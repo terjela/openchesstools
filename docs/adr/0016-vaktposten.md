@@ -1,0 +1,45 @@
+---
+status: accepted
+---
+
+# Vaktposten: å legge merke til, ikke å løse
+
+Begynnere klarer oppgavene, men overser det samme i sine egne partier. En taktikkoppgave sier at det finnes noe å finne, og da er det vanskeligste allerede gjort. I et parti er de fleste stillingene helt vanlige, og ingen sier fra når det plutselig står noe på spill. **Vaktposten** trener nettopp det: å legge merke til at en stilling er kritisk mens partiet går, uten noe hint om at noe er der.
+
+Et parti spilles trekk for trekk i et fast tempo (1,5, 3 eller 5 sekunder per trekk). Brukeren trykker Stopp når en av sidene har en sjanse eller en trussel å svare på, og spiller trekket. Først da får brukeren vite om stillingen var kritisk. Går en kritisk stilling forbi uten alarm, stopper partiet og viser den.
+
+## Partiene spilles av Maia
+
+Begge sider spiller som Maia-3 (ADR 0015) på brukerens rating. Trekket trekkes tilfeldig etter Maias andeler, bare blant trekk minst 1 % spiller, så partiene får feilene mennesker på nivået gjør, og blir aldri like. Partiet lages og vurderes noen halvtrekk foran det brukeren ser, så det ikke må vente. Det slutter ved matt, patt eller remis, når den ene siden har hatt minst 97 % vinnersjanse i seks stillinger på rad, eller etter 140 halvtrekk.
+
+Ekte partier fra Lichess ville vært mer ekte, men krever at partiene hentes og vurderes et sted. Det kan komme senere.
+
+## Når en stilling er kritisk
+
+En stilling er **kritisk** når minst 30 % av spillerne på ratingen spiller et trekk som er en **Feil** (vinnersjansen faller minst 10 prosentpoeng, som i partianalysen), og et trekk som holder er **innen rekkevidde**. Det samme målet dekker både en sjanse (motstanderen har gjort en feil, og mange på nivået lar den gå) og en trussel (mange på nivået overser den). Vanlige tilbakeslag og opplagte slag er ikke kritiske, fordi nesten alle finner dem. Stillinger der ingen på nivået finner noe som holder, regnes ikke heller: det man ikke kunne funnet, er ikke noe man burde sett.
+
+Grensen er målt på fire partier mellom Maia på 1200 (201 stillinger): med 25 % var 13 % av stillingene kritiske, rundt sju per parti; med 30 % er det 10 %, rundt fem per parti. Med 25 % kom de kritiske stillingene ofte mange på rad i partier som alt var avgjort, så 30 % ble valgt. Grensen må justeres når verktøyet er prøvd mer.
+
+## Utfallene
+
+En alarm i en kritisk stilling er et **Treff** om trekket holder, og **Sett** om det ikke gjør det. En kritisk stilling uten alarm er en **Bom**, og en alarm i en stilling som ikke er kritisk, er en **Falsk alarm**. **Årvåkenheten** er andelen av de kritiske stillingene brukeren stoppet i. Alarmen kan ikke angres, ellers kunne man stoppet overalt uten å betale for det.
+
+## Brettet snus ikke
+
+Brukeren velger hvilken farge som står nederst, og ser partiet derfra. Alarmen gjelder begge sider, så brukeren må også se motstanderens trusler fra sin egen side av brettet, slik som i et ekte parti.
+
+## Vurderingen vises ikke mens partiet går
+
+Vurderingsstolpen og pilene ville avslørt at noe har skjedd. Stockfish sin vurdering og trekkene innen rekkevidde vises først etter alarmen eller bommen.
+
+## Considered Options
+
+- **Bare Stockfish:** kritisk når få trekk holder. Da blir hvert tilbakeslag i et avbytte kritisk. Maia skiller det opplagte fra det man overser.
+- **Kritisk etter en feil fra motstanderen.** Fanger sjanser, men ikke trusler, og en feil som består i å la en sjanse gå, gir en stilling der ingenting må gjøres.
+- **Ekte partier fra Lichess.** Mer ekte, men krever nedlasting og vurdering et sted. Kan komme senere.
+
+## Consequences
+
+- Det første partiet venter til Maia er lastet ned (rundt 15 MB, som i partianalysen).
+- Ingenting lagres ennå, verken rating, valg eller resultater. Å følge årvåkenheten over tid hører til et senere steg, og da i **Fremdriften**.
+- Det som partianalysen og vaktposten deler (feilgrensen og trekkene innen rekkevidde), ligger i `src/motor/rekkevidde.ts`, og trekkhjelperne i `src/brett/trekk.ts`, så verktøyene ikke er avhengige av hverandre.

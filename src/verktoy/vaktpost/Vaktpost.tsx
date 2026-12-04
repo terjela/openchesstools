@@ -1,0 +1,545 @@
+import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react';
+import { chessgroundDests } from 'chessops/compat';
+import { Brett, type Pil } from '../../brett/Brett';
+import { type Partitrekk, sanAv, spillFraBrettet, stilling } from '../../brett/trekk';
+import { fraHvit } from '../../brett/vurdering';
+import { type Motorvurdering, etterTrekk, snu } from '../../motor/rekkevidde';
+import { useTittel } from '../../ramme/tittel';
+import { prosent, tekst } from '../../tekst';
+import { useVaktparti } from './kjoring';
+import { type Stillingsvurdering, type Telling, type Utfall, arvakenhet, etterAlarm, holderTrekket, tomTelling } from './logikk';
+import './vaktpost.css';
+
+const MIN_ELO = 600;
+const MAKS_ELO = 2400;
+const STANDARD_ELO = 1200;
+
+type Tempo = 'rolig' | 'vanlig' | 'raskt';
+/** Hvor lenge hver stilling står, i millisekunder. */
+const TEMPO: Record<Tempo, number> = { rolig: 5000, vanlig: 3000, raskt: 1500 };
+
+type Oppsett = { elo: number; nederst: 'white' | 'black'; tempo: Tempo };
+
+const UTFALL: Utfall[] = ['treff', 'sett', 'bom', 'falsk'];
+
+const hvitITrekket = (fen: string) => fen.split(' ')[1] === 'w';
+
+/** Vaktposten: se et parti på ditt nivå og slå alarm når det gjelder (ADR 0016). Ingenting lagres. */
+export default function Vaktpost() {
+  const t = tekst.vaktpost;
+  const [oppsett, setOppsett] = useState<Oppsett>({ elo: STANDARD_ELO, nederst: 'white', tempo: 'vanlig' });
+  // Hvert parti får sin egen visning, med en ny nøkkel.
+  const [parti, setParti] = useState<number | null>(null);
+  useTittel(t.navn);
+  if (parti === null)
+    return <Oppsettside oppsett={oppsett} onEndre={setOppsett} onStart={() => setParti(Date.now())} />;
+  return (
+    <Partivisning key={parti} oppsett={oppsett} onNytt={() => setParti(Date.now())} onAvslutt={() => setParti(null)} />
+  );
+}
+
+function Oppsettside({ oppsett, onEndre, onStart }: { oppsett: Oppsett; onEndre: (o: Oppsett) => void; onStart: () => void }) {
+  const t = tekst.vaktpost;
+  const [elo, setElo] = useState(String(oppsett.elo));
+  const bruk = () => {
+    const tall = Number(elo);
+    const ny = Number.isFinite(tall) && elo.trim() ? Math.min(MAKS_ELO, Math.max(MIN_ELO, Math.round(tall / 50) * 50)) : oppsett.elo;
+    setElo(String(ny));
+    if (ny !== oppsett.elo) onEndre({ ...oppsett, elo: ny });
+    return ny;
+  };
+  return (
+    <div className="vakt-start smal">
+      <header>
+        <p className="stikk">{t.navn}</p>
+        <h1 className="tittel">{t.tittel}</h1>
+      </header>
+      <p className="ingress">{t.forklaring}</p>
+      <form
+        className="kort vakt-skjema"
+        onSubmit={(e) => {
+          e.preventDefault();
+          onEndre({ ...oppsett, elo: bruk() });
+          onStart();
+        }}
+      >
+        <label className="felt">
+          {t.rating}
+          <input
+            type="number"
+            inputMode="numeric"
+            min={MIN_ELO}
+            max={MAKS_ELO}
+            step={50}
+            value={elo}
+            onChange={(e) => setElo(e.target.value)}
+            onBlur={bruk}
+            aria-describedby="vakt-rating-hjelp"
+          />
+        </label>
+        <p id="vakt-rating-hjelp" className="dempet vakt-hjelp">
+          {t.ratingHjelp}
+        </p>
+
+        <fieldset className="vakt-valg">
+          <legend className="felt">{t.farge}</legend>
+          <div className="vakt-segment">
+            {(['white', 'black'] as const).map((farge) => (
+              <label key={farge} className={`vakt-segmentknapp${oppsett.nederst === farge ? ' valgt' : ''}`}>
+                <input
+                  type="radio"
+                  name="vakt-farge"
+                  checked={oppsett.nederst === farge}
+                  onChange={() => onEndre({ ...oppsett, nederst: farge })}
+                />
+                <span className={`vakt-prikk ${farge}`} aria-hidden="true" />
+                {farge === 'white' ? t.hvit : t.sort}
+              </label>
+            ))}
+          </div>
+          <p className="dempet vakt-hjelp">{t.fargeHjelp}</p>
+        </fieldset>
+
+        <fieldset className="vakt-valg">
+          <legend className="felt">{t.tempo}</legend>
+          <div className="vakt-segment">
+            {(Object.keys(TEMPO) as Tempo[]).map((tempo) => (
+              <label key={tempo} className={`vakt-segmentknapp${oppsett.tempo === tempo ? ' valgt' : ''}`}>
+                <input
+                  type="radio"
+                  name="vakt-tempo"
+                  checked={oppsett.tempo === tempo}
+                  onChange={() => onEndre({ ...oppsett, tempo })}
+                />
+                <span>
+                  {t.tempoer[tempo]}
+                  <small>{t.sekunder(TEMPO[tempo] / 1000)}</small>
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+
+        <div className="knapperad">
+          <button type="submit" className="knapp">
+            {t.start}
+          </button>
+        </div>
+      </form>
+      <p className="dempet vakt-kreditering">{t.kreditering}</p>
+    </div>
+  );
+}
+
+/** Det brukeren svarte med i en stilling, og om det holder. */
+type Svar = { trekk: Partitrekk; holdt: boolean };
+
+/** Et øyeblikk i partiet som teller: en alarm eller en kritisk stilling som gikk forbi. */
+type Oyeblikk = { i: number; utfall: Utfall; svar: Svar | null };
+
+type Fase =
+  | { navn: 'spiller' }
+  /** Brukeren skal spille et trekk: etter en alarm, eller etter en kritisk stilling som gikk forbi. */
+  | { navn: 'svar'; hvorfor: 'alarm' | 'bom' }
+  | { navn: 'avslort'; oyeblikk: Oyeblikk }
+  /** Partiet er slutt. `valgt` er øyeblikket som vises, eller null for sluttstillingen. */
+  | { navn: 'slutt'; valgt: number | null };
+
+function Partivisning({ oppsett, onNytt, onAvslutt }: { oppsett: Oppsett; onNytt: () => void; onAvslutt: () => void }) {
+  const t = tekst.vaktpost;
+  const { elo, nederst, tempo } = oppsett;
+  const [vist, setVist] = useState(0);
+  const [fase, setFase] = useState<Fase>({ navn: 'spiller' });
+  const [oyeblikk, setOyeblikk] = useState<Oyeblikk[]>([]);
+  /** Trekket brukeren nettopp spilte, mens Stockfish vurderer det. */
+  const [vurderes, setVurderes] = useState<Partitrekk | null>(null);
+  const parti = useVaktparti(elo, vist);
+  // Når stillingen kom på brettet. Tiden for den første stillingen telles fra den er vurdert.
+  const visTid = useRef(0);
+  const klar = parti.vurderinger[0] !== undefined;
+  useEffect(() => {
+    visTid.current = performance.now();
+  }, [klar]);
+
+  const ga = (i: number) => {
+    visTid.current = performance.now();
+    setVist(i);
+    setFase({ navn: 'spiller' });
+  };
+  const sist = parti.fens.length - 1;
+  const ferdig = () => setFase({ navn: 'slutt', valgt: null });
+  /** Videre etter en stilling: til neste, eller til slutten når partiet er over. */
+  const videre = () => (vist < parti.trekk.length ? ga(vist + 1) : parti.slutt ? ferdig() : undefined);
+
+  // Klokka: hver stilling står i tempoet, og så går partiet videre. En kritisk stilling som går forbi
+  // uten alarm, stopper partiet.
+  const vurdering = parti.vurderinger[vist];
+  const harNeste = vist < parti.trekk.length || (parti.slutt !== null && vist === sist);
+  useEffect(() => {
+    if (fase.navn !== 'spiller' || vurdering === undefined || !harNeste || parti.feil) return;
+    const igjen = TEMPO[tempo] - (performance.now() - visTid.current);
+    const id = setTimeout(() => {
+      if (vurdering?.kritisk) {
+        setOyeblikk((o) => [...o, { i: vist, utfall: 'bom', svar: null }]);
+        setFase({ navn: 'svar', hvorfor: 'bom' });
+      } else videre();
+    }, Math.max(0, igjen));
+    return () => clearTimeout(id);
+  });
+
+  // I sluttstillingen er det ingenting å svare med.
+  const kanAlarm = klar && vurdering !== null && !parti.feil;
+  const alarm = () => fase.navn === 'spiller' && kanAlarm && setFase({ navn: 'svar', hvorfor: 'alarm' });
+
+  useEffect(() => {
+    const tast = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLButtonElement) return;
+      if (e.key !== ' ' && e.key !== 'Enter') return;
+      if (fase.navn === 'spiller' && e.key === ' ') {
+        e.preventDefault();
+        alarm();
+      } else if (fase.navn === 'avslort') {
+        e.preventDefault();
+        videre();
+      }
+    };
+    window.addEventListener('keydown', tast);
+    return () => window.removeEventListener('keydown', tast);
+  });
+
+  const fen = fase.navn === 'slutt' && fase.valgt !== null ? parti.fens[oyeblikk[fase.valgt].i] : parti.fens[vist];
+  const i = fase.navn === 'slutt' ? (fase.valgt === null ? sist : oyeblikk[fase.valgt].i) : vist;
+  const hvit = hvitITrekket(fen);
+  const lovlige = useMemo(() => chessgroundDests(stilling(fen)), [fen]);
+
+  async function svar(fra: string, til: string) {
+    if (fase.navn !== 'svar' || !vurdering || vurderes) return;
+    const trekk = spillFraBrettet(fen, fra, til);
+    if (!trekk) return;
+    setVurderes(trekk);
+    const v = vurdering.vurderinger.get(trekk.uci) ?? (await etterTrekk(fen, trekk.uci).catch(() => null));
+    setVurderes(null);
+    const holdt = v ? holderTrekket(vurdering, v) : false;
+    const nytt: Oyeblikk = { i: vist, utfall: fase.hvorfor === 'bom' ? 'bom' : etterAlarm(vurdering, holdt), svar: { trekk, holdt } };
+    // Etter en bom er øyeblikket alt talt; svaret legges bare til.
+    setOyeblikk((o) => (fase.hvorfor === 'bom' ? [...o.slice(0, -1), nytt] : [...o, nytt]));
+    setFase({ navn: 'avslort', oyeblikk: nytt });
+  }
+
+  const visning: Oyeblikk | null =
+    fase.navn === 'avslort' ? fase.oyeblikk : fase.navn === 'slutt' && fase.valgt !== null ? oyeblikk[fase.valgt] : null;
+  const vurderingHer = parti.vurderinger[i];
+  const piler: Pil[] = visning && vurderingHer ? pilerFor(vurderingHer, visning.svar) : [];
+  const forrige = vurderes ? null : parti.trekk[i - 1];
+  const telling = useMemo(() => {
+    const tell = tomTelling();
+    for (const o of oyeblikk) tell[o.utfall]++;
+    return tell;
+  }, [oyeblikk]);
+
+  const brettklasse = [
+    'vakt-brett',
+    fase.navn === 'spiller' && klar ? 'gar' : '',
+    fase.navn === 'svar' ? `svar ${fase.hvorfor}` : '',
+    visning ? `vist ${visning.utfall}` : '',
+  ].join(' ');
+
+  return (
+    <div className="vakt">
+      <header className="vakt-topp">
+        <div>
+          <p className="stikk">{t.navn}</p>
+          <h1 className="tittel">{t.spillere(elo)}</h1>
+        </div>
+        <div className="knapperad">
+          <button type="button" className="knapp sekundar liten" onClick={onAvslutt}>
+            {t.avslutt}
+          </button>
+          <button type="button" className="knapp sekundar liten" onClick={onNytt}>
+            {t.nyttParti}
+          </button>
+        </div>
+      </header>
+
+      <div className="vakt-flate">
+        <div className="vakt-brettside">
+          <div className={brettklasse} style={{ '--tempo': `${TEMPO[tempo]}ms` } as CSSProperties}>
+            <Brett
+              fen={vurderes ? vurderes.fenEtter : fen}
+              nederst={nederst}
+              iTrekket={hvit ? 'white' : 'black'}
+              lovlige={fase.navn === 'svar' && vurdering && !vurderes ? lovlige : undefined}
+              sisteTrekk={vurderes ? [vurderes.fra, vurderes.til] : forrige ? [forrige.fra, forrige.til] : undefined}
+              piler={piler}
+              onTrekk={svar}
+            />
+            {/* Lunta under brettet brenner ned mens stillingen står. Den starter på nytt for hver stilling. */}
+            <span key={`${vist}-${fase.navn}`} className="vakt-lunte" aria-hidden="true" />
+          </div>
+          {fase.navn === 'spiller' && (
+            <div className="vakt-alarmrad">
+              <button type="button" className="vakt-alarm" onClick={alarm} disabled={!kanAlarm}>
+                <span className="vakt-alarm-topp" aria-hidden="true" />
+                <span className="vakt-alarm-tekst">{t.stopp}</span>
+              </button>
+              <p className="dempet vakt-hjelp">
+                {klar ? (
+                  <>
+                    <span className={`vakt-prikk ${hvit ? 'white' : 'black'}`} aria-hidden="true" /> {t.iTrekket(hvit)} ·{' '}
+                    {t.stoppHjelp}
+                  </>
+                ) : (
+                  t.gjorKlar
+                )}
+              </p>
+            </div>
+          )}
+        </div>
+
+        <div className="vakt-panel">
+          {parti.feil && (
+            <p className="vakt-feil" role="alert">
+              {t.motorFeil}
+            </p>
+          )}
+          {fase.navn === 'svar' && (
+            <section className={`kort vakt-oppgave ${fase.hvorfor}`} aria-live="polite">
+              <p>{fase.hvorfor === 'alarm' ? t.svarStopp(hvit) : t.svarBom(hvit)}</p>
+              {(!vurdering || vurderes) && <p className="dempet">{t.venter}</p>}
+              {fase.hvorfor === 'bom' && vurdering && (
+                <div className="knapperad">
+                  <button
+                    type="button"
+                    className="knapp sekundar liten"
+                    onClick={() => setFase({ navn: 'avslort', oyeblikk: oyeblikk[oyeblikk.length - 1] })}
+                    disabled={!!vurderes}
+                  >
+                    {t.visSvaret}
+                  </button>
+                </div>
+              )}
+            </section>
+          )}
+          {visning && vurderingHer && (
+            <Avsloring
+              oyeblikk={visning}
+              vurdering={vurderingHer}
+              fen={fen}
+              elo={elo}
+              spilt={parti.trekk[visning.i]}
+              etter={parti.vurderinger[visning.i + 1]}
+              onFortsett={fase.navn === 'avslort' ? videre : undefined}
+            />
+          )}
+          {fase.navn === 'slutt' && (
+            <Oppsummering
+              telling={telling}
+              oyeblikk={oyeblikk}
+              parti={parti}
+              valgt={fase.valgt}
+              onVelg={(valgt) => setFase({ navn: 'slutt', valgt })}
+            />
+          )}
+          {fase.navn !== 'slutt' && <Tellelinje telling={telling} />}
+          <Trekkliste trekk={parti.trekk.slice(0, Math.min(vist, parti.trekk.length))} oyeblikk={oyeblikk} />
+          <p className="dempet vakt-kreditering">{t.kreditering}</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Trekkene innen rekkevidde i grønt eller rødt etter om de holder, og brukerens trekk i messing. */
+function pilerFor(v: Stillingsvurdering, svar: Svar | null): Pil[] {
+  const storst = Math.max(...v.kandidater.map((k) => k.andel), 0.01);
+  return [
+    ...v.kandidater
+      .filter((k) => k.holder !== null && k.uci !== svar?.trekk.uci)
+      .map((k) => ({ fra: k.uci.slice(0, 2), til: k.uci.slice(2, 4), styrke: k.andel / storst, farge: k.holder ? 'god' : 'feil' }) as Pil),
+    ...(svar ? [{ fra: svar.trekk.fra, til: svar.trekk.til, styrke: 1, farge: 'fremhevet' } as Pil] : []),
+  ];
+}
+
+/** Hva det var i stillingen: utfallet, trekkene innen rekkevidde og hva som ble spilt i partiet. */
+function Avsloring({
+  oyeblikk,
+  vurdering,
+  fen,
+  elo,
+  spilt,
+  etter,
+  onFortsett,
+}: {
+  oyeblikk: Oyeblikk;
+  vurdering: Stillingsvurdering;
+  fen: string;
+  elo: number;
+  spilt?: Partitrekk;
+  /** Vurderingen av stillingen etter trekket i partiet, om den er kjent. */
+  etter?: Stillingsvurdering | null;
+  onFortsett?: () => void;
+}) {
+  const t = tekst.vaktpost;
+  const hvit = hvitITrekket(fen);
+  const pos = stilling(fen);
+  const san = (uci: string) => t.san(sanAv(pos, uci) ?? uci);
+  const { utfall, svar } = oyeblikk;
+  const ditt = svar ? t.san(svar.trekk.san) : '';
+  // Trekket i partiet: vurdert i stillingen hvis det er et av de vanlige, ellers fra stillingen etter.
+  const spiltVurdering: Motorvurdering | null = spilt
+    ? (vurdering.vurderinger.get(spilt.uci) ?? (etter ? snu(etter.beste) : null))
+    : null;
+  const fortsett = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    fortsett.current?.focus({ preventScroll: true });
+  }, []);
+  return (
+    <section className={`kort vakt-avsloring ${utfall}`} aria-live="polite">
+      <h2 className="vakt-avsloring-tittel">
+        <span className={`vakt-lapp ${utfall}`}>{t.utfall[utfall]}</span>
+        <span className="notasjon dempet">{t.stilling(pos.fullmoves, hvit)}</span>
+      </h2>
+      <p>
+        {utfall === 'treff' && t.treff(ditt)}
+        {utfall === 'sett' && t.sett(ditt)}
+        {utfall === 'bom' && t.bom}
+        {utfall === 'bom' && svar && ` ${t.bomProvd(ditt, svar.holdt)}`}
+        {utfall === 'falsk' && t.falsk(ditt, svar?.holdt ?? false)}
+      </p>
+      {vurdering.kritisk && <p className="dempet">{t.feiler(vurdering.feiler, elo)}</p>}
+      <h3 className="liten-tittel vakt-underoverskrift">{t.innenRekkevidde(elo)}</h3>
+      <ul className="vakt-kandidater">
+        {vurdering.kandidater.map((k) => (
+          <li key={k.uci} className={k.holder === null ? undefined : k.holder ? 'holder' : 'feil'}>
+            <span className="vakt-kandidat-tegn" aria-hidden="true">
+              {k.holder === null ? '·' : k.holder ? '✓' : '✗'}
+            </span>
+            <span className="notasjon">{san(k.uci)}</span>
+            <span className="vakt-andel" style={{ '--andel': k.andel } as CSSProperties} aria-hidden="true" />
+            <span className="vakt-prosent">{prosent(k.andel)}</span>
+            <span className="kun-skjermleser">{k.holder === null ? '' : k.holder ? t.holder : t.feil}</span>
+            <span className="vakt-kandidat-lapper">
+              {k === vurdering.godt && <span className="vakt-lapp treff">{t.besteInnenRekkevidde}</span>}
+              {k.uci === svar?.trekk.uci && <span className="vakt-lapp ditt">{t.ditt}</span>}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="dempet vakt-hjelp">{t.pilene}</p>
+      <p className="dempet vakt-hjelp">
+        {t.stockfish(san(vurdering.beste.uci), fraHvit(vurdering.beste, hvit))}{' '}
+        {spilt && t.iPartiet(t.san(spilt.san), spiltVurdering ? holderTrekket(vurdering, spiltVurdering) : null)}
+      </p>
+      {onFortsett && (
+        <div className="knapperad">
+          <button ref={fortsett} type="button" className="knapp" onClick={onFortsett}>
+            {t.fortsett}
+          </button>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function Tellelinje({ telling }: { telling: Telling }) {
+  const t = tekst.vaktpost;
+  const andel = arvakenhet(telling);
+  return (
+    <div className="vakt-telling" role="status">
+      {UTFALL.map((u) => (
+        <span key={u} className={`vakt-teller ${u}`} title={t.utfallHjelp[u]}>
+          <strong>{telling[u]}</strong> {t.utfall[u].toLowerCase()}
+        </span>
+      ))}
+      {andel !== null && (
+        <span className="vakt-teller arvakenhet" title={t.arvakenhetHjelp}>
+          {t.arvakenhet} <strong>{prosent(andel)}</strong>
+        </span>
+      )}
+    </div>
+  );
+}
+
+function Oppsummering({
+  telling,
+  oyeblikk,
+  parti,
+  valgt,
+  onVelg,
+}: {
+  telling: Telling;
+  oyeblikk: Oyeblikk[];
+  parti: ReturnType<typeof useVaktparti>;
+  valgt: number | null;
+  onVelg: (valgt: number | null) => void;
+}) {
+  const t = tekst.vaktpost;
+  const andel = arvakenhet(telling);
+  return (
+    <section className="kort vakt-oppsummering">
+      <h2>{t.oppsummering}</h2>
+      {parti.slutt && <p className="dempet">{t.slutt[parti.slutt]}</p>}
+      {andel !== null && (
+        <p className="vakt-stort-tall">
+          <span>{prosent(andel)}</span> {t.arvakenhet.toLowerCase()}
+        </p>
+      )}
+      <p>{UTFALL.filter((u) => telling[u] > 0).map((u) => t.antall[u](telling[u])).join(' · ')}</p>
+      {oyeblikk.length === 0 ? (
+        <p className="dempet">{t.ingenOyeblikk}</p>
+      ) : (
+        <>
+          <h3 className="liten-tittel vakt-underoverskrift">{t.oyeblikk}</h3>
+          <ul className="vakt-oyeblikk">
+            <li>
+              <button type="button" aria-current={valgt === null ? 'true' : undefined} onClick={() => onVelg(null)}>
+                {t.sluttstilling}
+              </button>
+            </li>
+            {oyeblikk.map((o, n) => {
+              const fen = parti.fens[o.i];
+              const spilt = parti.trekk[o.i];
+              return (
+                <li key={n}>
+                  <button type="button" aria-current={valgt === n ? 'true' : undefined} onClick={() => onVelg(n)}>
+                    <span className="notasjon">
+                      {t.stilling(stilling(fen).fullmoves, hvitITrekket(fen))} {spilt ? t.san(spilt.san) : ''}
+                    </span>
+                    <span className={`vakt-lapp ${o.utfall}`}>{t.utfall[o.utfall]}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
+    </section>
+  );
+}
+
+/** Trekkene som er spilt så langt. De kritiske stillingene brukeren stoppet i eller gikk forbi, er merket. */
+function Trekkliste({ trekk, oyeblikk }: { trekk: Partitrekk[]; oyeblikk: Oyeblikk[] }) {
+  const t = tekst.vaktpost;
+  const liste = useRef<HTMLOListElement>(null);
+  useEffect(() => {
+    const el = liste.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [trekk.length]);
+  if (trekk.length === 0) return null;
+  const merke = new Map(oyeblikk.map((o) => [o.i, o.utfall]));
+  return (
+    <ol ref={liste} className="vakt-trekkliste notasjon" aria-label={t.trekkliste}>
+      {trekk.map((tr, n) => (
+        <li key={n} className={merke.get(n)}>
+          {(tr.farge === 'white' || n === 0) && (
+            <span className="vakt-nummer">
+              {tr.nummer}
+              {tr.farge === 'white' ? '.' : '…'}
+            </span>
+          )}
+          {t.san(tr.san)}
+        </li>
+      ))}
+    </ol>
+  );
+}
