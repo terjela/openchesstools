@@ -78,7 +78,7 @@ export const erParti = (p: unknown): p is Lagretparti => {
     typeof x.tid === 'number' &&
     typeof x.elo === 'number' &&
     typeof x.falske === 'number' &&
-    (x.lette === undefined || typeof x.lette === 'number') &&
+    (x.bonuser === undefined || typeof x.bonuser === 'number') &&
     Array.isArray(x.kritiske) &&
     x.kritiske.every(erKritisk)
   );

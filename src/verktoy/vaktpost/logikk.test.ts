@@ -6,6 +6,7 @@ import {
   AVGJORT_ETTER,
   MAKS_HALVTREKK,
   arvakenhet,
+  LITEN_FEIL,
   bedom,
   erAvgjort,
   etterAlarm,
@@ -14,6 +15,7 @@ import {
   presisjon,
   sammendrag,
   sluttIStillingen,
+  straffer,
   tomTelling,
   trekkFra,
   vurder,
@@ -80,15 +82,17 @@ describe('bukker', () => {
 
   it('er kritisk når motstanderens trekk var en feil som kan straffes med materiell', () => {
     const v = bedom(her(900), fen, forFen, for_(0));
-    expect(v).toMatchObject({ kritisk: true, feilForan: true, gevinst: 9 });
-    expect(etterAlarm(v, true)).toBe('treff');
-    expect(etterAlarm(v, false)).toBe('sett');
+    expect(v).toMatchObject({ kritisk: true, gevinst: 9 });
+    expect(v.fall).toBeGreaterThan(0.3);
+    expect(etterAlarm(v, { cp: 900 })).toBe('treff');
+    expect(etterAlarm(v, { cp: 0 })).toBe('sett');
+    expect(etterAlarm(v, null)).toBe('sett');
   });
 
   it('er ikke kritisk når trekket før ikke var en feil, selv om noe kan vinnes', () => {
     const v = bedom(her(900), fen, forFen, for_(-900));
-    expect(v).toMatchObject({ kritisk: false, feilForan: false, gevinst: null });
-    expect(etterAlarm(v, true)).toBe('falsk');
+    expect(v).toMatchObject({ kritisk: false, fall: 0, gevinst: null });
+    expect(etterAlarm(v, { cp: 900 })).toBe('falsk');
   });
 
   it('er ikke kritisk i den første stillingen, der det ikke er noe trekk før', () => {
@@ -98,13 +102,30 @@ describe('bukker', () => {
   it('er en feil, men ingen bukk, når den ikke kan straffes med materiell eller matt', () => {
     // Det beste trekket er stille: stillingen er bedre, men ingenting vinnes.
     const v = bedom(her(300, ['e1e2', 'e8e7']), fen, forFen, for_(0));
-    expect(v).toMatchObject({ kritisk: false, feilForan: true, gevinst: null });
-    expect(etterAlarm(v, true)).toBe('lett');
+    expect(v).toMatchObject({ kritisk: false, gevinst: null });
+    // Den som straffer feilen, får en bonus; den som ikke gjør det, en falsk alarm.
+    expect(etterAlarm(v, { cp: 300 })).toBe('bonus');
+    expect(etterAlarm(v, { cp: 0 })).toBe('falsk');
+    expect(etterAlarm(v, null)).toBe('falsk');
+  });
+
+  it('gir bonus for å straffe en liten feil, men ikke for en minimal posisjonell forskjell', () => {
+    // Fra 0 til +60 for den som er i trekket: rundt 5,5 prosentpoeng, en liten feil.
+    const liten = bedom(her(60, ['e1e2', 'e8e7']), fen, forFen, for_(0));
+    expect(liten.fall).toBeGreaterThanOrEqual(LITEN_FEIL);
+    expect(straffer(liten, { cp: 60 })).toBe(true);
+    expect(straffer(liten, { cp: 35 })).toBe(true);
+    // Svaret må beholde minst halvparten av det feilen ga.
+    expect(straffer(liten, { cp: 20 })).toBe(false);
+    // Som 1.e4 mot 1.d4: noen hundredels bonde gir ingenting, uansett svar.
+    const minimal = bedom(her(15, ['e1e2', 'e8e7']), fen, forFen, for_(0));
+    expect(minimal.fall).toBeLessThan(LITEN_FEIL);
+    expect(etterAlarm(minimal, { cp: 15 })).toBe('falsk');
   });
 
   it('er ingen bukk når trekket som straffer den, er utenfor rekkevidde', () => {
     const v = bedom(her(900, slaDamen, 0.01), fen, forFen, for_(0));
-    expect(v).toMatchObject({ feilForan: true, gevinst: 9, kritisk: false });
+    expect(v).toMatchObject({ gevinst: 9, kritisk: false });
   });
 
   it('regner ikke det å slå tilbake i et avbytte som å vinne noe', () => {
@@ -125,7 +146,7 @@ describe('bukker', () => {
 describe('årvåkenhet', () => {
   it('er andelen av bukkene brukeren stoppet etter', () => {
     expect(arvakenhet(tomTelling())).toBeNull();
-    expect(arvakenhet({ treff: 2, sett: 1, lett: 4, bom: 1, falsk: 5 })).toBe(0.75);
+    expect(arvakenhet({ treff: 2, sett: 1, bonus: 4, bom: 1, falsk: 5 })).toBe(0.75);
   });
 });
 
@@ -168,9 +189,9 @@ describe('slutten på partiet', () => {
 describe('presisjon og sammendrag', () => {
   it('presisjon er andelen av alarmene som var riktige', () => {
     expect(presisjon(tomTelling())).toBeNull();
-    expect(presisjon({ treff: 2, sett: 1, lett: 0, bom: 4, falsk: 1 })).toBe(0.75);
-    // En lett alarm var riktig.
-    expect(presisjon({ treff: 0, sett: 0, lett: 3, bom: 4, falsk: 1 })).toBe(0.75);
+    expect(presisjon({ treff: 2, sett: 1, bonus: 0, bom: 4, falsk: 1 })).toBe(0.75);
+    // En bonus var et riktig stopp.
+    expect(presisjon({ treff: 0, sett: 0, bonus: 3, bom: 4, falsk: 1 })).toBe(0.75);
   });
 
   it('regner flere partier som ett, og hvor ofte straffen ble funnet', () => {
@@ -182,8 +203,8 @@ describe('presisjon og sammendrag', () => {
     expect(s.presisjon).toBeCloseTo(2 / 3);
   });
 
-  it('regner lette alarmer som riktige i presisjonen, men ikke i årvåkenheten', () => {
-    const s = sammendrag([{ kritiske: [{ utfall: 'bom' }], falske: 1, lette: 3 }]);
+  it('regner bonuser som riktige i presisjonen, men ikke i årvåkenheten', () => {
+    const s = sammendrag([{ kritiske: [{ utfall: 'bom' }], falske: 1, bonuser: 3 }]);
     expect(s.arvakenhet).toBe(0);
     expect(s.presisjon).toBe(0.75);
     expect(s.funnet).toBeNull();

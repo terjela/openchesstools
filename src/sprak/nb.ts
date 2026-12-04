@@ -292,20 +292,20 @@ export const nb = {
     visSvaret: 'Vis svaret',
     ingentingLikevel: 'Ingenting likevel',
     fortsett: 'Fortsett',
-    utfall: { treff: 'Treff', sett: 'Sett', lett: 'Lett', bom: 'Bom', falsk: 'Falsk alarm' },
+    utfall: { treff: 'Treff', sett: 'Sett', bonus: 'Bonus', bom: 'Bom', falsk: 'Falsk alarm' },
     antall: {
       treff: (n: number) => `${n} treff`,
       sett: (n: number) => `${n} sett`,
-      lett: (n: number) => `${n} ${n === 1 ? 'lett' : 'lette'}`,
+      bonus: (n: number) => `${n} ${n === 1 ? 'bonus' : 'bonuser'}`,
       bom: (n: number) => `${n} bom`,
       falsk: (n: number) => `${n} ${n === 1 ? 'falsk alarm' : 'falske alarmer'}`,
     },
     utfallHjelp: {
       treff: 'Du stoppet etter en bukk og fant trekket som straffer den.',
       sett: 'Du stoppet etter en bukk, men fant ikke trekket som straffer den.',
-      lett: 'Du stoppet etter en feil som ikke kan straffes med materiell eller matt. Riktig å stoppe, men det teller ikke for årvåkenheten.',
+      bonus: 'Du stoppet etter en mindre feil, ikke en bukk, og viste hvordan den straffes. Det teller som et riktig stopp i presisjonen, men ikke for årvåkenheten.',
       bom: 'En bukk gikk forbi uten at du stoppet.',
-      falsk: 'Du stoppet etter et trekk som ikke var en feil.',
+      falsk: 'Du stoppet etter et trekk som ikke var en bukk, uten å vise hvordan det straffes.',
     },
     /** Trekkene er allerede i SAN med norske brikkebokstaver. `bukk` har nummeret foran. */
     treff: (bukk: string, trekk: string) => `Riktig: ${bukk} var en bukk, og ${trekk} straffer den.`,
@@ -314,9 +314,13 @@ export const nb = {
     bom: (bukk: string) => `${bukk} var en bukk.`,
     bomProvd: (trekk: string, holdt: boolean) =>
       holdt ? `${trekk} straffer den. Neste gang ser du det mens partiet går.` : `${trekk} straffer den ikke.`,
-    lett: (bukk: string) =>
-      `${bukk} var en feil, men ingen bukk: den kan ikke straffes med materiell eller matt innen rekkevidde. Riktig å stoppe, men det teller ikke for årvåkenheten.`,
-    falsk: (bukk: string) => `${bukk} var ingen feil, så her var det ingenting å straffe.`,
+    bonus: (bukk: string, trekk: string) =>
+      `${bukk} var ingen bukk, men en mindre feil, og ${trekk} straffer den. Det gir en bonus: stoppet teller som riktig i presisjonen.`,
+    /** `trekk`: brukerens trekk, eller null. `liten`: om trekket var minst en liten feil. */
+    falsk: (bukk: string, trekk: string | null, liten: boolean) =>
+      liten
+        ? `${bukk} var en liten feil, men ingen bukk, og ${trekk ? `${trekk} straffer den ikke` : 'du viste ikke hvordan den straffes'}.`
+        : `${bukk} var ingen feil, så her var det ingenting å straffe.`,
     /** `linje`: straffen i SAN, `gevinst`: det den vinner, i bønder. */
     straffen: (linje: string, gevinst: number | 'matt') =>
       `Straffen: ${linje}, som ${gevinst === 'matt' ? 'setter matt' : gevinst === 1 ? 'vinner en bonde' : `vinner materiell verdt ${gevinst} bønder`}.`,
@@ -334,7 +338,7 @@ export const nb = {
     arvakenhet: 'Årvåkenhet',
     arvakenhetHjelp: 'Andelen av bukkene du stoppet etter.',
     presisjon: 'Presisjon',
-    presisjonHjelp: 'Andelen av stoppene dine som kom etter en feil.',
+    presisjonHjelp: 'Andelen av stoppene dine som var riktige: etter en bukk, eller etter en mindre feil du straffet.',
     funnet: 'Fant straffen',
     funnetHjelp: 'Av bukkene du stoppet etter: de du også fant trekket som straffer.',
     settAv: (sett: number, av: number) => `${sett} av ${av}`,

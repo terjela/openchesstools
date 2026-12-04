@@ -25,6 +25,11 @@ export const AVGJORT_ETTER = 6;
 export const MAKS_HALVTREKK = 140;
 /** En **Bukk** må kunne straffes med minst så mye materiell, i bønder, når straffen ikke er matt. */
 export const MINSTE_GEVINST = 1;
+/**
+ * En **Liten feil**: vinnersjansen faller minst så mye. Det er Lichess sin grense for en unøyaktighet,
+ * rundt en halv bonde i en lik stilling. Forskjellen mellom 1.e4 og 1.d4 er langt under.
+ */
+export const LITEN_FEIL = 0.05;
 
 /** Det straffen for en bukk vinner: matt, eller materiell i bønder. */
 export type Gevinst = 'matt' | number;
@@ -36,8 +41,11 @@ export type Stillingsvurdering = {
    * den, er innen rekkevidde. Fra `vurder` er den alltid usann; `bedom` regner den ut.
    */
   kritisk: boolean;
-  /** Om motstanderens siste trekk var en **Feil**. */
-  feilForan: boolean;
+  /**
+   * Hvor mye motstanderens vinnersjanse falt med det siste trekket, mot det beste trekket den hadde;
+   * 0 i den første stillingen. Er det minst `FEIL_FALL`, var trekket en **Feil**.
+   */
+  fall: number;
   /** Det det beste trekket vinner etter en feil, når det setter matt eller vinner materiell, ellers null. */
   gevinst: Gevinst | null;
   /** Andelen på ratingen som spiller et trekk som er en feil. */
@@ -75,7 +83,7 @@ export function vurder(
   }
   const kandidater = innenRekkevidde(menneskelig, vurderinger, beste);
   const godt = besteInnenRekkevidde(kandidater);
-  return { kritisk: false, feilForan: false, gevinst: null, feiler, holder, beste, kandidater, godt, vurderinger, menneskelig };
+  return { kritisk: false, fall: 0, gevinst: null, feiler, holder, beste, kandidater, godt, vurderinger, menneskelig };
 }
 
 /**
@@ -102,9 +110,9 @@ export function bedom(
   forrige: Stillingsvurdering | null,
 ): Stillingsvurdering {
   // Motstanderens vinnersjanse før trekket, mot den etter.
-  const feilForan = forrige !== null && sjanse(forrige.beste) - sjanse(snu(v.beste)) >= FEIL_FALL;
-  const gevinst = feilForan ? gevinstAv(fen, v.beste, forFen ?? undefined) : null;
-  return { ...v, feilForan, gevinst, kritisk: gevinst !== null && v.godt !== null };
+  const fall = forrige ? Math.max(0, sjanse(forrige.beste) - sjanse(snu(v.beste))) : 0;
+  const gevinst = fall >= FEIL_FALL ? gevinstAv(fen, v.beste, forFen ?? undefined) : null;
+  return { ...v, fall, gevinst, kritisk: gevinst !== null && v.godt !== null };
 }
 
 /** Om et trekk med vurderingen `v` holder stillingen, altså ikke er en feil mot det beste. */
@@ -116,20 +124,30 @@ export const holderTrekket = (s: Stillingsvurdering, v: Motorvurdering) => sjans
  * - **Sett**: brukeren stoppet etter en bukk, men spilte et trekk som ikke holder, eller trakk alarmen
  *   tilbake.
  * - **Bom**: en bukk gikk forbi uten alarm.
- * - **Lett**: brukeren stoppet etter en **Feil** som ikke er en bukk: den kan ikke straffes med matt
- *   eller materiell innen rekkevidde. Alarmen var riktig, men teller ikke for årvåkenheten.
- * - **Falsk alarm**: brukeren stoppet etter et trekk som ikke var en feil, også når alarmen ble trukket
- *   tilbake.
+ * - **Bonus**: brukeren stoppet etter en **Liten feil** eller en feil som ikke er en bukk, og straffet
+ *   den (se `straffer`). Alarmen var riktig, men teller ikke for årvåkenheten.
+ * - **Falsk alarm**: brukeren stoppet etter et trekk som ikke var en bukk, uten å straffe det, også når
+ *   alarmen ble trukket tilbake.
  */
-export type Utfall = 'treff' | 'sett' | 'lett' | 'bom' | 'falsk';
+export type Utfall = 'treff' | 'sett' | 'bonus' | 'bom' | 'falsk';
 
-/** Utfallet av en alarm. `holdt`: om trekket brukeren svarte med, holder; uten trekk teller det som nei. */
-export const etterAlarm = (s: Stillingsvurdering, holdt: boolean): Utfall =>
-  s.kritisk ? (holdt ? 'treff' : 'sett') : s.feilForan ? 'lett' : 'falsk';
+/**
+ * Om trekket brukeren svarte med (`svar`, vurdert av Stockfish) straffer det motstanderens siste trekk
+ * når det ikke var en bukk: trekket var minst en **Liten feil**, og svaret beholder minst halvparten
+ * av det feilen ga. Ellers ville nesten ethvert brukbart trekk straffe en liten feil.
+ */
+export const straffer = (s: Stillingsvurdering, svar: Motorvurdering) =>
+  s.fall >= LITEN_FEIL && sjanse(s.beste) - sjanse(svar) <= s.fall / 2;
+
+/** Utfallet av en alarm. `svar`: Stockfish sin vurdering av trekket brukeren svarte med, eller null. */
+export const etterAlarm = (s: Stillingsvurdering, svar: Motorvurdering | null): Utfall => {
+  if (s.kritisk) return svar && holderTrekket(s, svar) ? 'treff' : 'sett';
+  return svar && straffer(s, svar) ? 'bonus' : 'falsk';
+};
 
 export type Telling = Record<Utfall, number>;
 
-export const tomTelling = (): Telling => ({ treff: 0, sett: 0, lett: 0, bom: 0, falsk: 0 });
+export const tomTelling = (): Telling => ({ treff: 0, sett: 0, bonus: 0, bom: 0, falsk: 0 });
 
 /** Andelen av de kritiske stillingene brukeren slo alarm i, eller null før den første. */
 export function arvakenhet(t: Telling): number | null {
@@ -179,9 +197,9 @@ export function erAvgjort(sjanser: number[], hvitBegynte = true): boolean {
   return siste.every((s) => s >= AVGJORT_SJANSE) || siste.every((s) => s <= 1 - AVGJORT_SJANSE);
 }
 
-/** Andelen av alarmene som var riktige (treff, sett og lett), eller null før den første alarmen. */
+/** Andelen av alarmene som var riktige (treff, sett og bonus), eller null før den første alarmen. */
 export function presisjon(t: Telling): number | null {
-  const riktige = t.treff + t.sett + t.lett;
+  const riktige = t.treff + t.sett + t.bonus;
   return riktige + t.falsk === 0 ? null : riktige / (riktige + t.falsk);
 }
 
@@ -191,8 +209,11 @@ export function presisjon(t: Telling): number | null {
  */
 export type Kritisk = { utfall: 'treff' | 'sett' | 'bom'; art?: string };
 
-/** Det som teller fra et parti, i **Vaktboka**. `lette` mangler i partier lagret før det fantes. */
-export type Partiutfall = { kritiske: Kritisk[]; falske: number; lette?: number };
+/**
+ * Det som teller fra et parti, i **Vaktboka**. `bonuser` mangler når det ikke var noen. Partier fra før
+ * bukkene kan ha `lette` i stedet, men de telles ikke.
+ */
+export type Partiutfall = { kritiske: Kritisk[]; falske: number; bonuser?: number };
 
 export type Sammendrag = {
   partier: number;
@@ -211,8 +232,8 @@ export function sammendrag(partier: Partiutfall[]): Sammendrag {
   const falske = partier.reduce((s, p) => s + p.falske, 0);
   const stoppet = kritiske.filter((k) => k.utfall !== 'bom').length;
   const treff = kritiske.filter((k) => k.utfall === 'treff').length;
-  // Lette alarmer var riktige, så de teller i presisjonen, men ikke i årvåkenheten.
-  const riktige = stoppet + partier.reduce((s, p) => s + (p.lette ?? 0), 0);
+  // En bonus var et riktig stopp, så den teller i presisjonen, men ikke i årvåkenheten.
+  const riktige = stoppet + partier.reduce((s, p) => s + (p.bonuser ?? 0), 0);
   return {
     partier: partier.length,
     kritiske: kritiske.length,

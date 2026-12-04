@@ -250,6 +250,10 @@ _Avoid_: Blunder, tabbe (det er motstanderens feil i **Åpningstreneren**)
 **Feil** (i vaktposten):
 Som i partianalysen: et trekk som får vinnersjansen til den som spilte det, til å falle minst 10 prosentpoeng mot det beste trekket.
 
+**Liten feil**:
+Et trekk som får vinnersjansen til å falle minst 5 prosentpoeng, rundt en halv bonde i en lik stilling. Det er Lichess sin grense for en unøyaktighet. Mindre enn det, som 1.e4 mot 1.d4, er en posisjonell nyanse og ingenting å straffe.
+_Avoid_: Unøyaktighet
+
 **Kritisk stilling**:
 Stillingen rett etter en **Bukk**, med den som kan straffe den i trekket. Det er de stillingene som teller i vaktposten. Om mange på nivået ville gjort bukken, spiller ingen rolle: brukeren skal se det som skjedde, ikke gjette hva andre ville gjort.
 _Avoid_: Taktisk stilling, øyeblikk, felle (det er når de fleste går feil)
@@ -259,7 +263,7 @@ Trekket som viser hvorfor en **Bukk** var en bukk: et trekk som holder i **Kriti
 _Avoid_: Løsning, svar
 
 **Alarm**:
-At brukeren stopper partiet etter trekket på brettet. Brukeren spiller da **Straffen** for den som er i trekket, og får først etterpå vite om trekket var en **Bukk**. Ser brukeren at det ikke var noe likevel, kan alarmen trekkes tilbake uten å spille noe, og partiet går videre. Den teller likevel: som **Falsk alarm** eller **Lett**, eller som **Sett** hvis trekket var en bukk.
+At brukeren stopper partiet etter trekket på brettet. Brukeren spiller da **Straffen** for den som er i trekket, og får først etterpå vite om trekket var en **Bukk**. Ser brukeren at det ikke var noe likevel, kan alarmen trekkes tilbake uten å spille noe, og partiet går videre. Den teller likevel: som **Falsk alarm**, eller som **Sett** hvis trekket var en bukk.
 _Avoid_: Pause
 
 **Treff**:
@@ -272,19 +276,19 @@ En **Alarm** etter en **Bukk** der trekket brukeren spilte, ikke straffer den, e
 En **Bukk** som gikk forbi uten **Alarm**. Partiet stopper, og brukeren kan prøve å finne **Straffen** eller se svaret; bommen står uansett.
 _Avoid_: Glipp (det er en feil i partianalysen)
 
-**Lett**:
-En **Alarm** etter en **Feil** som ikke er en **Bukk**, fordi den ikke kan straffes med matt eller materiell innen rekkevidde. Alarmen er riktig og teller i **Presisjonen**, men ikke i **Årvåkenheten**.
-_Avoid_: Enkel, grei alarm
+**Bonus**:
+En **Alarm** etter et trekk som ikke er en **Bukk**, men minst en **Liten feil**, der brukeren straffet det: trekket brukeren spilte, beholder minst halvparten av det feilen ga. Kravet om halvparten gjør at ikke ethvert brukbart trekk straffer en liten feil. En bonus er et riktig stopp og teller i **Presisjonen**, men ikke i **Årvåkenheten**, for den kan bare legge til: en liten feil som går forbi, er ingen **Bom**.
+_Avoid_: Lett, ekstrapoeng
 
 **Falsk alarm**:
-En **Alarm** etter et trekk som ikke var en **Feil**, også når alarmen ble trukket tilbake.
+En **Alarm** etter et trekk som ikke var en **Bukk**, der brukeren ikke straffet det: trekket var ikke en **Liten feil**, eller trekket brukeren spilte straffer det ikke, eller alarmen ble trukket tilbake.
 
 **Årvåkenhet**:
 Andelen av **Bukkene** i partiet brukeren slo **Alarm** etter: **Treff** og **Sett** delt på alle bukkene. **Falske alarmer** teller ikke med, men vises ved siden av.
 _Avoid_: Score, treffprosent
 
 **Presisjon**:
-Andelen av **Alarmene** som var riktige: **Treff**, **Sett** og **Lett** delt på alle alarmene, også de som ble trukket tilbake. Årvåkenhet og presisjon hører sammen: stopper man overalt, faller presisjonen, og stopper man aldri, faller årvåkenheten.
+Andelen av **Alarmene** som var riktige: **Treff**, **Sett** og **Bonus** delt på alle alarmene, også de som ble trukket tilbake. Årvåkenhet og presisjon hører sammen: stopper man overalt, faller presisjonen, og stopper man aldri, faller årvåkenheten.
 _Avoid_: Nøyaktighet, treffsikkerhet
 
 **Vaktbok**:

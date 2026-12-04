@@ -25,6 +25,7 @@ import {
   type Stillingsvurdering,
   type Telling,
   type Utfall,
+  LITEN_FEIL,
   arvakenhet,
   etterAlarm,
   holderTrekket,
@@ -56,7 +57,7 @@ const VAKTBOK_SAMMENDRAG = 20;
 /** … og så mange av dem rad for rad. */
 const VAKTBOK_RADER = 8;
 
-const UTFALL: Utfall[] = ['treff', 'sett', 'lett', 'bom', 'falsk'];
+const UTFALL: Utfall[] = ['treff', 'sett', 'bonus', 'bom', 'falsk'];
 
 const hvitITrekket = (fen: string) => fen.split(' ')[1] === 'w';
 
@@ -254,9 +255,9 @@ type Oyeblikk = {
 
 /** Det som teller fra øyeblikkene i et parti. */
 const utfallAv = (oyeblikk: Oyeblikk[]): Partiutfall => ({
-  kritiske: oyeblikk.flatMap((o) => (o.utfall === 'falsk' || o.utfall === 'lett' ? [] : [{ utfall: o.utfall }])),
+  kritiske: oyeblikk.flatMap((o) => (o.utfall === 'falsk' || o.utfall === 'bonus' ? [] : [{ utfall: o.utfall }])),
   falske: oyeblikk.filter((o) => o.utfall === 'falsk').length,
-  lette: oyeblikk.filter((o) => o.utfall === 'lett').length,
+  bonuser: oyeblikk.filter((o) => o.utfall === 'bonus').length,
 });
 
 type Fase =
@@ -354,20 +355,19 @@ function Partivisning({
     const v = vurdering.vurderinger.get(trekk.uci) ?? (await etterTrekk(fen, trekk.uci).catch(() => null));
     const holdt = v ? holderTrekket(vurdering, v) : false;
     setVurderes(null);
-    const nytt: Oyeblikk = { i: vist, utfall: fase.hvorfor === 'bom' ? 'bom' : etterAlarm(vurdering, holdt), svar: { trekk, holdt } };
+    const nytt: Oyeblikk = { i: vist, utfall: fase.hvorfor === 'bom' ? 'bom' : etterAlarm(vurdering, v), svar: { trekk, holdt } };
     // Etter en bom er øyeblikket alt talt; svaret legges bare til.
     setOyeblikk((o) => (fase.hvorfor === 'bom' ? [...o.slice(0, -1), nytt] : [...o, nytt]));
     setFase({ navn: 'avslort', oyeblikk: nytt });
   }
 
   /**
-   * Brukeren trekker alarmen tilbake uten å spille noe. Var det ingen feil, teller det som en falsk
-   * alarm, og partiet går videre. Var det en feil, var alarmen riktig: den teller som sett eller lett,
-   * og svaret vises.
+   * Brukeren trekker alarmen tilbake uten å spille noe. Var det en bukk, var alarmen riktig: den teller
+   * som sett, og svaret vises. Ellers er det en falsk alarm, og partiet går videre.
    */
   function trekkTilbake() {
     if (fase.navn !== 'svar' || fase.hvorfor !== 'alarm' || !vurdering || vurderes) return;
-    const nytt: Oyeblikk = { i: vist, utfall: etterAlarm(vurdering, false), svar: null };
+    const nytt: Oyeblikk = { i: vist, utfall: etterAlarm(vurdering, null), svar: null };
     setOyeblikk((o) => [...o, nytt]);
     if (nytt.utfall === 'falsk') videre();
     else setFase({ navn: 'avslort', oyeblikk: nytt });
@@ -643,8 +643,8 @@ function Avsloring({
         {utfall === 'sett' && (svar ? t.sett(trekket, ditt) : t.settUtenTrekk(trekket))}
         {utfall === 'bom' && t.bom(trekket)}
         {utfall === 'bom' && svar && ` ${t.bomProvd(ditt, svar.holdt)}`}
-        {utfall === 'lett' && t.lett(trekket)}
-        {utfall === 'falsk' && t.falsk(trekket)}
+        {utfall === 'bonus' && t.bonus(trekket, ditt)}
+        {utfall === 'falsk' && t.falsk(trekket, svar ? ditt : null, vurdering.fall >= LITEN_FEIL)}
       </p>
       {kritisk && gevinst !== null && <p>{t.straffen(linjeISan(fen, beste.pv ?? [beste.uci]), gevinst)}</p>}
       {kritisk && <p className="dempet">{t.finner(vurdering.holder, elo)}</p>}

@@ -283,20 +283,20 @@ export const en: Tekst = {
     visSvaret: 'Show the answer',
     ingentingLikevel: 'Nothing after all',
     fortsett: 'Continue',
-    utfall: { treff: 'Hit', sett: 'Seen', lett: 'Easy', bom: 'Miss', falsk: 'False alarm' },
+    utfall: { treff: 'Hit', sett: 'Seen', bonus: 'Bonus', bom: 'Miss', falsk: 'False alarm' },
     antall: {
       treff: (n: number) => flertall(n, 'hit'),
       sett: (n: number) => `${n} seen`,
-      lett: (n: number) => `${n} easy`,
+      bonus: (n: number) => flertall(n, 'bonus', 'bonuses'),
       bom: (n: number) => flertall(n, 'miss', 'misses'),
       falsk: (n: number) => flertall(n, 'false alarm'),
     },
     utfallHjelp: {
       treff: 'You stopped after a blunder and found the move that punishes it.',
       sett: 'You stopped after a blunder, but did not find the move that punishes it.',
-      lett: 'You stopped after a mistake that cannot be punished with material or mate. Right to stop, but it does not count towards alertness.',
+      bonus: 'You stopped after a smaller mistake, not a blunder, and showed how to punish it. It counts as a correct stop in precision, but not towards alertness.',
       bom: 'A blunder went by without you stopping.',
-      falsk: 'You stopped after a move that was not a mistake.',
+      falsk: 'You stopped after a move that was not a blunder, without showing how to punish it.',
     },
     /** `bukk` has the move number in front. */
     treff: (bukk: string, trekk: string) => `Right: ${bukk} was a blunder, and ${trekk} punishes it.`,
@@ -305,9 +305,13 @@ export const en: Tekst = {
     bom: (bukk: string) => `${bukk} was a blunder.`,
     bomProvd: (trekk: string, holdt: boolean) =>
       holdt ? `${trekk} punishes it. Next time you will see it while the game is running.` : `${trekk} does not punish it.`,
-    lett: (bukk: string) =>
-      `${bukk} was a mistake, but not a blunder: it cannot be punished with material or mate within reach. Right to stop, but it does not count towards alertness.`,
-    falsk: (bukk: string) => `${bukk} was not a mistake, so there was nothing to punish here.`,
+    bonus: (bukk: string, trekk: string) =>
+      `${bukk} was not a blunder, but a smaller mistake, and ${trekk} punishes it. That earns a bonus: the stop counts as correct in precision.`,
+    /** `trekk`: the user's move, or null. `liten`: whether the move was at least a small mistake. */
+    falsk: (bukk: string, trekk: string | null, liten: boolean) =>
+      liten
+        ? `${bukk} was a small mistake, but not a blunder, and ${trekk ? `${trekk} does not punish it` : 'you did not show how to punish it'}.`
+        : `${bukk} was not a mistake, so there was nothing to punish here.`,
     /** `linje`: the punishment in SAN, `gevinst`: what it wins, in pawns. */
     straffen: (linje: string, gevinst: number | 'matt') =>
       `The punishment: ${linje}, which ${gevinst === 'matt' ? 'mates' : gevinst === 1 ? 'wins a pawn' : `wins material worth ${gevinst} pawns`}.`,
@@ -325,7 +329,7 @@ export const en: Tekst = {
     arvakenhet: 'Alertness',
     arvakenhetHjelp: 'The share of the blunders you stopped after.',
     presisjon: 'Precision',
-    presisjonHjelp: 'The share of your stops that came after a mistake.',
+    presisjonHjelp: 'The share of your stops that were correct: after a blunder, or after a smaller mistake you punished.',
     funnet: 'Found the punishment',
     funnetHjelp: 'Of the blunders you stopped after: those where you also found the move that punishes it.',
     settAv: (sett: number, av: number) => `${sett} of ${av}`,

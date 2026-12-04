@@ -1,7 +1,7 @@
 /*
  * Vaktposten. Lunta under brettet brenner ned mens stillingen står. Utfallene følger fargene i design.md: grønt (--aksent) for et treff,
  * rødt (--feil) for en bom, advarselsfargen for det som er sett eller en falsk alarm, og blått (--obs) for
- * en lett alarm: riktig, men ikke vanskelig, i samme farge som trusselen på brettet. Messing er bare
+ * en bonus: et riktig stopp etter en mindre feil, som ikke teller for årvåkenheten. Messing er bare
  * fremheving: lunta, rammen mens brukeren svarer, og brukerens eget trekk.
  */
 
@@ -199,7 +199,7 @@
   box-shadow: 0 0 0 3px var(--aksent), var(--skygge);
 }
 
-.vakt-brett.vist.lett {
+.vakt-brett.vist.bonus {
   box-shadow: 0 0 0 3px var(--obs), var(--skygge);
 }
 
@@ -358,7 +358,7 @@
   color: var(--feil);
 }
 
-.vakt-lapp.lett {
+.vakt-lapp.bonus {
   background: var(--obs-svak);
   color: var(--obs);
 }
@@ -456,7 +456,7 @@
   color: var(--aksent);
 }
 
-.vakt-teller.lett strong {
+.vakt-teller.bonus strong {
   color: var(--obs);
 }
 
@@ -630,7 +630,7 @@
   color: var(--aksent);
 }
 
-.vakt-trekkliste li.lett {
+.vakt-trekkliste li.bonus {
   color: var(--obs);
 }
 
