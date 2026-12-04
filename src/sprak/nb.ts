@@ -27,6 +27,10 @@ const NORSKE_BRIKKER: Record<string, string> = { N: 'S', B: 'L', R: 'T', Q: 'D' 
 /** Et trekk i SAN slik brukeren ser det: med norske brikkebokstaver (S, L, T, D, K) og rokade som 0-0. Bare til visning. */
 const san = (trekk: string) => trekk.replace(/[NBRQ]/g, (b) => NORSKE_BRIKKER[b]).replace(/O/g, '0');
 
+/** Materiell i bønder, slik en sjakkspiller sier det: en offiser er 3, et tårn 5 og dama 9. */
+const materiell = (bonder: number) =>
+  ({ 1: 'en bonde', 2: 'to bønder', 3: 'en offiser', 5: 'et tårn', 9: 'dama' })[bonder] ?? `materiell verdt ${bonder} bønder`;
+
 export const nb = {
   /** Språkkoden, til `lang` og til tall og datoer. */
   kode: 'nb',
@@ -239,39 +243,39 @@ export const nb = {
   vaktpost: {
     san,
     navn: 'Vaktposten',
-    beskrivelse: 'Se et parti på ditt nivå, og slå alarm når en av sidene gjør en bukk.',
-    tittel: 'Slå alarm når det gjelder',
+    beskrivelse: 'Følg et parti på ditt nivå, og stopp det når noen bukker.',
+    tittel: 'Hvem bukker først?',
     forklaring:
-      'I en taktikkoppgave vet du at det finnes noe å finne. I et parti er det ingen som sier fra. Her spilles et parti mellom to spillere på ditt nivå, trekk for trekk. Trykk Stopp når en av sidene gjør en bukk, og vis hvorfor det var en bukk med trekket som straffer den. Som oftest er det ingenting å se, akkurat som i dine egne partier.',
+      'To spillere på ditt nivå spiller et parti, og du ser på. Før eller siden bukker en av dem. Trykk Stopp når det skjer, og spill straffen. De fleste trekkene er helt greie, så ikke trykk på alt.',
     rating: 'Rating',
     ratingHjelp:
-      'Begge sider spiller som spillere på denne ratingen på Lichess, med de bukkene det nivået gjør. En bukk teller bare når trekket som straffer den, er innen rekkevidde på nivået.',
+      'Begge spiller som Lichess-spillere på denne ratingen, bukker og alt. En bukk teller bare hvis spillere på nivået kan finne straffen.',
     farge: 'Du ser brettet fra',
-    fargeHjelp: 'Brettet snus ikke. Du ser etter bukker fra begge sider.',
+    fargeHjelp: 'Brettet blir stående. Bukkene kan komme fra begge sider.',
     modus: 'Slik øver du',
     modi: { stige: 'Stigen', fritt: 'Velg selv' },
     modusHjelp: {
-      stige: 'Stigen velger rating og tempo for deg. Ser du nok, går den opp. Blir det for mye, går den ned.',
-      fritt: 'Du velger rating og tempo selv. Partiene her flytter ikke stigen.',
+      stige: 'Stigen velger rating og tempo. Går det bra, går du opp. Går det dårlig, går du ned.',
+      fritt: 'Du velger rating og tempo selv. Partiene teller ikke på stigen.',
     },
     begynnPa: 'Begynn stigen på',
     stigen: 'Stigen',
     grader: { bronse: 'Bronse', solv: 'Sølv', gull: 'Gull', krone: 'Krone' },
     gradIRating: (grad: string, elo: number) => `${grad} på ${elo}`,
     motGrad: (grad: string, tempo: string) => `Neste: ${grad.toLowerCase()} i ${tempo.toLowerCase()} tempo`,
-    toppen: 'Du har kronen på toppen av stigen. Spill videre for å holde den.',
+    toppen: 'Du har kronen på toppen av stigen. Nå gjelder det å holde på den.',
     stigeKrav: (arvakenhet: number, presisjon: number, partier: number, kritiske: number, ned: number) =>
-      `Graden er din når årvåkenheten er minst ${prosent(arvakenhet)} og presisjonen minst ${prosent(presisjon)} i de siste partiene, med minst ${partier} partier og ${kritiske} bukker. Er årvåkenheten under ${prosent(ned)}, går stigen ett trinn ned.`,
-    kroneGir: (elo: number) => `Kronen tar deg videre til ${elo}.`,
+      `Du får graden med ${prosent(arvakenhet)} årvåkenhet og ${prosent(presisjon)} presisjon i de siste partiene. Det må være minst ${partier} partier og ${kritiske} bukker. Faller årvåkenheten under ${prosent(ned)}, går du ett trinn ned.`,
+    kroneGir: (elo: number) => `Med kronen går du videre til ${elo}.`,
     malt: (verdi: number | null, mal: number) => `${verdi === null ? '–' : prosent(verdi)} av ${prosent(mal)}`,
     partierPaTrinnet: (n: number, mal: number) => `${Math.min(n, mal)} av ${mal} partier`,
     kritiskePaTrinnet: (n: number, mal: number) => `${Math.min(n, mal)} av ${mal} bukker`,
     nyGrad: 'Ny grad',
     nesteParti: (elo: number, grad: string, tempo: string) =>
-      `Neste parti er rundt ${elo}, mot ${grad.toLowerCase()} i ${tempo.toLowerCase()} tempo.`,
+      `Neste parti: rundt ${elo}, ${grad.toLowerCase()} i ${tempo.toLowerCase()} tempo.`,
     nedTrinn: 'Ett trinn ned',
     nedForklaring: (elo: number, grad: string, tempo: string) =>
-      `Det ble for mye å holde øye med. Neste parti er rundt ${elo}, mot ${grad.toLowerCase()} i ${tempo.toLowerCase()} tempo, til det sitter igjen.`,
+      `Det ble litt mye. Neste parti: rundt ${elo}, ${grad.toLowerCase()} i ${tempo.toLowerCase()} tempo.`,
     paStigen: 'På stigen',
     hvit: 'Hvit',
     sort: 'Sort',
@@ -280,15 +284,16 @@ export const nb = {
     sekunder: (s: number) => `${s.toLocaleString('nb')} s per trekk`,
     start: 'Start partiet',
     spillere: (elo: number) => `To spillere rundt ${elo}`,
-    gjorKlar: 'Gjør klar partiet …',
+    gjorKlar: 'Setter opp brikkene …',
     stopp: 'Stopp',
     /** Tasten som også slår alarm. */
     tast: 'Mellomrom',
+    hoppOver: 'Neste',
+    hoppOverHjelp: 'Hopp til neste trekk når du ser at det ikke er noen bukk.',
     iTrekket: (hvit: boolean) => `${hvit ? 'Hvit' : 'Sort'} i trekket`,
-    svarStopp: (hvit: boolean) => `Hva var bukken? Vis det med trekket som straffer den, for ${hvit ? 'hvit' : 'sort'}.`,
-    svarBom: (hvit: boolean) =>
-      `Her gikk en bukk forbi. Finn trekket som straffer den, for ${hvit ? 'hvit' : 'sort'}, eller se svaret.`,
-    venter: 'Vurderer stillingen …',
+    svarStopp: (hvit: boolean) => `Hva var bukken? Spill straffen for ${hvit ? 'hvit' : 'sort'}.`,
+    svarBom: (hvit: boolean) => `Der gikk det en bukk forbi! Finner du straffen for ${hvit ? 'hvit' : 'sort'}?`,
+    venter: 'Stockfish regner …',
     visSvaret: 'Vis svaret',
     ingentingLikevel: 'Ingenting likevel',
     fortsett: 'Fortsett',
@@ -301,49 +306,54 @@ export const nb = {
       falsk: (n: number) => `${n} ${n === 1 ? 'falsk alarm' : 'falske alarmer'}`,
     },
     utfallHjelp: {
-      treff: 'Du stoppet etter en bukk og fant trekket som straffer den.',
-      sett: 'Du stoppet etter en bukk, men fant ikke trekket som straffer den.',
-      bonus: 'Du stoppet etter en mindre feil, ikke en bukk, og viste hvordan den straffes. Det teller som et riktig stopp i presisjonen, men ikke for årvåkenheten.',
-      bom: 'En bukk gikk forbi uten at du stoppet.',
-      falsk: 'Du stoppet etter et trekk som ikke var en bukk, uten å vise hvordan det straffes.',
+      treff: 'Du stoppet for en bukk og fant straffen.',
+      sett: 'Du stoppet for en bukk, men fant ikke straffen.',
+      bonus: 'Du stoppet for en liten feil og straffet den. Teller som et riktig stopp, men ikke for årvåkenheten.',
+      bom: 'En bukk du ikke stoppet for.',
+      falsk: 'Du stoppet, men det var ingenting å straffe.',
     },
-    /** Trekkene er allerede i SAN med norske brikkebokstaver. `bukk` har nummeret foran. */
-    treff: (bukk: string, trekk: string) => `Riktig: ${bukk} var en bukk, og ${trekk} straffer den.`,
-    sett: (bukk: string, trekk: string) => `Riktig: ${bukk} var en bukk. Men ${trekk} straffer den ikke.`,
-    settUtenTrekk: (bukk: string) => `Riktig: ${bukk} var en bukk. Se hvordan den straffes.`,
-    bom: (bukk: string) => `${bukk} var en bukk.`,
+    /**
+     * Trekkene er allerede i SAN med norske brikkebokstaver. `bukk` har nummeret foran. `n` velger
+     * utropet, så det ikke er det samme hver gang.
+     */
+    treff: (bukk: string, trekk: string, n = 0) =>
+      `${['Godt sett!', 'Der satt den.', 'Nettopp.', 'Den så du.'][n % 4]} ${bukk} var en bukk, og ${trekk} straffer den.`,
+    sett: (bukk: string, trekk: string) => `Riktig stopp, ${bukk} var en bukk. Men ${trekk} er ikke straffen.`,
+    settUtenTrekk: (bukk: string) => `Riktig stopp, ${bukk} var en bukk. Her er straffen.`,
+    bom: (bukk: string) => `${bukk} var en bukk, og den slapp forbi.`,
     bomProvd: (trekk: string, holdt: boolean) =>
-      holdt ? `${trekk} straffer den. Neste gang ser du det mens partiet går.` : `${trekk} straffer den ikke.`,
+      holdt ? `${trekk} er straffen, så du ser den. Neste gang trykker du Stopp først.` : `${trekk} er ikke straffen.`,
     bonus: (bukk: string, trekk: string) =>
-      `${bukk} var ingen bukk, men en mindre feil, og ${trekk} straffer den. Det gir en bonus: stoppet teller som riktig i presisjonen.`,
+      `${bukk} var ingen bukk, bare en liten feil. Men ${trekk} straffer den, så du får bonus.`,
     /** `trekk`: brukerens trekk, eller null. `liten`: om trekket var minst en liten feil. */
     falsk: (bukk: string, trekk: string | null, liten: boolean) =>
       liten
-        ? `${bukk} var en liten feil, men ingen bukk, og ${trekk ? `${trekk} straffer den ikke` : 'du viste ikke hvordan den straffes'}.`
-        : `${bukk} var ingen feil, så her var det ingenting å straffe.`,
+        ? `${bukk} var bare en liten feil, ikke en bukk${trekk ? `, og ${trekk} straffer den ikke` : ''}.`
+        : `${bukk} var et helt greit trekk. Her var det ingenting å straffe.`,
     /** `linje`: straffen i SAN, `gevinst`: det den vinner, i bønder. */
     straffen: (linje: string, gevinst: number | 'matt') =>
-      `Straffen: ${linje}, som ${gevinst === 'matt' ? 'setter matt' : gevinst === 1 ? 'vinner en bonde' : `vinner materiell verdt ${gevinst} bønder`}.`,
-    finner: (andel: number, elo: number) => `${prosent(andel)} av spillerne rundt ${elo} finner et trekk som straffer den.`,
-    innenRekkevidde: (elo: number) => `Innen rekkevidde rundt ${elo}`,
+      `Straffen er ${linje}, og ${gevinst === 'matt' ? 'det blir matt' : `den vinner ${materiell(gevinst)}`}.`,
+    finner: (andel: number, elo: number) => `${prosent(andel)} av spillerne rundt ${elo} finner straffen.`,
+    innenRekkevidde: (elo: number) => `Det spillere rundt ${elo} spiller her`,
     besteInnenRekkevidde: 'Beste innen rekkevidde',
     ditt: 'Ditt trekk',
     holder: 'holder',
     feil: 'feil',
-    stockfish: (trekk: string, v: Vurdering) => `Stockfish: ${trekk} (${vurdering(v)}).`,
+    stockfish: (trekk: string, v: Vurdering) => `Stockfish vil ha ${trekk} (${vurdering(v)}).`,
     iPartiet: (trekk: string, holdt: boolean | null) =>
-      `I partiet ble det ${trekk}${holdt === null ? '' : holdt ? ', og det holder' : ', og det er en feil'}.`,
+      `I partiet ble det ${trekk}${holdt === null ? '' : holdt ? ', som holder' : ', som er en feil'}.`,
     pilene: (bukk: boolean) =>
-      `Pilene viser trekkene innen rekkevidde: ${bukk ? 'grønne straffer bukken, røde gjør det ikke' : 'grønne holder, røde er feil'}. Ditt trekk er i messing.`,
+      `Grønne piler ${bukk ? 'straffer bukken' : 'holder'}, røde ${bukk ? 'gjør det ikke' : 'er feil'}. Trekket ditt er i messing.`,
+    paRad: (n: number) => `${n} på rad`,
     arvakenhet: 'Årvåkenhet',
-    arvakenhetHjelp: 'Andelen av bukkene du stoppet etter.',
+    arvakenhetHjelp: 'Hvor mange av bukkene du stoppet for.',
     presisjon: 'Presisjon',
-    presisjonHjelp: 'Andelen av stoppene dine som var riktige: etter en bukk, eller etter en mindre feil du straffet.',
+    presisjonHjelp: 'Hvor mange av stoppene dine som var riktige. Bonusene teller med.',
     funnet: 'Fant straffen',
-    funnetHjelp: 'Av bukkene du stoppet etter: de du også fant trekket som straffer.',
+    funnetHjelp: 'Hvor ofte du også fant straffen når du stoppet for en bukk.',
     settAv: (sett: number, av: number) => `${sett} av ${av}`,
     vaktbok: 'Vaktboka',
-    vaktbokHjelp: (n: number) => (n === 1 ? 'Det siste partiet ditt.' : `De siste ${n} partiene dine, regnet som ett.`),
+    vaktbokHjelp: (n: number) => (n === 1 ? 'Det siste partiet ditt.' : `De ${n} siste partiene dine, regnet sammen.`),
     sistePartier: 'Siste partier',
     dato: 'Dato',
     dag: (tid: number) => new Date(tid).toLocaleDateString('nb', { day: 'numeric', month: 'short' }),
@@ -353,12 +363,12 @@ export const nb = {
       matt: 'Partiet endte med matt.',
       patt: 'Partiet endte med patt.',
       remis: 'Partiet endte remis.',
-      avgjort: 'Partiet er avgjort, så det stopper her.',
+      avgjort: 'Partiet er avgjort, så vi stopper her.',
       lengde: 'Partiet har vart lenge nok.',
     },
     oppsummering: 'Slik gikk det',
-    oyeblikk: 'Der du stoppet, og bukkene som gikk forbi',
-    ingenOyeblikk: 'Du stoppet ikke, og det var ingen bukker i partiet.',
+    oyeblikk: 'Stoppene dine og bukkene som slapp forbi',
+    ingenOyeblikk: 'Ingen bukker og ingen stopp. Et rolig parti.',
     stilling: (nummer: number, hvit: boolean) => `${nummer}${hvit ? '.' : '…'}`,
     sluttstilling: 'Sluttstillingen',
     nyttParti: 'Nytt parti',

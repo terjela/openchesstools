@@ -28,6 +28,10 @@ const vurdering = (v: Vurdering, kort = false) =>
       : tall(v.cp, kort ? 'never' : 'exceptZero');
 const flertall = (n: number, en: string, flere = `${en}s`) => `${n.toLocaleString('en')} ${n === 1 ? en : flere}`;
 
+/** Material in pawns, the way a chess player says it: a piece is 3, a rook 5 and the queen 9. */
+const materiell = (bonder: number) =>
+  ({ 1: 'a pawn', 2: 'two pawns', 3: 'a piece', 5: 'a rook', 9: 'the queen' })[bonder] ?? `material worth ${bonder} pawns`;
+
 export const en: Tekst = {
   kode: 'en',
   sprakNavn: 'English',
@@ -231,39 +235,39 @@ export const en: Tekst = {
   vaktpost: {
     san: (san: string) => san,
     navn: 'Lookout',
-    beskrivelse: 'Watch a game at your level, and raise the alarm when either side blunders.',
-    tittel: 'Raise the alarm when it matters',
+    beskrivelse: 'Watch a game at your level, and stop it when someone blunders.',
+    tittel: 'Who blunders first?',
     forklaring:
-      'In a puzzle you know there is something to find. In a game nobody tells you. Here a game between two players at your level is played move by move. Press Stop when either side blunders, and show why it was a blunder with the move that punishes it. Most of the time there is nothing to see, just like in your own games.',
+      'Two players at your level play a game while you watch. Sooner or later one of them blunders. Press Stop when it happens, and play the punishment. Most moves are perfectly fine, so do not press on everything.',
     rating: 'Rating',
     ratingHjelp:
-      'Both sides play like players at this Lichess rating, with the blunders that level makes. A blunder only counts when the move that punishes it is within reach at the level.',
+      'Both sides play like Lichess players at this rating, blunders and all. A blunder only counts if players at the level can find the punishment.',
     farge: 'You see the board from',
-    fargeHjelp: 'The board does not flip. You look for blunders by both sides.',
+    fargeHjelp: 'The board stays put. Blunders can come from either side.',
     modus: 'How you practise',
     modi: { stige: 'The ladder', fritt: 'Choose yourself' },
     modusHjelp: {
-      stige: 'The ladder picks the rating and tempo for you. See enough and it moves up. If it gets to be too much, it moves down.',
-      fritt: 'You pick the rating and tempo yourself. These games do not move the ladder.',
+      stige: 'The ladder picks rating and pace. Do well and you go up. Struggle and you go down.',
+      fritt: 'You pick rating and pace yourself. These games do not count on the ladder.',
     },
     begynnPa: 'Start the ladder at',
     stigen: 'The ladder',
     grader: { bronse: 'Bronze', solv: 'Silver', gull: 'Gold', krone: 'Crown' },
     gradIRating: (grad: string, elo: number) => `${grad} at ${elo}`,
-    motGrad: (grad: string, tempo: string) => `Next: ${grad.toLowerCase()} at ${tempo.toLowerCase()} tempo`,
-    toppen: 'You hold the crown at the top of the ladder. Keep playing to hold on to it.',
+    motGrad: (grad: string, tempo: string) => `Next: ${grad.toLowerCase()} at ${tempo.toLowerCase()} pace`,
+    toppen: 'You hold the crown at the top of the ladder. Now keep it.',
     stigeKrav: (arvakenhet: number, presisjon: number, partier: number, kritiske: number, ned: number) =>
-      `The grade is yours when alertness is at least ${prosent(arvakenhet)} and precision at least ${prosent(presisjon)} over your latest games, with at least ${partier} games and ${kritiske} blunders. If alertness is below ${prosent(ned)}, the ladder moves down a step.`,
+      `You get the grade with ${prosent(arvakenhet)} alertness and ${prosent(presisjon)} precision over your latest games. It takes at least ${partier} games and ${kritiske} blunders. Drop below ${prosent(ned)} alertness and you go down a step.`,
     kroneGir: (elo: number) => `The crown takes you on to ${elo}.`,
     malt: (verdi: number | null, mal: number) => `${verdi === null ? '–' : prosent(verdi)} of ${prosent(mal)}`,
     partierPaTrinnet: (n: number, mal: number) => `${Math.min(n, mal)} of ${mal} games`,
     kritiskePaTrinnet: (n: number, mal: number) => `${Math.min(n, mal)} of ${mal} blunders`,
     nyGrad: 'New grade',
     nesteParti: (elo: number, grad: string, tempo: string) =>
-      `The next game is around ${elo}, for ${grad.toLowerCase()} at ${tempo.toLowerCase()} tempo.`,
+      `Next game: around ${elo}, ${grad.toLowerCase()} at ${tempo.toLowerCase()} pace.`,
     nedTrinn: 'One step down',
     nedForklaring: (elo: number, grad: string, tempo: string) =>
-      `That was too much to keep an eye on. The next game is around ${elo}, for ${grad.toLowerCase()} at ${tempo.toLowerCase()} tempo, until it clicks again.`,
+      `That was a bit much. Next game: around ${elo}, ${grad.toLowerCase()} at ${tempo.toLowerCase()} pace.`,
     paStigen: 'On the ladder',
     hvit: 'White',
     sort: 'Black',
@@ -272,14 +276,15 @@ export const en: Tekst = {
     sekunder: (s: number) => `${s.toLocaleString('en')} s per move`,
     start: 'Start the game',
     spillere: (elo: number) => `Two players around ${elo}`,
-    gjorKlar: 'Preparing the game …',
+    gjorKlar: 'Setting up the pieces …',
     stopp: 'Stop',
     tast: 'Space',
+    hoppOver: 'Next',
+    hoppOverHjelp: 'Skip to the next move when you can see there is no blunder.',
     iTrekket: (hvit: boolean) => `${hvit ? 'White' : 'Black'} to move`,
-    svarStopp: (hvit: boolean) => `What was the blunder? Show it with the move that punishes it, for ${hvit ? 'White' : 'Black'}.`,
-    svarBom: (hvit: boolean) =>
-      `A blunder went by. Find the move that punishes it, for ${hvit ? 'White' : 'Black'}, or see the answer.`,
-    venter: 'Evaluating the position …',
+    svarStopp: (hvit: boolean) => `What was the blunder? Play the punishment for ${hvit ? 'White' : 'Black'}.`,
+    svarBom: (hvit: boolean) => `A blunder just went by! Can you find the punishment for ${hvit ? 'White' : 'Black'}?`,
+    venter: 'Stockfish is thinking …',
     visSvaret: 'Show the answer',
     ingentingLikevel: 'Nothing after all',
     fortsett: 'Continue',
@@ -292,49 +297,51 @@ export const en: Tekst = {
       falsk: (n: number) => flertall(n, 'false alarm'),
     },
     utfallHjelp: {
-      treff: 'You stopped after a blunder and found the move that punishes it.',
-      sett: 'You stopped after a blunder, but did not find the move that punishes it.',
-      bonus: 'You stopped after a smaller mistake, not a blunder, and showed how to punish it. It counts as a correct stop in precision, but not towards alertness.',
-      bom: 'A blunder went by without you stopping.',
-      falsk: 'You stopped after a move that was not a blunder, without showing how to punish it.',
+      treff: 'You stopped for a blunder and found the punishment.',
+      sett: 'You stopped for a blunder, but did not find the punishment.',
+      bonus: 'You stopped for a small mistake and punished it. Counts as a correct stop, but not towards alertness.',
+      bom: 'A blunder you did not stop for.',
+      falsk: 'You stopped, but there was nothing to punish.',
     },
-    /** `bukk` has the move number in front. */
-    treff: (bukk: string, trekk: string) => `Right: ${bukk} was a blunder, and ${trekk} punishes it.`,
-    sett: (bukk: string, trekk: string) => `Right: ${bukk} was a blunder. But ${trekk} does not punish it.`,
-    settUtenTrekk: (bukk: string) => `Right: ${bukk} was a blunder. See how it is punished.`,
-    bom: (bukk: string) => `${bukk} was a blunder.`,
+    /** `bukk` has the move number in front. `n` picks the exclamation, so it is not the same every time. */
+    treff: (bukk: string, trekk: string, n = 0) =>
+      `${['Well spotted!', 'Got it.', 'Exactly.', 'Nice.'][n % 4]} ${bukk} was a blunder, and ${trekk} punishes it.`,
+    sett: (bukk: string, trekk: string) => `Right to stop, ${bukk} was a blunder. But ${trekk} is not the punishment.`,
+    settUtenTrekk: (bukk: string) => `Right to stop, ${bukk} was a blunder. Here is the punishment.`,
+    bom: (bukk: string) => `${bukk} was a blunder, and it slipped by.`,
     bomProvd: (trekk: string, holdt: boolean) =>
-      holdt ? `${trekk} punishes it. Next time you will see it while the game is running.` : `${trekk} does not punish it.`,
+      holdt ? `${trekk} is the punishment, so you see it. Next time, press Stop first.` : `${trekk} is not the punishment.`,
     bonus: (bukk: string, trekk: string) =>
-      `${bukk} was not a blunder, but a smaller mistake, and ${trekk} punishes it. That earns a bonus: the stop counts as correct in precision.`,
+      `${bukk} was no blunder, just a small mistake. But ${trekk} punishes it, so you get a bonus.`,
     /** `trekk`: the user's move, or null. `liten`: whether the move was at least a small mistake. */
     falsk: (bukk: string, trekk: string | null, liten: boolean) =>
       liten
-        ? `${bukk} was a small mistake, but not a blunder, and ${trekk ? `${trekk} does not punish it` : 'you did not show how to punish it'}.`
-        : `${bukk} was not a mistake, so there was nothing to punish here.`,
+        ? `${bukk} was just a small mistake, not a blunder${trekk ? `, and ${trekk} does not punish it` : ''}.`
+        : `${bukk} was a perfectly fine move. Nothing to punish here.`,
     /** `linje`: the punishment in SAN, `gevinst`: what it wins, in pawns. */
     straffen: (linje: string, gevinst: number | 'matt') =>
-      `The punishment: ${linje}, which ${gevinst === 'matt' ? 'mates' : gevinst === 1 ? 'wins a pawn' : `wins material worth ${gevinst} pawns`}.`,
-    finner: (andel: number, elo: number) => `${prosent(andel)} of players around ${elo} find a move that punishes it.`,
-    innenRekkevidde: (elo: number) => `Within reach around ${elo}`,
+      `The punishment is ${linje}, and ${gevinst === 'matt' ? 'it is mate' : `it wins ${materiell(gevinst)}`}.`,
+    finner: (andel: number, elo: number) => `${prosent(andel)} of players around ${elo} find the punishment.`,
+    innenRekkevidde: (elo: number) => `What players around ${elo} play here`,
     besteInnenRekkevidde: 'Best within reach',
     ditt: 'Your move',
     holder: 'holds',
     feil: 'mistake',
-    stockfish: (trekk: string, v: Vurdering) => `Stockfish: ${trekk} (${vurdering(v)}).`,
+    stockfish: (trekk: string, v: Vurdering) => `Stockfish wants ${trekk} (${vurdering(v)}).`,
     iPartiet: (trekk: string, holdt: boolean | null) =>
-      `In the game, ${trekk} was played${holdt === null ? '' : holdt ? ', and it holds' : ', and it is a mistake'}.`,
+      `In the game, ${trekk} was played${holdt === null ? '' : holdt ? ', which holds' : ', which is a mistake'}.`,
     pilene: (bukk: boolean) =>
-      `The arrows show the moves within reach: ${bukk ? 'green ones punish the blunder, red ones do not' : 'green ones hold, red ones are mistakes'}. Your move is in brass.`,
+      `Green arrows ${bukk ? 'punish the blunder' : 'hold'}, red ones ${bukk ? 'do not' : 'are mistakes'}. Your move is in brass.`,
+    paRad: (n: number) => `${n} in a row`,
     arvakenhet: 'Alertness',
-    arvakenhetHjelp: 'The share of the blunders you stopped after.',
+    arvakenhetHjelp: 'How many of the blunders you stopped for.',
     presisjon: 'Precision',
-    presisjonHjelp: 'The share of your stops that were correct: after a blunder, or after a smaller mistake you punished.',
+    presisjonHjelp: 'How many of your stops were right. Bonuses count.',
     funnet: 'Found the punishment',
-    funnetHjelp: 'Of the blunders you stopped after: those where you also found the move that punishes it.',
+    funnetHjelp: 'How often you also found the punishment when you stopped for a blunder.',
     settAv: (sett: number, av: number) => `${sett} of ${av}`,
     vaktbok: 'Logbook',
-    vaktbokHjelp: (n: number) => (n === 1 ? 'Your last game.' : `Your last ${n} games, counted as one.`),
+    vaktbokHjelp: (n: number) => (n === 1 ? 'Your last game.' : `Your last ${n} games, counted together.`),
     sistePartier: 'Recent games',
     dato: 'Date',
     dag: (tid: number) => new Date(tid).toLocaleDateString('en', { day: 'numeric', month: 'short' }),
@@ -344,12 +351,12 @@ export const en: Tekst = {
       matt: 'The game ended in checkmate.',
       patt: 'The game ended in stalemate.',
       remis: 'The game ended in a draw.',
-      avgjort: 'The game is decided, so it stops here.',
+      avgjort: 'The game is decided, so we stop here.',
       lengde: 'The game has gone on long enough.',
     },
     oppsummering: 'How it went',
-    oyeblikk: 'Where you stopped, and the blunders that went by',
-    ingenOyeblikk: 'You did not stop, and there were no blunders in the game.',
+    oyeblikk: 'Your stops and the blunders that slipped by',
+    ingenOyeblikk: 'No blunders and no stops. A quiet game.',
     stilling: (nummer: number, hvit: boolean) => `${nummer}${hvit ? '.' : '…'}`,
     sluttstilling: 'The final position',
     nyttParti: 'New game',
