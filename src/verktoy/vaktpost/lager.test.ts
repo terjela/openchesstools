@@ -22,8 +22,9 @@ const parti = (id: string, tid: number) => ({
   tempo: 'vanlig' as const,
   halvtrekk: 40,
   slutt: 'matt' as const,
-  kritiske: [{ art: 'trussel' as const, utfall: 'treff' as const }],
+  kritiske: [{ utfall: 'treff' as const }],
   falske: 1,
+  regel: 2,
 });
 
 describe('vaktpostens lagring', () => {
@@ -32,6 +33,15 @@ describe('vaktpostens lagring', () => {
     lagreParti(parti('b', 2));
     lagreParti(parti('a', 1));
     expect(allePartier().map((p) => p.id)).toEqual(['a', 'b']);
+  });
+
+  it('teller bare partier bedømt etter regelen som gjelder nå, men tar vare på de andre', async () => {
+    const { allePartier, eksporter, lagreParti, tellendePartier } = await lager();
+    lagreParti(parti('ny', 2));
+    lagreParti({ ...parti('gammel', 1), kritiske: [{ art: 'trussel', utfall: 'bom' }], regel: undefined });
+    expect(allePartier().map((p) => p.id)).toEqual(['gammel', 'ny']);
+    expect(tellendePartier().map((p) => p.id)).toEqual(['ny']);
+    expect((await eksporter()).partier).toHaveLength(2);
   });
 
   it('husker valgene, og bruker standardvalgene for det som mangler', async () => {

@@ -240,60 +240,59 @@ _Avoid_: Variant, utforskning
 ### Vaktposten
 
 **Vaktpost**:
-Et **Verktøy** der et parti mellom to spillere på samme **Rating** spilles trekk for trekk foran brukeren, i et fast tempo. Brukeren slår **Alarm** når en av sidene står i en **Kritisk stilling**, og viser trekket. Partiet spilles av Maia (ADR 0016), og hvordan det gikk, lagres i **Vaktboka**. Brettet snus ikke: brukeren ser fra én farge og må også se motstanderens trusler.
+Et **Verktøy** der et parti mellom to spillere på samme **Rating** spilles trekk for trekk foran brukeren, i et fast tempo. Brukeren slår **Alarm** når en av sidene gjør en **Bukk**, og viser hvorfor med trekket som straffer den. Partiet spilles av Maia (ADR 0016), og hvordan det gikk, lagres i **Vaktboka**. Brettet snus ikke: brukeren ser fra én farge og ser etter bukker fra begge sider.
 _Avoid_: Taktikktrener, oppgaver
 
+**Bukk**:
+Et trekk som er en **Feil** og kan straffes konkret: den som er i trekket etterpå, kan sette matt eller vinne minst en bonde i materiell, og et trekk som holder er **Innen rekkevidde**. Å slå tilbake i et avbytte regnes ikke som å vinne noe. En feil som bare gir en bedre stilling, er ingen bukk. Alt brukeren trenger for å se en bukk, står på brettet: trekket som ble spilt, og hva det åpnet for.
+_Avoid_: Blunder, tabbe (det er motstanderens feil i **Åpningstreneren**)
+
+**Feil** (i vaktposten):
+Som i partianalysen: et trekk som får vinnersjansen til den som spilte det, til å falle minst 10 prosentpoeng mot det beste trekket.
+
 **Kritisk stilling**:
-En stilling der minst 30 % av spillerne på **Ratingen** gjør en **Feil**, et trekk som holder er **Innen rekkevidde**, og noe konkret står på spill: materiell eller matt. Den er en **Sjanse**, en **Trussel** eller en **Fallgruve**. En stilling der nesten alle finner trekket, som et vanlig tilbakeslag, er ikke kritisk, og heller ikke en der forskjellen bare er posisjonell.
+Stillingen rett etter en **Bukk**, med den som kan straffe den i trekket. Det er de stillingene som teller i vaktposten. Om mange på nivået ville gjort bukken, spiller ingen rolle: brukeren skal se det som skjedde, ikke gjette hva andre ville gjort.
 _Avoid_: Taktisk stilling, øyeblikk, felle (det er når de fleste går feil)
 
+**Straff**:
+Trekket som viser hvorfor en **Bukk** var en bukk: et trekk som holder i **Kritisk stilling**, altså ikke er en **Feil** mot Stockfish sitt beste. Når stillingen vises etterpå, vises begynnelsen av Stockfish sin linje og hva den vinner.
+_Avoid_: Løsning, svar
+
 **Alarm**:
-At brukeren stopper partiet i stillingen på brettet. Brukeren spiller da et trekk for den som er i trekket, og får først etterpå vite om stillingen var kritisk. Ser brukeren at det ikke var noe likevel, kan alarmen trekkes tilbake uten å spille noe, og partiet går videre. Den teller likevel: som **Falsk alarm**, eller som **Sett** hvis stillingen var kritisk.
+At brukeren stopper partiet etter trekket på brettet. Brukeren spiller da **Straffen** for den som er i trekket, og får først etterpå vite om trekket var en **Bukk**. Ser brukeren at det ikke var noe likevel, kan alarmen trekkes tilbake uten å spille noe, og partiet går videre. Den teller likevel: som **Falsk alarm** eller **Lett**, eller som **Sett** hvis trekket var en bukk.
 _Avoid_: Pause
 
 **Treff**:
-En **Alarm** i en **Kritisk stilling** der brukeren fant et trekk som holder. Står alle trekk til å tape materiell i Stockfish sin hovedlinje, er det å holde å tape minst mulig, og det sies rett ut.
+En **Alarm** etter en **Bukk** der brukeren fant **Straffen**.
 
 **Sett**:
-En **Alarm** i en **Kritisk stilling** der trekket brukeren spilte, ikke holder, eller der brukeren trakk alarmen tilbake. Brukeren så at det var noe, men fant det ikke.
+En **Alarm** etter en **Bukk** der trekket brukeren spilte, ikke straffer den, eller der brukeren trakk alarmen tilbake. Brukeren så at det var noe, men fant det ikke.
 
 **Bom**:
-En **Kritisk stilling** som gikk forbi uten **Alarm**. Partiet stopper, og brukeren kan prøve å finne trekket eller se svaret; bommen står uansett.
+En **Bukk** som gikk forbi uten **Alarm**. Partiet stopper, og brukeren kan prøve å finne **Straffen** eller se svaret; bommen står uansett.
 _Avoid_: Glipp (det er en feil i partianalysen)
 
 **Lett**:
-En **Alarm** der noe sto på spill, men stillingen ikke var kritisk, fordi de fleste på nivået finner det, som når en brikke står i slag og alle flytter den. Noe står på spill etter samme regel som for en **Kritisk stilling**: det er en **Sjanse**, en **Trussel** eller en **Fallgruve**, bare uten at mange nok går feil. En lett alarm er riktig og teller i **Presisjonen**, men ikke i **Årvåkenheten**. Den gjør at det aldri koster noe å stoppe for en ekte trussel, så brukeren kan følge én regel: stopp når noe står på spill.
+En **Alarm** etter en **Feil** som ikke er en **Bukk**, fordi den ikke kan straffes med matt eller materiell innen rekkevidde. Alarmen er riktig og teller i **Presisjonen**, men ikke i **Årvåkenheten**.
 _Avoid_: Enkel, grei alarm
 
 **Falsk alarm**:
-En **Alarm** der ingenting sto på spill, også når trekket brukeren spilte holder, og også når alarmen ble trukket tilbake. En alarm i en stilling som ikke er kritisk, men der noe står på spill, er **Lett**, ikke falsk.
+En **Alarm** etter et trekk som ikke var en **Feil**, også når alarmen ble trukket tilbake.
 
 **Årvåkenhet**:
-Andelen av de **Kritiske stillingene** i partiet der brukeren slo **Alarm**: **Treff** og **Sett** delt på alle de kritiske. **Falske alarmer** teller ikke med, men vises ved siden av.
+Andelen av **Bukkene** i partiet brukeren slo **Alarm** etter: **Treff** og **Sett** delt på alle bukkene. **Falske alarmer** teller ikke med, men vises ved siden av.
 _Avoid_: Score, treffprosent
 
 **Presisjon**:
 Andelen av **Alarmene** som var riktige: **Treff**, **Sett** og **Lett** delt på alle alarmene, også de som ble trukket tilbake. Årvåkenhet og presisjon hører sammen: stopper man overalt, faller presisjonen, og stopper man aldri, faller årvåkenheten.
 _Avoid_: Nøyaktighet, treffsikkerhet
 
-**Sjanse**:
-En **Kritisk stilling** der det er noe å vinne: det beste trekket vinner materiell eller setter matt. Å slå tilbake i et avbytte regnes ikke som å vinne noe.
-_Avoid_: Mulighet, taktikk
-
-**Trussel**:
-En **Kritisk stilling** der motstanderen truer med å vinne materiell eller sette matt: står den som er i trekket over, gjør motstanderen det, og det koster en **Feil**. Begynnere overser oftere truslene enn sjansene, så de telles hver for seg. Når stillingen vises etterpå, vises også hva motstanderen truer med: trekket Stockfish ville spilt for motstanderen om den som er i trekket sto over, når det koster minst like mye som en **Feil** å la det skje.
-_Avoid_: Fare
-
-**Fallgruve**:
-En **Kritisk stilling** der ingenting er å vinne og ingen truer noe, men et vanlig trekk på nivået er en **Feil** som taper materiell eller går i matt.
-_Avoid_: Felle (det er når de fleste går feil, i partianalysen)
-
 **Vaktbok**:
-Partiene brukeren har sett i vaktposten, med **Årvåkenhet**, **Presisjon** og **Sjanser** og **Trusler** hver for seg, både samlet for de siste partiene og parti for parti. Et parti lagres når det er slutt, eller når brukeren går fra det etter at noe har skjedd. Vaktboka er en del av **Fremdriften** og følger **Kontoen**.
+Partiene brukeren har sett i vaktposten, med **Årvåkenhet**, **Presisjon** og hvor ofte **Straffen** ble funnet etter et stopp, både samlet for de siste partiene og parti for parti. Et parti lagres når det er slutt, eller når brukeren går fra det etter at noe har skjedd. Vaktboka er en del av **Fremdriften** og følger **Kontoen**. Partier fra før bukkene, da en kritisk stilling var en der mange går feil, ligger der fortsatt, men telles ikke.
 _Avoid_: Historikk, statistikk
 
 **Stige (i vaktposten)**:
-**Ratingen** og tempoet brukeren øver på, som vaktposten justerer selv. Hver rating har fire **Grader**: bronse i rolig tempo, sølv i vanlig, gull i raskt og krone i raskt med strengere krav. En grad vinnes når **Årvåkenheten** og **Presisjonen** begge er minst 60 % (75 % for kronen) i de siste partiene på trinnet, med minst 3 partier og 8 **Kritiske stillinger**. Kronen flytter stigen 100 opp, til bronse på neste rating. Er årvåkenheten under 30 %, går stigen ett trinn ned: en grad, eller 100 ned fra bronse. Stigen lagres ikke, men regnes ut av partiene i **Vaktboka** som er spilt på den; partier der brukeren valgte rating og tempo selv, flytter den ikke. Ikke det samme som **Stigen** i en **Åpning**.
+**Ratingen** og tempoet brukeren øver på, som vaktposten justerer selv. Hver rating har fire **Grader**: bronse i rolig tempo, sølv i vanlig, gull i raskt og krone i raskt med strengere krav. En grad vinnes når **Årvåkenheten** og **Presisjonen** begge er minst 60 % (75 % for kronen) i de siste partiene på trinnet, med minst 3 partier og 8 **Bukker**. Kronen flytter stigen 100 opp, til bronse på neste rating. Er årvåkenheten under 30 %, går stigen ett trinn ned: en grad, eller 100 ned fra bronse. Stigen lagres ikke, men regnes ut av partiene i **Vaktboka** som er spilt på den; partier der brukeren valgte rating og tempo selv, flytter den ikke. Ikke det samme som **Stigen** i en **Åpning**.
 _Avoid_: Nivå, level, rangering
 
 **Grad (i vaktposten)**:

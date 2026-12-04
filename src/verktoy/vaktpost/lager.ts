@@ -8,7 +8,7 @@
 
 import { kontoNaa, lagringsId } from '../../ramme/lagring';
 import { hentRader, sendRader, type Rad } from '../../ramme/synk';
-import { ARTER, type Kritisk, type Partiutfall, type Slutt } from './logikk';
+import type { Kritisk, Partiutfall, Slutt } from './logikk';
 
 const VERKTOY = 'vaktpost';
 const PARTIER = 'partier';
@@ -40,7 +40,16 @@ export type Lagretparti = Partiutfall & {
   slutt: Slutt | null;
   /** Om partiet ble spilt på stigen. Bare de partiene flytter den. */
   stige?: boolean;
+  /** Regelen partiet ble bedømt etter, se `REGEL`. Mangler i partier fra før bukkene. */
+  regel?: number;
 };
+
+/**
+ * Regelen for hva som er kritisk. Partier bedømt etter en annen regel ligger i vaktboka og i
+ * sikkerhetskopien, men telles ikke, for tallene i dem måler noe annet. Regel 2: en stilling er
+ * kritisk rett etter en **Bukk** (ADR 0016).
+ */
+export const REGEL = 2;
 
 const navn = (lager: string, del: string) => `vaktpost.${lager}.${del}`;
 
@@ -61,8 +70,7 @@ function skriv(nokkel: string, verdi: unknown) {
   }
 }
 
-const erKritisk = (k: unknown): k is Kritisk =>
-  ARTER.includes((k as Kritisk)?.art) && ['treff', 'sett', 'bom'].includes((k as Kritisk)?.utfall);
+const erKritisk = (k: unknown): k is Kritisk => ['treff', 'sett', 'bom'].includes((k as Kritisk)?.utfall);
 export const erParti = (p: unknown): p is Lagretparti => {
   const x = p as Lagretparti;
   return (
@@ -84,6 +92,9 @@ const hentPartier = (lager: string): Record<string, Lagretparti> => {
 
 /** Alle partiene i vaktboka, eldst først. */
 export const allePartier = (): Lagretparti[] => Object.values(hentPartier(lagringsId())).sort((a, b) => a.tid - b.tid);
+
+/** Partiene i vaktboka som er bedømt etter regelen som gjelder nå, eldst først. Det er dem som telles. */
+export const tellendePartier = (): Lagretparti[] => allePartier().filter((p) => p.regel === REGEL);
 
 /** En ny id til et parti, unik også mellom enheter. */
 export const nyId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;

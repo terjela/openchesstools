@@ -9,7 +9,7 @@ const parti = (elo: number, tempo: Tempo, stoppet: number, kritiske = 3, falske 
   tempo,
   stige: true,
   falske,
-  kritiske: Array.from({ length: kritiske }, (_, i): Kritisk => ({ art: 'trussel', utfall: i < stoppet ? 'treff' : 'bom' })),
+  kritiske: Array.from({ length: kritiske }, (_, i): Kritisk => ({ utfall: i < stoppet ? 'treff' : 'bom' })),
 });
 const gode = (elo: number, tempo: Tempo, antall = 3) => Array.from({ length: antall }, () => parti(elo, tempo, 3));
 const darlige = (elo: number, tempo: Tempo, antall = 3) => Array.from({ length: antall }, () => parti(elo, tempo, 0));

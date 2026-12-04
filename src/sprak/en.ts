@@ -45,7 +45,7 @@ export const en: Tekst = {
     stikktittel: 'Open toolbox',
     tittel: 'Tools for getting better at chess.',
     ingress:
-      'Here is an opening trainer where you practise openings the way people actually play them, a game analysis that separates the mistakes you should have avoided from those almost everyone at your level makes, and a lookout where you practise seeing the chances and threats while the game is running. More tools are on the way. You do not need an account. Without signing in, your progress is stored in your browser.',
+      'Here is an opening trainer where you practise openings the way people actually play them, a game analysis that separates the mistakes you should have avoided from those almost everyone at your level makes, and a lookout where you practise spotting blunders while the game is running. More tools are on the way. You do not need an account. Without signing in, your progress is stored in your browser.',
     start: 'Start the opening trainer',
     verktoy: 'Tools',
     tilgjengelig: 'Available now',
@@ -231,15 +231,15 @@ export const en: Tekst = {
   vaktpost: {
     san: (san: string) => san,
     navn: 'Lookout',
-    beskrivelse: 'Watch a game at your level, and raise the alarm when either side has a chance or is in danger.',
+    beskrivelse: 'Watch a game at your level, and raise the alarm when either side blunders.',
     tittel: 'Raise the alarm when it matters',
     forklaring:
-      'In a puzzle you know there is something to find. In a game nobody tells you. Here a game between two players at your level is played move by move. Press Stop when either side has a chance or a threat to answer, and show the move. Most of the time there is nothing to see, just like in your own games.',
+      'In a puzzle you know there is something to find. In a game nobody tells you. Here a game between two players at your level is played move by move. Press Stop when either side blunders, and show why it was a blunder with the move that punishes it. Most of the time there is nothing to see, just like in your own games.',
     rating: 'Rating',
     ratingHjelp:
-      'Both sides play like players at this Lichess rating. They also decide what you should have seen: a position only counts when many at the level go wrong in it, and a move that holds is within reach.',
+      'Both sides play like players at this Lichess rating, with the blunders that level makes. A blunder only counts when the move that punishes it is within reach at the level.',
     farge: 'You see the board from',
-    fargeHjelp: 'The board does not flip. You raise the alarm for both sides, also when the opponent threatens you.',
+    fargeHjelp: 'The board does not flip. You look for blunders by both sides.',
     modus: 'How you practise',
     modi: { stige: 'The ladder', fritt: 'Choose yourself' },
     modusHjelp: {
@@ -253,11 +253,11 @@ export const en: Tekst = {
     motGrad: (grad: string, tempo: string) => `Next: ${grad.toLowerCase()} at ${tempo.toLowerCase()} tempo`,
     toppen: 'You hold the crown at the top of the ladder. Keep playing to hold on to it.',
     stigeKrav: (arvakenhet: number, presisjon: number, partier: number, kritiske: number, ned: number) =>
-      `The grade is yours when vigilance is at least ${prosent(arvakenhet)} and precision at least ${prosent(presisjon)} over your latest games, with at least ${partier} games and ${kritiske} critical positions. If vigilance is below ${prosent(ned)}, the ladder moves down a step.`,
+      `The grade is yours when alertness is at least ${prosent(arvakenhet)} and precision at least ${prosent(presisjon)} over your latest games, with at least ${partier} games and ${kritiske} blunders. If alertness is below ${prosent(ned)}, the ladder moves down a step.`,
     kroneGir: (elo: number) => `The crown takes you on to ${elo}.`,
     malt: (verdi: number | null, mal: number) => `${verdi === null ? '–' : prosent(verdi)} of ${prosent(mal)}`,
     partierPaTrinnet: (n: number, mal: number) => `${Math.min(n, mal)} of ${mal} games`,
-    kritiskePaTrinnet: (n: number, mal: number) => `${Math.min(n, mal)} of ${mal} critical positions`,
+    kritiskePaTrinnet: (n: number, mal: number) => `${Math.min(n, mal)} of ${mal} blunders`,
     nyGrad: 'New grade',
     nesteParti: (elo: number, grad: string, tempo: string) =>
       `The next game is around ${elo}, for ${grad.toLowerCase()} at ${tempo.toLowerCase()} tempo.`,
@@ -276,9 +276,9 @@ export const en: Tekst = {
     stopp: 'Stop',
     tast: 'Space',
     iTrekket: (hvit: boolean) => `${hvit ? 'White' : 'Black'} to move`,
-    svarStopp: (hvit: boolean) => `What do you see? Play the move for ${hvit ? 'White' : 'Black'}.`,
+    svarStopp: (hvit: boolean) => `What was the blunder? Show it with the move that punishes it, for ${hvit ? 'White' : 'Black'}.`,
     svarBom: (hvit: boolean) =>
-      `There was something here, and the game moved on. Find the move for ${hvit ? 'White' : 'Black'}, or see the answer.`,
+      `A blunder went by. Find the move that punishes it, for ${hvit ? 'White' : 'Black'}, or see the answer.`,
     venter: 'Evaluating the position …',
     visSvaret: 'Show the answer',
     ingentingLikevel: 'Nothing after all',
@@ -292,24 +292,26 @@ export const en: Tekst = {
       falsk: (n: number) => flertall(n, 'false alarm'),
     },
     utfallHjelp: {
-      treff: 'You stopped in a critical position and found a move that holds.',
-      sett: 'You stopped in a critical position, but did not find a move that holds.',
-      lett: 'You stopped where something was at stake, but most players at the level find it. Right to stop, but it does not count towards vigilance.',
-      bom: 'A critical position went by without you stopping.',
-      falsk: 'You stopped where nothing was at stake.',
+      treff: 'You stopped after a blunder and found the move that punishes it.',
+      sett: 'You stopped after a blunder, but did not find the move that punishes it.',
+      lett: 'You stopped after a mistake that cannot be punished with material or mate. Right to stop, but it does not count towards alertness.',
+      bom: 'A blunder went by without you stopping.',
+      falsk: 'You stopped after a move that was not a mistake.',
     },
-    treff: (trekk: string, taperMinst: boolean) =>
-      taperMinst ? `You saw it, and ${trekk} is the move that loses least.` : `You saw it, and ${trekk} holds.`,
-    sett: (trekk: string) => `Right to stop, there was something here. But ${trekk} does not hold.`,
-    settUtenTrekk: 'Right to stop, there was something here. See what it was.',
-    bom: 'There was something to see here.',
+    /** `bukk` has the move number in front. */
+    treff: (bukk: string, trekk: string) => `Right: ${bukk} was a blunder, and ${trekk} punishes it.`,
+    sett: (bukk: string, trekk: string) => `Right: ${bukk} was a blunder. But ${trekk} does not punish it.`,
+    settUtenTrekk: (bukk: string) => `Right: ${bukk} was a blunder. See how it is punished.`,
+    bom: (bukk: string) => `${bukk} was a blunder.`,
     bomProvd: (trekk: string, holdt: boolean) =>
-      holdt ? `${trekk} holds. Next time you will see it while the game is running.` : `${trekk} does not hold either.`,
-    falsk: (trekk: string, holdt: boolean) =>
-      `Nothing was at stake here: the opponent threatened nothing, and their last move was not a mistake${holdt ? `. ${trekk} holds` : ''}.`,
-    lett: (elo: number, trekk: string | null, holdt: boolean) =>
-      `Right that something is at stake here, but most players around ${elo} find it, so it does not count towards vigilance.${trekk ? (holdt ? ` ${trekk} holds.` : ` But ${trekk} does not hold.`) : ''}`,
-    feiler: (andel: number, elo: number) => `${prosent(andel)} of players around ${elo} go wrong here.`,
+      holdt ? `${trekk} punishes it. Next time you will see it while the game is running.` : `${trekk} does not punish it.`,
+    lett: (bukk: string) =>
+      `${bukk} was a mistake, but not a blunder: it cannot be punished with material or mate within reach. Right to stop, but it does not count towards alertness.`,
+    falsk: (bukk: string) => `${bukk} was not a mistake, so there was nothing to punish here.`,
+    /** `linje`: the punishment in SAN, `gevinst`: what it wins, in pawns. */
+    straffen: (linje: string, gevinst: number | 'matt') =>
+      `The punishment: ${linje}, which ${gevinst === 'matt' ? 'mates' : gevinst === 1 ? 'wins a pawn' : `wins material worth ${gevinst} pawns`}.`,
+    finner: (andel: number, elo: number) => `${prosent(andel)} of players around ${elo} find a move that punishes it.`,
     innenRekkevidde: (elo: number) => `Within reach around ${elo}`,
     besteInnenRekkevidde: 'Best within reach',
     ditt: 'Your move',
@@ -318,24 +320,14 @@ export const en: Tekst = {
     stockfish: (trekk: string, v: Vurdering) => `Stockfish: ${trekk} (${vurdering(v)}).`,
     iPartiet: (trekk: string, holdt: boolean | null) =>
       `In the game, ${trekk} was played${holdt === null ? '' : holdt ? ', and it holds' : ', and it is a mistake'}.`,
-    pilene: (medTrussel: boolean) =>
-      `The arrows show the moves within reach: green ones hold, red ones are mistakes. Your move is in brass${medTrussel ? ', and the threat in blue' : ''}.`,
-    /** `hvit`: whether White is to move. The move is the opponent's, in SAN. */
-    trussel: (hvit: boolean, trekk: string) =>
-      `The threat: if ${hvit ? 'White' : 'Black'} passes, ${hvit ? 'Black' : 'White'} plays ${trekk}.`,
-    taperMinst: (hvit: boolean, trekk: string, tap: number) =>
-      `Something is lost whatever happens. Even after ${trekk}, the best move, ${hvit ? 'White' : 'Black'} loses ${tap === 1 ? 'a pawn' : `material worth ${tap} pawns`} in Stockfish's main line. A move holds when it loses as little as possible.`,
+    pilene: (bukk: boolean) =>
+      `The arrows show the moves within reach: ${bukk ? 'green ones punish the blunder, red ones do not' : 'green ones hold, red ones are mistakes'}. Your move is in brass.`,
     arvakenhet: 'Alertness',
-    arvakenhetHjelp: 'The share of the critical positions you stopped in.',
+    arvakenhetHjelp: 'The share of the blunders you stopped after.',
     presisjon: 'Precision',
-    presisjonHjelp: 'The share of your stops where something was at stake.',
-    arter: { sjanse: 'Chance', trussel: 'Threat', fallgruve: 'Pitfall' },
-    arterFlertall: { sjanse: 'Chances', trussel: 'Threats', fallgruve: 'Pitfalls' },
-    artHjelp: {
-      sjanse: 'There was something to win: the best move wins material or mates.',
-      trussel: 'The opponent threatened to win material or mate, and it had to be answered.',
-      fallgruve: 'Nothing was threatened, but the natural move here loses material.',
-    },
+    presisjonHjelp: 'The share of your stops that came after a mistake.',
+    funnet: 'Found the punishment',
+    funnetHjelp: 'Of the blunders you stopped after: those where you also found the move that punishes it.',
     settAv: (sett: number, av: number) => `${sett} of ${av}`,
     vaktbok: 'Logbook',
     vaktbokHjelp: (n: number) => (n === 1 ? 'Your last game.' : `Your last ${n} games, counted as one.`),
@@ -352,8 +344,8 @@ export const en: Tekst = {
       lengde: 'The game has gone on long enough.',
     },
     oppsummering: 'How it went',
-    oyeblikk: 'The positions you stopped in or went past',
-    ingenOyeblikk: 'You did not stop, and there were no critical positions in the game.',
+    oyeblikk: 'Where you stopped, and the blunders that went by',
+    ingenOyeblikk: 'You did not stop, and there were no blunders in the game.',
     stilling: (nummer: number, hvit: boolean) => `${nummer}${hvit ? '.' : '…'}`,
     sluttstilling: 'The final position',
     nyttParti: 'New game',
