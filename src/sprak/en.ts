@@ -28,6 +28,9 @@ const vurdering = (v: Vurdering, kort = false) =>
       : tall(v.cp, kort ? 'never' : 'exceptZero');
 const flertall = (n: number, en: string, flere = `${en}s`) => `${n.toLocaleString('en')} ${n === 1 ? en : flere}`;
 
+/** Milliseconds as seconds with one decimal, like "3.4 s". */
+const sekunder = (ms: number) => `${(ms / 1000).toLocaleString('en', { maximumFractionDigits: 1 })} s`;
+
 /** Material in pawns, the way a chess player says it: a piece is 3, a rook 5 and the queen 9. */
 const materiell = (bonder: number) =>
   ({ 1: 'a pawn', 2: 'two pawns', 3: 'a piece', 5: 'a rook', 9: 'the queen' })[bonder] ?? `material worth ${bonder} pawns`;
@@ -238,7 +241,7 @@ export const en: Tekst = {
     beskrivelse: 'Watch a game at your level, and stop it when someone blunders.',
     tittel: 'Who blunders first?',
     forklaring:
-      'Two players at your level play a game while you watch. Sooner or later one of them blunders. Press Stop when it happens, and play the punishment. Most moves are perfectly fine, so do not press on everything.',
+      'Two players at your level play a game, and you step through it move by move. Sooner or later one of them blunders. Press Stop when it happens, and play the punishment. The faster you see it, the better. Most moves are perfectly fine, so do not press on everything.',
     rating: 'Rating',
     ratingHjelp:
       'Both sides play like Lichess players at this rating, blunders and all. A blunder only counts if players at the level can find the punishment.',
@@ -247,33 +250,35 @@ export const en: Tekst = {
     modus: 'How you practise',
     modi: { stige: 'The ladder', fritt: 'Choose yourself' },
     modusHjelp: {
-      stige: 'The ladder picks rating and pace. Do well and you go up. Struggle and you go down.',
+      stige: 'The ladder picks the rating, and you step through the game yourself. From silver you also have to spot blunders quickly. Do well and you go up. Struggle and you go down.',
       fritt: 'You pick rating and pace yourself. These games do not count on the ladder.',
     },
     begynnPa: 'Start the ladder at',
     stigen: 'The ladder',
     grader: { bronse: 'Bronze', solv: 'Silver', gull: 'Gold', krone: 'Crown' },
     gradIRating: (grad: string, elo: number) => `${grad} at ${elo}`,
-    motGrad: (grad: string, tempo: string) => `Next: ${grad.toLowerCase()} at ${tempo.toLowerCase()} pace`,
+    motGrad: (grad: string, tid: number | null) =>
+      `Next: ${grad.toLowerCase()}${tid === null ? '' : `, with time to stop under ${sekunder(tid)}`}`,
     toppen: 'You hold the crown at the top of the ladder. Now keep it.',
-    stigeKrav: (arvakenhet: number, presisjon: number, partier: number, kritiske: number, ned: number) =>
-      `You get the grade with ${prosent(arvakenhet)} alertness and ${prosent(presisjon)} precision over your latest games. It takes at least ${partier} games and ${kritiske} blunders. Drop below ${prosent(ned)} alertness and you go down a step.`,
+    stigeKrav: (arvakenhet: number, presisjon: number, tid: number | null, partier: number, kritiske: number, ned: number) =>
+      `You get the grade with ${prosent(arvakenhet)} alertness and ${prosent(presisjon)} precision${tid === null ? '' : `, and a time to stop under ${sekunder(tid)}`}, over your latest games. It takes at least ${partier} games and ${kritiske} blunders. Drop below ${prosent(ned)} alertness and you go down a step.`,
     kroneGir: (elo: number) => `The crown takes you on to ${elo}.`,
     malt: (verdi: number | null, mal: number) => `${verdi === null ? '–' : prosent(verdi)} of ${prosent(mal)}`,
     partierPaTrinnet: (n: number, mal: number) => `${Math.min(n, mal)} of ${mal} games`,
     kritiskePaTrinnet: (n: number, mal: number) => `${Math.min(n, mal)} of ${mal} blunders`,
     nyGrad: 'New grade',
-    nesteParti: (elo: number, grad: string, tempo: string) =>
-      `Next game: around ${elo}, ${grad.toLowerCase()} at ${tempo.toLowerCase()} pace.`,
+    nesteParti: (elo: number, grad: string) => `Next game: around ${elo}, for ${grad.toLowerCase()}.`,
     nedTrinn: 'One step down',
-    nedForklaring: (elo: number, grad: string, tempo: string) =>
-      `That was a bit much. Next game: around ${elo}, ${grad.toLowerCase()} at ${tempo.toLowerCase()} pace.`,
+    nedForklaring: (elo: number, grad: string) => `That was a bit much. Next game: around ${elo}, for ${grad.toLowerCase()}.`,
     paStigen: 'On the ladder',
     hvit: 'White',
     sort: 'Black',
     tempo: 'Pace',
-    tempoer: { rolig: 'Calm', vanlig: 'Normal', raskt: 'Fast' },
+    tempoer: { manuelt: 'Manual', rolig: 'Calm', vanlig: 'Normal', raskt: 'Fast' },
     sekunder: (s: number) => `${s.toLocaleString('en')} s per move`,
+    selv: 'you move on yourself',
+    tempoHjelp:
+      'In manual mode you move on with Next or the right arrow, and the time until you stop for a blunder is measured. With a countdown the game moves on by itself.',
     start: 'Start the game',
     spillere: (elo: number) => `Two players around ${elo}`,
     gjorKlar: 'Setting up the pieces …',
@@ -321,6 +326,23 @@ export const en: Tekst = {
     /** `linje`: the punishment in SAN, `gevinst`: what it wins, in pawns. */
     straffen: (linje: string, gevinst: number | 'matt') =>
       `The punishment is ${linje}, and ${gevinst === 'matt' ? 'it is mate' : `it wins ${materiell(gevinst)}`}.`,
+    stoppetEtter: (ms: number) => `Stopped after ${sekunder(ms)}.`,
+    tidsbonus: 'Time bonus',
+    tidsbonusHjelp: (ms: number) => `A hit in under ${sekunder(ms)}.`,
+    /** Kort overskrift for tid til stopp i tabellen i vaktboka. */
+    tid: 'Time',
+    sekunderKort: sekunder,
+    tidTilStopp: 'Time to stop',
+    tidHjelp:
+      'How long the position after a blunder stood before you pressed Stop. It is the median, so one long pause does not count for much.',
+    maltTid: (verdi: number | null, mal: number) => `${verdi === null ? '–' : sekunder(verdi)} of at most ${sekunder(mal)}`,
+    tidsbonuser: (n: number) => flertall(n, 'time bonus', 'time bonuses'),
+    spillAv: 'Play the punishment',
+    spillAvHjelp: 'See the blunder and the punishment move by move, until the gain is secured.',
+    pause: 'Pause',
+    forrigeTrekk: 'Previous move',
+    nesteTrekk: 'Next move',
+    tilbake: 'Back to the position',
     finner: (andel: number, elo: number) => `${prosent(andel)} of players around ${elo} find the punishment.`,
     innenRekkevidde: (elo: number) => `What players around ${elo} play here`,
     besteInnenRekkevidde: 'Best within reach',

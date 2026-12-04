@@ -7,14 +7,17 @@ import {
   MAKS_HALVTREKK,
   arvakenhet,
   LITEN_FEIL,
+  RASK,
   bedom,
   erAvgjort,
   etterAlarm,
   gevinstAv,
   holderTrekket,
+  median,
   presisjon,
   sammendrag,
   sluttIStillingen,
+  straffensLengde,
   straffer,
   tomTelling,
   trekkFra,
@@ -143,6 +146,30 @@ describe('bukker', () => {
   });
 });
 
+describe('straffens lengde', () => {
+  it('spiller til gevinsten står seg etter svaret', () => {
+    // Hvit slår damen, og sort svarer: to halvtrekk, ikke resten av linjen.
+    const fen = '4k3/8/8/8/8/8/3q4/3QK3 w - - 1 2';
+    expect(straffensLengde(fen, ['d1d2', 'e8e7', 'd2d7', 'e7f6'], 9)).toBe(2);
+    // En matt spilles helt ut.
+    expect(straffensLengde(fen, ['d1d2', 'e8e7', 'd2d7'], 'matt')).toBe(3);
+  });
+
+  it('stopper når gevinsten står seg, også midt i et lengre avbytte', () => {
+    // Hvit slår damen på d7 med tårnet, og sort slår tilbake: dama mot tårnet er vunnet, og resten av
+    // avbyttet endrer ikke det.
+    const fen = '3rk3/3q4/8/8/8/8/3R4/3RK3 w - - 0 1';
+    const linje = ['d2d7', 'd8d7', 'd1d7', 'e8d7', 'e1e2'];
+    expect(vinningILinjen(fen, linje)).toBe(4);
+    expect(straffensLengde(fen, linje, 4)).toBe(2);
+  });
+
+  it('spiller hele linjen når gevinsten ikke finnes i den', () => {
+    const fen = '3rk3/3r4/8/8/8/8/3R4/3RK3 w - - 0 1';
+    expect(straffensLengde(fen, ['d2d7', 'd8d7', 'd1d7', 'e8d7'], 5)).toBe(4);
+  });
+});
+
 describe('årvåkenhet', () => {
   it('er andelen av bukkene brukeren stoppet etter', () => {
     expect(arvakenhet(tomTelling())).toBeNull();
@@ -208,6 +235,24 @@ describe('presisjon og sammendrag', () => {
     expect(s.arvakenhet).toBe(0);
     expect(s.presisjon).toBe(0.75);
     expect(s.funnet).toBeNull();
+  });
+
+  it('tar medianen av tiden til stopp, og teller tidsbonusene', () => {
+    const s = sammendrag([
+      { kritiske: [{ utfall: 'treff', tid: 2000 }, { utfall: 'sett', tid: 9000 }, { utfall: 'bom' }], falske: 0 },
+      { kritiske: [{ utfall: 'treff', tid: 60000 }, { utfall: 'treff' }], falske: 0 },
+    ]);
+    // Den lange pausen på ett minutt trekker ikke snittet opp, og et treff uten tid teller ikke.
+    expect(s.tid).toBe(9000);
+    expect(s.tidsbonuser).toBe(1);
+    expect(sammendrag([{ kritiske: [{ utfall: 'treff', tid: RASK }], falske: 0 }]).tidsbonuser).toBe(1);
+    expect(sammendrag([{ kritiske: [{ utfall: 'bom' }], falske: 0 }]).tid).toBeNull();
+  });
+
+  it('median', () => {
+    expect(median([])).toBeNull();
+    expect(median([3, 1, 2])).toBe(2);
+    expect(median([4, 1, 2, 3])).toBe(2.5);
   });
 
   it('har ingen tall uten kritiske stillinger og alarmer', () => {

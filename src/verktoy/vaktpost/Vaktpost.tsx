@@ -11,6 +11,7 @@ import {
   type Lagretparti,
   type Modus,
   REGEL,
+  TEMPOER,
   type Tempo,
   type Valg,
   hentValg,
@@ -26,11 +27,13 @@ import {
   type Telling,
   type Utfall,
   LITEN_FEIL,
+  RASK,
   arvakenhet,
   etterAlarm,
   holderTrekket,
   presisjon,
   sammendrag,
+  straffensLengde,
   tomTelling,
 } from './logikk';
 import {
@@ -42,14 +45,18 @@ import {
   STIGE_NED,
   STIGE_PARTIER,
   STIGE_STEG,
+  type Krav,
   type Stigestand,
   endring,
   stigen,
+  tidNadd,
 } from './stige';
 import './vaktpost.css';
 
-/** Hvor lenge hver stilling står, i millisekunder. */
-const TEMPO: Record<Tempo, number> = { rolig: 7500, vanlig: 3000, raskt: 1500 };
+/** Hvor lenge hver stilling står, i millisekunder, eller null når brukeren går videre selv. */
+const TEMPO: Record<Tempo, number | null> = { manuelt: null, rolig: 7500, vanlig: 3000, raskt: 1500 };
+/** Så lenge hvert trekk står når straffen spilles av, i millisekunder. */
+const AVSPILLING = 1100;
 
 type Oppsett = Valg;
 /** Vaktboka viser sammendraget av så mange av de siste partiene … */
@@ -60,6 +67,7 @@ const VAKTBOK_RADER = 8;
 const UTFALL: Utfall[] = ['treff', 'sett', 'bonus', 'bom', 'falsk'];
 
 const hvitITrekket = (fen: string) => fen.split(' ')[1] === 'w';
+const sekunder = (ms: number) => tekst.vaktpost.sekunderKort(ms);
 
 /** Det et parti på stigen trenger: standen før partiet, og det som skal til for å regne ut standen etter. */
 type Stigeparti = { for_: Stigestand; partier: Lagretparti[]; start: number };
@@ -83,7 +91,7 @@ export default function Vaktpost() {
     setOppsett(o);
     lagreValg(o);
   };
-  // På stigen er det stigen som velger rating og tempo.
+  // På stigen er det stigen som velger rating, og den går alltid manuelt.
   const stand = useMemo(() => stigen(partier, oppsett.elo), [partier, oppsett.elo]);
   const paStigen = oppsett.modus === 'stige';
   if (parti === null)
@@ -91,7 +99,7 @@ export default function Vaktpost() {
   return (
     <Partivisning
       key={parti}
-      oppsett={paStigen ? { ...oppsett, elo: stand.elo, tempo: stand.tempo } : oppsett}
+      oppsett={paStigen ? { ...oppsett, elo: stand.elo, tempo: 'manuelt' } : oppsett}
       stige={paStigen ? { for_: stand, partier, start: oppsett.elo } : null}
       onNytt={() => {
         setPartier(tellendePartier());
@@ -210,7 +218,7 @@ function Oppsettside({
           <fieldset className="vakt-valg">
             <legend className="felt">{t.tempo}</legend>
             <div className="vakt-segment">
-              {(Object.keys(TEMPO) as Tempo[]).map((tempo) => (
+              {TEMPOER.map((tempo) => (
                 <label key={tempo} className={`vakt-segmentknapp${oppsett.tempo === tempo ? ' valgt' : ''}`}>
                   <input
                     type="radio"
@@ -220,11 +228,12 @@ function Oppsettside({
                   />
                   <span>
                     {t.tempoer[tempo]}
-                    <small>{t.sekunder(TEMPO[tempo] / 1000)}</small>
+                    <small>{TEMPO[tempo] === null ? t.selv : t.sekunder(TEMPO[tempo] / 1000)}</small>
                   </span>
                 </label>
               ))}
             </div>
+            <p className="dempet vakt-hjelp">{t.tempoHjelp}</p>
           </fieldset>
         )}
 
@@ -251,11 +260,17 @@ type Oyeblikk = {
   i: number;
   utfall: Utfall;
   svar: Svar | null;
+  /** Hvor lenge stillingen sto før brukeren trykket Stopp, i millisekunder. Mangler for en bom. */
+  tid?: number;
 };
 
 /** Det som teller fra øyeblikkene i et parti. */
 const utfallAv = (oyeblikk: Oyeblikk[]): Partiutfall => ({
-  kritiske: oyeblikk.flatMap((o) => (o.utfall === 'falsk' || o.utfall === 'bonus' ? [] : [{ utfall: o.utfall }])),
+  kritiske: oyeblikk.flatMap((o) =>
+    o.utfall === 'falsk' || o.utfall === 'bonus'
+      ? []
+      : [{ utfall: o.utfall, ...(o.tid !== undefined && o.utfall !== 'bom' && { tid: Math.round(o.tid) }) }],
+  ),
   falske: oyeblikk.filter((o) => o.utfall === 'falsk').length,
   bonuser: oyeblikk.filter((o) => o.utfall === 'bonus').length,
 });
@@ -263,10 +278,33 @@ const utfallAv = (oyeblikk: Oyeblikk[]): Partiutfall => ({
 type Fase =
   | { navn: 'spiller' }
   /** Brukeren skal spille trekket som straffer bukken: etter en alarm, eller etter en bukk som gikk forbi. */
-  | { navn: 'svar'; hvorfor: 'alarm' | 'bom' }
+  | { navn: 'svar'; hvorfor: 'alarm' | 'bom'; tid?: number }
   | { navn: 'avslort'; oyeblikk: Oyeblikk }
   /** Partiet er slutt. `valgt` er øyeblikket som vises, eller null for sluttstillingen. */
   | { navn: 'slutt'; valgt: number | null };
+
+/**
+ * Avspillingen av straffen i stillingen etter trekk `i`. `steg` er hvor mange trekk av bukken og straffen
+ * som er spilt: 0 er stillingen før bukken. `gar`: om den går av seg selv.
+ */
+type Avspilling = { i: number; steg: number; gar: boolean };
+
+/**
+ * Bukken og straffen etter den, til gevinsten er sikret, eller null når stillingen ikke kom etter en
+ * bukk med en kjent gevinst.
+ */
+function straffelinje(bukk: Partitrekk | undefined, v: Stillingsvurdering): Partitrekk[] | null {
+  if (!bukk || !v.kritisk || v.gevinst === null) return null;
+  const linje = v.beste.pv?.length ? v.beste.pv : [v.beste.uci];
+  const lengde = straffensLengde(bukk.fenEtter, linje, v.gevinst, bukk.fenFor);
+  const trekk = [bukk];
+  for (const uci of linje.slice(0, lengde)) {
+    const tr = spillUci(trekk[trekk.length - 1].fenEtter, uci);
+    if (!tr) break;
+    trekk.push(tr);
+  }
+  return trekk.length > 1 ? trekk : null;
+}
 
 function Partivisning({
   oppsett,
@@ -287,6 +325,7 @@ function Partivisning({
   const [oyeblikk, setOyeblikk] = useState<Oyeblikk[]>([]);
   /** Trekket brukeren nettopp spilte, mens Stockfish vurderer det. */
   const [vurderes, setVurderes] = useState<Partitrekk | null>(null);
+  const [avspilling, setAvspilling] = useState<Avspilling | null>(null);
   const parti = useVaktparti(elo, vist);
   // Når stillingen kom på brettet. Tiden for den første stillingen telles fra den er vurdert.
   const visTid = useRef(0);
@@ -299,14 +338,16 @@ function Partivisning({
     visTid.current = performance.now();
     setVist(i);
     setFase({ navn: 'spiller' });
+    setAvspilling(null);
   };
   const sist = parti.fens.length - 1;
   const ferdig = () => setFase({ navn: 'slutt', valgt: null });
   /** Videre etter en stilling: til neste, eller til slutten når partiet er over. */
   const videre = () => (vist < parti.trekk.length ? ga(vist + 1) : parti.slutt ? ferdig() : undefined);
 
-  // Klokka: hver stilling står i tempoet, og så går partiet videre. En bukk som går forbi uten alarm,
-  // stopper partiet. I utgangsstillingen er det ingenting å se, så første trekk kommer straks.
+  // Klokka: med nedtelling står hver stilling i tempoet, og så går partiet videre. **Manuelt** går
+  // brukeren videre selv. En bukk som går forbi uten alarm, stopper partiet. I utgangsstillingen er det
+  // ingenting å se, så første trekk kommer straks.
   const vurdering = parti.vurderinger[vist];
   const harNeste = vist < parti.trekk.length || (parti.slutt !== null && vist === sist);
   const kanNeste = fase.navn === 'spiller' && vurdering !== undefined && harNeste && !parti.feil;
@@ -318,8 +359,9 @@ function Partivisning({
     } else videre();
   };
   useEffect(() => {
-    if (!kanNeste) return;
-    const igjen = vist === 0 ? 0 : TEMPO[tempo] - (performance.now() - visTid.current);
+    const ms = vist === 0 ? 0 : TEMPO[tempo];
+    if (!kanNeste || ms === null) return;
+    const igjen = ms - (performance.now() - visTid.current);
     const id = setTimeout(neste, Math.max(0, igjen));
     return () => clearTimeout(id);
   });
@@ -327,15 +369,84 @@ function Partivisning({
 
   // I sluttstillingen er det ingenting å svare med.
   const kanAlarm = klar && vurdering !== null && !parti.feil;
-  const alarm = () => fase.navn === 'spiller' && kanAlarm && setFase({ navn: 'svar', hvorfor: 'alarm' });
+  const alarm = () =>
+    fase.navn === 'spiller' && kanAlarm && setFase({ navn: 'svar', hvorfor: 'alarm', tid: performance.now() - visTid.current });
 
+  const fen = fase.navn === 'slutt' && fase.valgt !== null ? parti.fens[oyeblikk[fase.valgt].i] : parti.fens[vist];
+  const i = fase.navn === 'slutt' ? (fase.valgt === null ? sist : oyeblikk[fase.valgt].i) : vist;
+  const hvit = hvitITrekket(fen);
+  const lovlige = useMemo(() => chessgroundDests(stilling(fen)), [fen]);
+
+  async function svar(fra: string, til: string) {
+    if (fase.navn !== 'svar' || !vurdering || vurderes) return;
+    const trekk = spillFraBrettet(fen, fra, til);
+    if (!trekk) return;
+    setVurderes(trekk);
+    const v = vurdering.vurderinger.get(trekk.uci) ?? (await etterTrekk(fen, trekk.uci).catch(() => null));
+    const holdt = v ? holderTrekket(vurdering, v) : false;
+    setVurderes(null);
+    const nytt: Oyeblikk = {
+      i: vist,
+      utfall: fase.hvorfor === 'bom' ? 'bom' : etterAlarm(vurdering, v),
+      svar: { trekk, holdt },
+      tid: fase.tid,
+    };
+    // Etter en bom er øyeblikket alt talt; svaret legges bare til.
+    setOyeblikk((o) => (fase.hvorfor === 'bom' ? [...o.slice(0, -1), nytt] : [...o, nytt]));
+    setFase({ navn: 'avslort', oyeblikk: nytt });
+  }
+
+  /**
+   * Brukeren trekker alarmen tilbake uten å spille noe. Var det en bukk, var alarmen riktig: den teller
+   * som sett, og svaret vises. Ellers er det en falsk alarm, og partiet går videre.
+   */
+  function trekkTilbake() {
+    if (fase.navn !== 'svar' || fase.hvorfor !== 'alarm' || !vurdering || vurderes) return;
+    const nytt: Oyeblikk = { i: vist, utfall: etterAlarm(vurdering, null), svar: null, tid: fase.tid };
+    setOyeblikk((o) => [...o, nytt]);
+    if (nytt.utfall === 'falsk') videre();
+    else setFase({ navn: 'avslort', oyeblikk: nytt });
+  }
+
+  const visning: Oyeblikk | null =
+    fase.navn === 'avslort' ? fase.oyeblikk : fase.navn === 'slutt' && fase.valgt !== null ? oyeblikk[fase.valgt] : null;
+  const vurderingHer = parti.vurderinger[i];
+  // Et trekk som holder, blir stående på brettet. Et som ikke holder, tas tilbake, og pilene viser hva som
+  // holdt.
+  const star = visning?.svar?.holdt ? visning.svar.trekk : null;
+  const piler: Pil[] = visning && vurderingHer && !star ? pilerFor(vurderingHer, visning.svar) : [];
+  const forrige = vurderes ? null : parti.trekk[i - 1];
+  const iRekke = paRad(oyeblikk);
+
+  // Avspillingen av straffen: bukken og så straffen trekk for trekk, til gevinsten er sikret.
+  const straff = useMemo(
+    () => (visning && vurderingHer ? straffelinje(parti.trekk[visning.i - 1], vurderingHer) : null),
+    [visning, vurderingHer, parti.trekk],
+  );
+  const aktiv = avspilling && visning && avspilling.i === visning.i ? avspilling : null;
+  const tilSteg = (steg: number) =>
+    straff && visning && setAvspilling({ i: visning.i, steg: Math.max(0, Math.min(straff.length, steg)), gar: false });
+  const spillAv = () =>
+    straff && visning && setAvspilling({ i: visning.i, steg: aktiv && aktiv.steg < straff.length ? aktiv.steg : 0, gar: true });
+  useEffect(() => {
+    if (!aktiv?.gar || !straff) return;
+    const id = setTimeout(
+      () => setAvspilling({ ...aktiv, steg: aktiv.steg + 1, gar: aktiv.steg + 1 < straff.length }),
+      aktiv.steg === 0 ? AVSPILLING / 2 : AVSPILLING,
+    );
+    return () => clearTimeout(id);
+  }, [aktiv, straff]);
   useEffect(() => {
     const tast = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement) return;
-      // Pila virker også når en knapp har fokus, for knapper gjør ingenting med den selv.
+      // Pilene virker også når en knapp har fokus, for knapper gjør ingenting med dem selv.
       if (e.key === 'ArrowRight' && fase.navn === 'spiller') {
         e.preventDefault();
         return hoppOver();
+      }
+      if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && aktiv && straff) {
+        e.preventDefault();
+        return tilSteg(aktiv.steg + (e.key === 'ArrowRight' ? 1 : -1));
       }
       if (e.target instanceof HTMLButtonElement) return;
       if (e.key === 'Escape') return trekkTilbake();
@@ -352,47 +463,8 @@ function Partivisning({
     return () => window.removeEventListener('keydown', tast);
   });
 
-  const fen = fase.navn === 'slutt' && fase.valgt !== null ? parti.fens[oyeblikk[fase.valgt].i] : parti.fens[vist];
-  const i = fase.navn === 'slutt' ? (fase.valgt === null ? sist : oyeblikk[fase.valgt].i) : vist;
-  const hvit = hvitITrekket(fen);
-  const lovlige = useMemo(() => chessgroundDests(stilling(fen)), [fen]);
-
-  async function svar(fra: string, til: string) {
-    if (fase.navn !== 'svar' || !vurdering || vurderes) return;
-    const trekk = spillFraBrettet(fen, fra, til);
-    if (!trekk) return;
-    setVurderes(trekk);
-    const v = vurdering.vurderinger.get(trekk.uci) ?? (await etterTrekk(fen, trekk.uci).catch(() => null));
-    const holdt = v ? holderTrekket(vurdering, v) : false;
-    setVurderes(null);
-    const nytt: Oyeblikk = { i: vist, utfall: fase.hvorfor === 'bom' ? 'bom' : etterAlarm(vurdering, v), svar: { trekk, holdt } };
-    // Etter en bom er øyeblikket alt talt; svaret legges bare til.
-    setOyeblikk((o) => (fase.hvorfor === 'bom' ? [...o.slice(0, -1), nytt] : [...o, nytt]));
-    setFase({ navn: 'avslort', oyeblikk: nytt });
-  }
-
-  /**
-   * Brukeren trekker alarmen tilbake uten å spille noe. Var det en bukk, var alarmen riktig: den teller
-   * som sett, og svaret vises. Ellers er det en falsk alarm, og partiet går videre.
-   */
-  function trekkTilbake() {
-    if (fase.navn !== 'svar' || fase.hvorfor !== 'alarm' || !vurdering || vurderes) return;
-    const nytt: Oyeblikk = { i: vist, utfall: etterAlarm(vurdering, null), svar: null };
-    setOyeblikk((o) => [...o, nytt]);
-    if (nytt.utfall === 'falsk') videre();
-    else setFase({ navn: 'avslort', oyeblikk: nytt });
-  }
-
-  const visning: Oyeblikk | null =
-    fase.navn === 'avslort' ? fase.oyeblikk : fase.navn === 'slutt' && fase.valgt !== null ? oyeblikk[fase.valgt] : null;
-  const vurderingHer = parti.vurderinger[i];
-  // Et trekk som holder, blir stående på brettet. Et som ikke holder, tas tilbake, og pilene viser hva som
-  // holdt.
-  const star = visning?.svar?.holdt ? visning.svar.trekk : null;
-  const piler: Pil[] = visning && vurderingHer && !star ? pilerFor(vurderingHer, visning.svar) : [];
-  const forrige = vurderes ? null : parti.trekk[i - 1];
-  const brettTrekk = vurderes ?? star;
-  const iRekke = paRad(oyeblikk);
+  const avspilt = aktiv && straff ? straff[aktiv.steg - 1] : undefined;
+  const brettTrekk = aktiv ? avspilt : (vurderes ?? star);
   // Partiet lagres i vaktboka når det er slutt, eller når brukeren går fra det, om noe har skjedd.
   const lagret = useRef(false);
   const lagre = (slutt: Lagretparti['slutt']) => {
@@ -406,7 +478,7 @@ function Partivisning({
       halvtrekk: vist,
       slutt,
       ...utfallAv(oyeblikk),
-      ...(stige && { stige: true }),
+      ...(stige && { stige: true, grad: stige.for_.grad }),
       regel: REGEL,
     });
   };
@@ -427,9 +499,10 @@ function Partivisning({
 
   const brettklasse = [
     'vakt-brett',
-    fase.navn === 'spiller' && klar && vist > 0 ? 'gar' : '',
+    fase.navn === 'spiller' && klar && vist > 0 && TEMPO[tempo] !== null ? 'gar' : '',
     fase.navn === 'svar' ? `svar ${fase.hvorfor}` : '',
     visning ? `vist ${visning.utfall}` : '',
+    aktiv ? 'avspilles' : '',
   ].join(' ');
 
   return (
@@ -438,7 +511,9 @@ function Partivisning({
         <div>
           <p className="stikk">
             {t.navn}
-            {stige && ` · ${t.paStigen}: ${t.grader[stige.for_.grad].toLowerCase()}, ${t.tempoer[tempo].toLowerCase()}`}
+            {stige
+              ? ` · ${t.paStigen}: ${t.grader[stige.for_.grad].toLowerCase()}`
+              : ` · ${t.tempoer[tempo].toLowerCase()}`}
           </p>
           <h1 className="tittel">{t.spillere(elo)}</h1>
         </div>
@@ -468,18 +543,20 @@ function Partivisning({
 
       <div className="vakt-flate">
         <div className="vakt-brettside">
-          <div className={brettklasse} style={{ '--tempo': `${TEMPO[tempo]}ms` } as CSSProperties}>
+          <div className={brettklasse} style={{ '--tempo': `${TEMPO[tempo] ?? 0}ms` } as CSSProperties}>
             <div className="vakt-brettflate">
               <Brett
-                fen={brettTrekk ? brettTrekk.fenEtter : fen}
+                fen={aktiv && straff && !avspilt ? straff[0].fenFor : brettTrekk ? brettTrekk.fenEtter : fen}
                 nederst={nederst}
                 iTrekket={hvit ? 'white' : 'black'}
                 lovlige={fase.navn === 'svar' && vurdering && !vurderes ? lovlige : undefined}
-                sisteTrekk={brettTrekk ? [brettTrekk.fra, brettTrekk.til] : forrige ? [forrige.fra, forrige.til] : undefined}
-                piler={piler}
+                sisteTrekk={
+                  brettTrekk ? [brettTrekk.fra, brettTrekk.til] : forrige && !aktiv ? [forrige.fra, forrige.til] : undefined
+                }
+                piler={aktiv ? [] : piler}
                 onTrekk={svar}
               />
-              {star && visning && (visning.utfall === 'treff' || visning.utfall === 'bonus') && (
+              {star && !aktiv && visning && (visning.utfall === 'treff' || visning.utfall === 'bonus') && (
                 <Gnister key={`${visning.i}-${star.uci}`} rute={star.til} nederst={nederst} utfall={visning.utfall} />
               )}
             </div>
@@ -567,6 +644,12 @@ function Partivisning({
               etter={parti.vurderinger[visning.i + 1]}
               star={star !== null}
               paRad={fase.navn === 'avslort' && visning.utfall === 'treff' ? iRekke : 0}
+              straff={straff}
+              avspilling={aktiv}
+              onSpill={spillAv}
+              onPause={() => aktiv && setAvspilling({ ...aktiv, gar: false })}
+              onSteg={tilSteg}
+              onLukk={() => setAvspilling(null)}
               onFortsett={fase.navn === 'avslort' ? videre : undefined}
             />
           )}
@@ -630,27 +713,9 @@ function pilerFor(v: Stillingsvurdering, svar: Svar | null): Pil[] {
 /** Et trekk i partiet med nummeret foran, som «13. Lb4» eller «13…c5». */
 const medNummer = (tr: Partitrekk) => `${tr.nummer}${tr.farge === 'white' ? '. ' : '…'}${tekst.vaktpost.san(tr.san)}`;
 
-/** Så mange halvtrekk av straffen vises, og flere om den ellers ville sluttet midt i et avbytte. */
-const STRAFFEN = 4;
-
-/**
- * Begynnelsen av en linje fra stillingen `fen` i SAN, med nummer foran det første trekket og hvits
- * trekk. Den slutter ikke på et slag, så det ikke ser ut som om noe går tapt som tas igjen straks etter.
- */
-function linjeISan(fen: string, linje: string[], maks = STRAFFEN): string {
-  const deler: string[] = [];
-  let her = fen;
-  let slag = false;
-  for (const uci of linje) {
-    if (deler.length >= 2 * maks || (deler.length >= maks && !slag)) break;
-    const tr = spillUci(her, uci);
-    if (!tr) break;
-    deler.push(deler.length === 0 || tr.farge === 'white' ? medNummer(tr) : tekst.vaktpost.san(tr.san));
-    slag = tr.san.includes('x');
-    her = tr.fenEtter;
-  }
-  return deler.join(' ');
-}
+/** Trekk etter hverandre i SAN, med nummer foran det første og foran hvits trekk. */
+const linjeTekst = (trekk: Partitrekk[]) =>
+  trekk.map((tr, n) => (n === 0 || tr.farge === 'white' ? medNummer(tr) : tekst.vaktpost.san(tr.san))).join(' ');
 
 /**
  * Hva det var etter trekket: utfallet, straffen når det var en bukk, trekkene innen rekkevidde og hva
@@ -666,6 +731,12 @@ function Avsloring({
   etter,
   star,
   paRad,
+  straff,
+  avspilling,
+  onSpill,
+  onPause,
+  onSteg,
+  onLukk,
   onFortsett,
 }: {
   oyeblikk: Oyeblikk;
@@ -681,13 +752,21 @@ function Avsloring({
   star: boolean;
   /** Treff på rad, med dette, når det er et treff. */
   paRad: number;
+  /** Bukken og straffen, til avspillingen, eller null når det ikke var en bukk. */
+  straff: Partitrekk[] | null;
+  avspilling: Avspilling | null;
+  onSpill: () => void;
+  onPause: () => void;
+  onSteg: (steg: number) => void;
+  onLukk: () => void;
   onFortsett?: () => void;
 }) {
   const t = tekst.vaktpost;
   const hvit = hvitITrekket(fen);
   const pos = stilling(fen);
   const san = (uci: string) => t.san(sanAv(pos, uci) ?? uci);
-  const { utfall, svar } = oyeblikk;
+  const { utfall, svar, tid } = oyeblikk;
+  const tidsbonus = utfall === 'treff' && tid !== undefined && tid <= RASK;
   const ditt = svar ? t.san(svar.trekk.san) : '';
   const trekket = bukk ? medNummer(bukk) : '';
   const { kritisk, gevinst, beste } = vurdering;
@@ -704,6 +783,11 @@ function Avsloring({
       <h2 className="vakt-avsloring-tittel">
         <span className={`vakt-lapp ${utfall}`}>{t.utfall[utfall]}</span>
         {bukk && <span className="notasjon vakt-bukk">{trekket}</span>}
+        {tidsbonus && (
+          <span className="vakt-lapp tidsbonus" title={t.tidsbonusHjelp(RASK)}>
+            {t.tidsbonus}
+          </span>
+        )}
         {paRad >= 2 && <span className="vakt-parad">{t.paRad(paRad)}</span>}
       </h2>
       <p>
@@ -713,8 +797,12 @@ function Avsloring({
         {utfall === 'bom' && svar && ` ${t.bomProvd(ditt, svar.holdt)}`}
         {utfall === 'bonus' && t.bonus(trekket, ditt)}
         {utfall === 'falsk' && t.falsk(trekket, svar ? ditt : null, vurdering.fall >= LITEN_FEIL)}
+        {tid !== undefined && (utfall === 'treff' || utfall === 'sett') && ` ${t.stoppetEtter(tid)}`}
       </p>
-      {kritisk && gevinst !== null && <p>{t.straffen(linjeISan(fen, beste.pv ?? [beste.uci]), gevinst)}</p>}
+      {straff && gevinst !== null && <p>{t.straffen(linjeTekst(straff.slice(1)), gevinst)}</p>}
+      {straff && (
+        <Avspiller straff={straff} avspilling={avspilling} onSpill={onSpill} onPause={onPause} onSteg={onSteg} onLukk={onLukk} />
+      )}
       {kritisk && <p className="dempet">{t.finner(vurdering.holder, elo)}</p>}
       <h3 className="liten-tittel vakt-underoverskrift">{t.innenRekkevidde(elo)}</h3>
       <ul className="vakt-kandidater">
@@ -747,6 +835,70 @@ function Avsloring({
         </div>
       )}
     </section>
+  );
+}
+
+/**
+ * Knappene som spiller av bukken og straffen på brettet, og linjen med trekket som vises. Et trekk i
+ * linjen kan klikkes for å gå rett dit.
+ */
+function Avspiller({
+  straff,
+  avspilling,
+  onSpill,
+  onPause,
+  onSteg,
+  onLukk,
+}: {
+  straff: Partitrekk[];
+  avspilling: Avspilling | null;
+  onSpill: () => void;
+  onPause: () => void;
+  onSteg: (steg: number) => void;
+  onLukk: () => void;
+}) {
+  const t = tekst.vaktpost;
+  if (!avspilling)
+    return (
+      <div className="knapperad">
+        <button type="button" className="knapp sekundar liten vakt-spill" onClick={onSpill} title={t.spillAvHjelp}>
+          <span aria-hidden="true">▶</span> {t.spillAv}
+        </button>
+      </div>
+    );
+  const { steg, gar } = avspilling;
+  return (
+    <div className="vakt-avspiller">
+      <ol className="vakt-straffelinje notasjon">
+        {straff.map((tr, n) => (
+          <li key={n} className={n === 0 ? 'bukk' : undefined}>
+            <button type="button" aria-current={steg === n + 1 ? 'step' : undefined} onClick={() => onSteg(n + 1)}>
+              {n === 0 || tr.farge === 'white' ? medNummer(tr) : t.san(tr.san)}
+            </button>
+          </li>
+        ))}
+      </ol>
+      <div className="vakt-avspiller-knapper">
+        <button type="button" className="knapp sekundar liten" onClick={() => onSteg(steg - 1)} disabled={steg === 0} aria-label={t.forrigeTrekk}>
+          ◀
+        </button>
+        <button type="button" className="knapp sekundar liten" onClick={gar ? onPause : onSpill}>
+          {gar ? t.pause : t.spillAv}
+        </button>
+        <button
+          type="button"
+          className="knapp sekundar liten"
+          onClick={() => onSteg(steg + 1)}
+          disabled={steg >= straff.length}
+          aria-label={t.nesteTrekk}
+        >
+          ▶
+        </button>
+        <button type="button" className="knapp sekundar liten" onClick={onLukk}>
+          {t.tilbake}
+        </button>
+      </div>
+    </div>
   );
 }
 
@@ -805,7 +957,10 @@ function Oppsummering({
   const s = sammendrag([utfallAv(oyeblikk)]);
   // Stigen etter partiet regnes ut av partiene før og dette, så den ikke venter på at partiet er lagret.
   const etter = useMemo(
-    () => (stige ? stigen([...stige.partier, { ...utfallAv(oyeblikk), elo, tempo, stige: true }], stige.start) : null),
+    () =>
+      stige
+        ? stigen([...stige.partier, { ...utfallAv(oyeblikk), elo, tempo, stige: true, grad: stige.for_.grad }], stige.start)
+        : null,
     [stige, oyeblikk, elo, tempo],
   );
   return (
@@ -813,7 +968,12 @@ function Oppsummering({
       <h2>{t.oppsummering}</h2>
       {parti.slutt && <p className="dempet">{t.slutt[parti.slutt]}</p>}
       <Sammendragstall s={s} />
-      <p>{UTFALL.filter((u) => telling[u] > 0).map((u) => t.antall[u](telling[u])).join(' · ')}</p>
+      <p>
+        {[
+          ...UTFALL.filter((u) => telling[u] > 0).map((u) => t.antall[u](telling[u])),
+          ...(s.tidsbonuser ? [t.tidsbonuser(s.tidsbonuser)] : []),
+        ].join(' · ')}
+      </p>
       {stige && etter && <Stigeendring for_={stige.for_} etter={etter} />}
       {oyeblikk.length === 0 ? (
         <p className="dempet">{t.ingenOyeblikk}</p>
@@ -844,7 +1004,10 @@ function Oppsummering({
   );
 }
 
-/** Årvåkenhet og presisjon som store tall, og hvor ofte brukeren fant straffen etter et stopp. */
+/**
+ * Årvåkenhet, presisjon og tid til stopp som store tall, og hvor ofte brukeren fant straffen etter et
+ * stopp.
+ */
 function Sammendragstall({ s }: { s: ReturnType<typeof sammendrag> }) {
   const t = tekst.vaktpost;
   if (s.arvakenhet === null && s.presisjon === null) return null;
@@ -859,6 +1022,12 @@ function Sammendragstall({ s }: { s: ReturnType<typeof sammendrag> }) {
           <span>{s.presisjon === null ? '–' : prosent(s.presisjon)}</span>
           {t.presisjon}
         </p>
+        {s.tid !== null && (
+          <p title={t.tidHjelp}>
+            <span>{sekunder(s.tid)}</span>
+            {t.tidTilStopp}
+          </p>
+        )}
       </div>
       {s.funnet !== null && (
         <ul className="vakt-funnet">
@@ -912,7 +1081,39 @@ function Kravmaler({ navn, verdi, mal, hjelp }: { navn: string; verdi: number | 
   );
 }
 
-/** Hvor langt brukeren er kommet mot graden: årvåkenhet og presisjon mot kravet, og partiene som trengs. */
+/**
+ * En måler mot tidskravet. Kortere er bedre, så stolpen er full når tiden er innenfor kravet, og
+ * kortere jo lenger over kravet tiden er.
+ */
+function Tidsmaler({ stand }: { stand: Stigestand & { krav: Krav & { tid: number } } }) {
+  const t = tekst.vaktpost;
+  const { vindu, krav } = stand;
+  const nadd = tidNadd(vindu, krav);
+  const andel = vindu.tid === null ? 0 : Math.min(1, krav.tid / Math.max(vindu.tid, 1));
+  return (
+    <div className={`vakt-krav${nadd ? ' nadd' : ''}`} title={t.tidHjelp}>
+      <span>{t.tidTilStopp}</span>
+      <span
+        className="vakt-krav-stolpe"
+        role="meter"
+        aria-label={t.tidTilStopp}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(andel * 100)}
+        aria-valuetext={t.maltTid(vindu.tid, krav.tid)}
+        style={{ '--andel': andel, '--mal': 1 } as CSSProperties}
+      />
+      <span className="vakt-krav-tall">{t.maltTid(vindu.tid, krav.tid)}</span>
+    </div>
+  );
+}
+
+const harTidskrav = (s: Stigestand): s is Stigestand & { krav: Krav & { tid: number } } => s.krav.tid !== null;
+
+/**
+ * Hvor langt brukeren er kommet mot graden: årvåkenhet, presisjon og tid til stopp mot kravet, og
+ * partiene som trengs.
+ */
 function Fremdrift({ stand }: { stand: Stigestand }) {
   const t = tekst.vaktpost;
   const { vindu, krav } = stand;
@@ -920,6 +1121,7 @@ function Fremdrift({ stand }: { stand: Stigestand }) {
     <div className="vakt-fremdrift">
       <Kravmaler navn={t.arvakenhet} verdi={vindu.arvakenhet} mal={krav.arvakenhet} hjelp={t.arvakenhetHjelp} />
       <Kravmaler navn={t.presisjon} verdi={vindu.presisjon} mal={krav.presisjon} hjelp={t.presisjonHjelp} />
+      {harTidskrav(stand) && <Tidsmaler stand={stand} />}
       {!stand.avgjort && (
         <p className="dempet vakt-hjelp">
           {t.partierPaTrinnet(vindu.partier, STIGE_PARTIER)} · {t.kritiskePaTrinnet(vindu.kritiske, STIGE_KRITISKE)}
@@ -935,7 +1137,6 @@ const paToppen = (s: Stigestand) => s.elo >= MAKS_ELO && s.beste[s.elo] === 'kro
 function Stigekort({ stand }: { stand: Stigestand }) {
   const t = tekst.vaktpost;
   const vunnet = stand.beste[stand.elo];
-  const tempo = t.tempoer[stand.tempo];
   return (
     <section className="vakt-stige" aria-label={t.stigen}>
       <div className="vakt-stige-topp">
@@ -960,12 +1161,12 @@ function Stigekort({ stand }: { stand: Stigestand }) {
       ) : (
         <>
           <p className="vakt-stige-neste">
-            {t.motGrad(t.grader[stand.grad], tempo)}
+            {t.motGrad(t.grader[stand.grad], stand.krav.tid)}
             {stand.grad === 'krone' && stand.elo < MAKS_ELO && ` · ${t.kroneGir(stand.elo + STIGE_STEG)}`}
           </p>
           <Fremdrift stand={stand} />
           <p className="dempet vakt-hjelp">
-            {t.stigeKrav(stand.krav.arvakenhet, stand.krav.presisjon, STIGE_PARTIER, STIGE_KRITISKE, STIGE_NED)}
+            {t.stigeKrav(stand.krav.arvakenhet, stand.krav.presisjon, stand.krav.tid, STIGE_PARTIER, STIGE_KRITISKE, STIGE_NED)}
           </p>
         </>
       )}
@@ -977,7 +1178,7 @@ function Stigekort({ stand }: { stand: Stigestand }) {
 function Stigeendring({ for_, etter }: { for_: Stigestand; etter: Stigestand }) {
   const t = tekst.vaktpost;
   const e = endring(for_, etter);
-  const neste = t.nesteParti(etter.elo, t.grader[etter.grad], t.tempoer[etter.tempo]);
+  const neste = t.nesteParti(etter.elo, t.grader[etter.grad]);
   if (e?.slag === 'opp')
     return (
       <div className="vakt-stigeendring opp" role="status">
@@ -994,7 +1195,7 @@ function Stigeendring({ for_, etter }: { for_: Stigestand; etter: Stigestand }) 
       <div className="vakt-stigeendring ned" role="status">
         <div>
           <p className="stikk">{t.nedTrinn}</p>
-          <p className="dempet">{t.nedForklaring(etter.elo, t.grader[etter.grad], t.tempoer[etter.tempo])}</p>
+          <p className="dempet">{t.nedForklaring(etter.elo, t.grader[etter.grad])}</p>
         </div>
       </div>
     );
@@ -1003,7 +1204,7 @@ function Stigeendring({ for_, etter }: { for_: Stigestand; etter: Stigestand }) 
     <div className="vakt-stigeendring">
       <div>
         <p className="stikk">{t.stigen}</p>
-        <p className="vakt-stige-neste">{t.motGrad(t.grader[etter.grad], t.tempoer[etter.tempo])}</p>
+        <p className="vakt-stige-neste">{t.motGrad(t.grader[etter.grad], etter.krav.tid)}</p>
         <Fremdrift stand={etter} />
       </div>
     </div>
@@ -1030,6 +1231,7 @@ function Vaktbok({ partier }: { partier: Lagretparti[] }) {
             <th scope="col">{t.tempo}</th>
             <th scope="col">{t.arvakenhet}</th>
             <th scope="col">{t.presisjon}</th>
+            <th scope="col">{t.tid}</th>
           </tr>
         </thead>
         <tbody>
@@ -1048,6 +1250,7 @@ function Vaktbok({ partier }: { partier: Lagretparti[] }) {
                   <td>{t.tempoer[p.tempo]}</td>
                   <td>{r.arvakenhet === null ? '–' : prosent(r.arvakenhet)}</td>
                   <td>{r.presisjon === null ? '–' : prosent(r.presisjon)}</td>
+                  <td>{r.tid === null ? '–' : sekunder(r.tid)}</td>
                 </tr>
               );
             })}

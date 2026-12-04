@@ -49,10 +49,18 @@ describe('vaktpostens lagring', () => {
     expect(hentValg()).toEqual(STANDARDVALG);
     lagreValg({ elo: 1500, nederst: 'black', tempo: 'raskt', modus: 'fritt' });
     expect(hentValg()).toEqual({ elo: 1500, nederst: 'black', tempo: 'raskt', modus: 'fritt' });
+    lagreValg({ elo: 1500, nederst: 'black', tempo: 'manuelt', modus: 'fritt' });
+    expect(hentValg().tempo).toBe('manuelt');
     // Valg lagret før stigen fantes, får stigen.
     const { lagringsId } = await import('../../ramme/lagring');
     localStorage.setItem(`vaktpost.${lagringsId()}.valg`, JSON.stringify({ elo: 1000, nederst: 'white', tempo: 'rolig' }));
     expect(hentValg().modus).toBe('stige');
+  });
+
+  it('godtar tid til stopp som tall, men ikke som noe annet', async () => {
+    const { erParti } = await lager();
+    expect(erParti({ ...parti('a', 1), kritiske: [{ utfall: 'treff', tid: 3200 }] })).toBe(true);
+    expect(erParti({ ...parti('a', 1), kritiske: [{ utfall: 'treff', tid: '3,2 s' }] })).toBe(false);
   });
 
   it('henter inn en sikkerhetskopi uten ugyldige partier, og tåler kopier fra før det ble lagret noe', async () => {

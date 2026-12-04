@@ -27,6 +27,9 @@ const NORSKE_BRIKKER: Record<string, string> = { N: 'S', B: 'L', R: 'T', Q: 'D' 
 /** Et trekk i SAN slik brukeren ser det: med norske brikkebokstaver (S, L, T, D, K) og rokade som 0-0. Bare til visning. */
 const san = (trekk: string) => trekk.replace(/[NBRQ]/g, (b) => NORSKE_BRIKKER[b]).replace(/O/g, '0');
 
+/** Millisekunder som sekunder med én desimal, som «3,4 s». */
+const sekunder = (ms: number) => `${(ms / 1000).toLocaleString('nb', { maximumFractionDigits: 1 })} s`;
+
 /** Materiell i bønder, slik en sjakkspiller sier det: en offiser er 3, et tårn 5 og dama 9. */
 const materiell = (bonder: number) =>
   ({ 1: 'en bonde', 2: 'to bønder', 3: 'en offiser', 5: 'et tårn', 9: 'dama' })[bonder] ?? `materiell verdt ${bonder} bønder`;
@@ -246,7 +249,7 @@ export const nb = {
     beskrivelse: 'Følg et parti på ditt nivå, og stopp det når noen bukker.',
     tittel: 'Hvem bukker først?',
     forklaring:
-      'To spillere på ditt nivå spiller et parti, og du ser på. Før eller siden bukker en av dem. Trykk Stopp når det skjer, og spill straffen. De fleste trekkene er helt greie, så ikke trykk på alt.',
+      'To spillere på ditt nivå spiller et parti, og du går gjennom det trekk for trekk. Før eller siden bukker en av dem. Trykk Stopp når det skjer, og spill straffen. Jo raskere du ser den, jo bedre. De fleste trekkene er helt greie, så ikke trykk på alt.',
     rating: 'Rating',
     ratingHjelp:
       'Begge spiller som Lichess-spillere på denne ratingen, bukker og alt. En bukk teller bare hvis spillere på nivået kan finne straffen.',
@@ -255,33 +258,35 @@ export const nb = {
     modus: 'Slik øver du',
     modi: { stige: 'Stigen', fritt: 'Velg selv' },
     modusHjelp: {
-      stige: 'Stigen velger rating og tempo. Går det bra, går du opp. Går det dårlig, går du ned.',
+      stige: 'Stigen velger rating, og du går gjennom partiet selv. Fra sølv må du også se bukkene raskt. Går det bra, går du opp. Går det dårlig, går du ned.',
       fritt: 'Du velger rating og tempo selv. Partiene teller ikke på stigen.',
     },
     begynnPa: 'Begynn stigen på',
     stigen: 'Stigen',
     grader: { bronse: 'Bronse', solv: 'Sølv', gull: 'Gull', krone: 'Krone' },
     gradIRating: (grad: string, elo: number) => `${grad} på ${elo}`,
-    motGrad: (grad: string, tempo: string) => `Neste: ${grad.toLowerCase()} i ${tempo.toLowerCase()} tempo`,
+    motGrad: (grad: string, tid: number | null) =>
+      `Neste: ${grad.toLowerCase()}${tid === null ? '' : `, med tid til stopp under ${sekunder(tid)}`}`,
     toppen: 'Du har kronen på toppen av stigen. Nå gjelder det å holde på den.',
-    stigeKrav: (arvakenhet: number, presisjon: number, partier: number, kritiske: number, ned: number) =>
-      `Du får graden med ${prosent(arvakenhet)} årvåkenhet og ${prosent(presisjon)} presisjon i de siste partiene. Det må være minst ${partier} partier og ${kritiske} bukker. Faller årvåkenheten under ${prosent(ned)}, går du ett trinn ned.`,
+    stigeKrav: (arvakenhet: number, presisjon: number, tid: number | null, partier: number, kritiske: number, ned: number) =>
+      `Du får graden med ${prosent(arvakenhet)} årvåkenhet og ${prosent(presisjon)} presisjon${tid === null ? '' : `, og en tid til stopp under ${sekunder(tid)}`}, i de siste partiene. Det må være minst ${partier} partier og ${kritiske} bukker. Faller årvåkenheten under ${prosent(ned)}, går du ett trinn ned.`,
     kroneGir: (elo: number) => `Med kronen går du videre til ${elo}.`,
     malt: (verdi: number | null, mal: number) => `${verdi === null ? '–' : prosent(verdi)} av ${prosent(mal)}`,
     partierPaTrinnet: (n: number, mal: number) => `${Math.min(n, mal)} av ${mal} partier`,
     kritiskePaTrinnet: (n: number, mal: number) => `${Math.min(n, mal)} av ${mal} bukker`,
     nyGrad: 'Ny grad',
-    nesteParti: (elo: number, grad: string, tempo: string) =>
-      `Neste parti: rundt ${elo}, ${grad.toLowerCase()} i ${tempo.toLowerCase()} tempo.`,
+    nesteParti: (elo: number, grad: string) => `Neste parti: rundt ${elo}, mot ${grad.toLowerCase()}.`,
     nedTrinn: 'Ett trinn ned',
-    nedForklaring: (elo: number, grad: string, tempo: string) =>
-      `Det ble litt mye. Neste parti: rundt ${elo}, ${grad.toLowerCase()} i ${tempo.toLowerCase()} tempo.`,
+    nedForklaring: (elo: number, grad: string) => `Det ble litt mye. Neste parti: rundt ${elo}, mot ${grad.toLowerCase()}.`,
     paStigen: 'På stigen',
     hvit: 'Hvit',
     sort: 'Sort',
     tempo: 'Tempo',
-    tempoer: { rolig: 'Rolig', vanlig: 'Vanlig', raskt: 'Raskt' },
+    tempoer: { manuelt: 'Manuelt', rolig: 'Rolig', vanlig: 'Vanlig', raskt: 'Raskt' },
     sekunder: (s: number) => `${s.toLocaleString('nb')} s per trekk`,
+    selv: 'du går videre selv',
+    tempoHjelp:
+      'Manuelt går du videre med Neste eller høyre pil, og tiden til du stopper for en bukk blir tatt. Med nedtelling går partiet videre av seg selv.',
     start: 'Start partiet',
     spillere: (elo: number) => `To spillere rundt ${elo}`,
     gjorKlar: 'Setter opp brikkene …',
@@ -333,6 +338,24 @@ export const nb = {
     /** `linje`: straffen i SAN, `gevinst`: det den vinner, i bønder. */
     straffen: (linje: string, gevinst: number | 'matt') =>
       `Straffen er ${linje}, og ${gevinst === 'matt' ? 'det blir matt' : `den vinner ${materiell(gevinst)}`}.`,
+    /** Tiden til stopp, når en bukk ble sett. */
+    stoppetEtter: (ms: number) => `Stoppet etter ${sekunder(ms)}.`,
+    tidsbonus: 'Tidsbonus',
+    tidsbonusHjelp: (ms: number) => `Treff på under ${sekunder(ms)}.`,
+    /** Kort overskrift for tid til stopp i tabellen i vaktboka. */
+    tid: 'Tid',
+    sekunderKort: sekunder,
+    tidTilStopp: 'Tid til stopp',
+    tidHjelp:
+      'Hvor lenge stillingen etter en bukk sto før du trykket Stopp. Det er medianen, så én lang pause teller ikke for mye.',
+    maltTid: (verdi: number | null, mal: number) => `${verdi === null ? '–' : sekunder(verdi)} av høyst ${sekunder(mal)}`,
+    tidsbonuser: (n: number) => `${n} ${n === 1 ? 'tidsbonus' : 'tidsbonuser'}`,
+    spillAv: 'Spill av straffen',
+    spillAvHjelp: 'Se bukken og straffen trekk for trekk, til gevinsten er sikret.',
+    pause: 'Pause',
+    forrigeTrekk: 'Forrige trekk',
+    nesteTrekk: 'Neste trekk',
+    tilbake: 'Tilbake til stillingen',
     finner: (andel: number, elo: number) => `${prosent(andel)} av spillerne rundt ${elo} finner straffen.`,
     innenRekkevidde: (elo: number) => `Det spillere rundt ${elo} spiller her`,
     besteInnenRekkevidde: 'Beste innen rekkevidde',
