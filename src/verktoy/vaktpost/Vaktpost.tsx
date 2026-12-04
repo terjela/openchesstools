@@ -567,7 +567,7 @@ function Partivisning({
             <div className="vakt-alarmrad">
               <div className="vakt-knapper">
                 <button type="button" className="vakt-alarm" onClick={alarm} disabled={!kanAlarm}>
-                  {t.stopp}
+                  {t.stopp(TEMPO[tempo] !== null)}
                   <kbd className="vakt-tast">{t.tast}</kbd>
                 </button>
                 {/* Musa skal ikke gi knappen fokus, for da ville mellomrom hoppe over i stedet for å stoppe. */}
@@ -1005,7 +1005,7 @@ function Oppsummering({
 }
 
 /**
- * Årvåkenhet, presisjon og tid til stopp som store tall, og hvor ofte brukeren fant straffen etter et
+ * Årvåkenhet, presisjon og tid til bukken som store tall, og hvor ofte brukeren fant straffen etter et
  * stopp.
  */
 function Sammendragstall({ s }: { s: ReturnType<typeof sammendrag> }) {
@@ -1111,7 +1111,7 @@ function Tidsmaler({ stand }: { stand: Stigestand & { krav: Krav & { tid: number
 const harTidskrav = (s: Stigestand): s is Stigestand & { krav: Krav & { tid: number } } => s.krav.tid !== null;
 
 /**
- * Hvor langt brukeren er kommet mot graden: årvåkenhet, presisjon og tid til stopp mot kravet, og
+ * Hvor langt brukeren er kommet mot graden: årvåkenhet, presisjon og tid til bukken mot kravet, og
  * partiene som trengs.
  */
 function Fremdrift({ stand }: { stand: Stigestand }) {

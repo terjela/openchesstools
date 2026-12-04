@@ -259,7 +259,7 @@ export type Sammendrag = {
   /** Andelen av dem der brukeren også fant straffen, eller null når det ikke var noen. */
   funnet: number | null;
   /**
-   * **Tid til stopp**: medianen av hvor lenge stillingen etter en bukk sto før brukeren stoppet, i
+   * **Tid til bukken**: medianen av hvor lenge stillingen etter en bukk sto før brukeren stoppet, i
    * millisekunder, eller null når ingen stopp har tid. Medianen, så én lang pause ikke teller for mye.
    */
   tid: number | null;

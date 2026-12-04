@@ -6,7 +6,7 @@ status: accepted
 
 Begynnere klarer oppgavene, men overser det samme i sine egne partier. En taktikkoppgave sier at det finnes noe å finne, og da er det vanskeligste allerede gjort. I et parti er de fleste stillingene helt vanlige, og ingen sier fra når det plutselig står noe på spill. **Vaktposten** trener nettopp det: å legge merke til en bukk mens partiet går, uten noe hint om at noe er der.
 
-Et parti spilles trekk for trekk, og brukeren går videre selv (**Manuelt**) eller lar hver stilling stå i et fast tempo (1,5, 3 eller 7,5 sekunder per trekk). Brukeren trykker Stopp når en av sidene gjør en **Bukk**, og viser hvorfor med trekket som straffer den. Først da får brukeren vite om det var en bukk. Går en bukk forbi uten alarm, stopper partiet og viser den.
+Et parti spilles trekk for trekk, og brukeren går videre selv (**Manuelt**) eller lar hver stilling stå i et fast tempo (1,5, 3 eller 7,5 sekunder per trekk). Brukeren slår alarm når en av sidene gjør en **Bukk**, og viser hvorfor med trekket som straffer den. Først da får brukeren vite om det var en bukk. Går en bukk forbi uten alarm, stopper partiet og viser den.
 
 ## Partiene spilles av Maia
 
@@ -32,9 +32,11 @@ Ser brukeren etter et stopp at det ikke var noe likevel, kan alarmen trekkes til
 
 ## Manuelt, og tiden tas i stedet
 
-Først gikk partiet alltid videre av seg selv, og stigen gjorde tempoet raskere for hver grad. Nedtellingen stresset mer enn den lærte bort: brukeren rakk ikke å se på stillingen, og det var tempoet, ikke blikket, som avgjorde. Nå går brukeren videre selv, og vaktposten tar i stedet **Tid til stopp**: hvor lenge stillingen etter en bukk sto før alarmen. Det måler det samme som tempoet skulle, hvor fort brukeren ser bukken, uten å ta fra brukeren tiden til å se. Fordi brukeren ikke vet hvilken stilling som kommer etter en bukk, lønner det seg ikke å gå fort forbi de andre og sakte gjennom den.
+Først gikk partiet alltid videre av seg selv, og stigen gjorde tempoet raskere for hver grad. Nedtellingen stresset mer enn den lærte bort: brukeren rakk ikke å se på stillingen, og det var tempoet, ikke blikket, som avgjorde. Nå går brukeren videre selv, og vaktposten tar i stedet **Tid til bukken**: hvor lenge stillingen etter en bukk sto før alarmen. Det måler det samme som tempoet skulle, hvor fort brukeren ser bukken, uten å ta fra brukeren tiden til å se. Fordi brukeren ikke vet hvilken stilling som kommer etter en bukk, lønner det seg ikke å gå fort forbi de andre og sakte gjennom den.
 
 Stigen går alltid manuelt, og gradene stiller krav til tiden i stedet for tempoet: ingen på bronse, under 10 sekunder på sølv, og under 5 på gull og krone. Tiden er medianen over de siste partiene, så én lang pause ikke ødelegger. Et treff på høyst 5 sekunder gir en **Tidsbonus**, et merke som ikke endrer tallene. Nedtelling kan fortsatt skrus på når brukeren velger selv.
+
+Alarmknappen heter «Bukk!» når brukeren går videre selv, for da er det ingenting som stopper. Med nedtelling heter den «Stopp», for der stopper den partiet.
 
 ## Brettet snus ikke
 

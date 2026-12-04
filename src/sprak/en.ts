@@ -241,7 +241,7 @@ export const en: Tekst = {
     beskrivelse: 'Watch a game at your level, and stop it when someone blunders.',
     tittel: 'Who blunders first?',
     forklaring:
-      'Two players at your level play a game, and you step through it move by move. Sooner or later one of them blunders. Press Stop when it happens, and play the punishment. The faster you see it, the better. Most moves are perfectly fine, so do not press on everything.',
+      'Two players at your level play a game, and you step through it move by move. Sooner or later one of them blunders. Press “Blunder!” when it happens, and play the punishment. The faster you see it, the better. Most moves are perfectly fine, so do not press on everything.',
     rating: 'Rating',
     ratingHjelp:
       'Both sides play like Lichess players at this rating, blunders and all. A blunder only counts if players at the level can find the punishment.',
@@ -258,10 +258,10 @@ export const en: Tekst = {
     grader: { bronse: 'Bronze', solv: 'Silver', gull: 'Gold', krone: 'Crown' },
     gradIRating: (grad: string, elo: number) => `${grad} at ${elo}`,
     motGrad: (grad: string, tid: number | null) =>
-      `Next: ${grad.toLowerCase()}${tid === null ? '' : `, with time to stop under ${sekunder(tid)}`}`,
+      `Next: ${grad.toLowerCase()}${tid === null ? '' : `, with time to spot under ${sekunder(tid)}`}`,
     toppen: 'You hold the crown at the top of the ladder. Now keep it.',
     stigeKrav: (arvakenhet: number, presisjon: number, tid: number | null, partier: number, kritiske: number, ned: number) =>
-      `You get the grade with ${prosent(arvakenhet)} alertness and ${prosent(presisjon)} precision${tid === null ? '' : `, and a time to stop under ${sekunder(tid)}`}, over your latest games. It takes at least ${partier} games and ${kritiske} blunders. Drop below ${prosent(ned)} alertness and you go down a step.`,
+      `You get the grade with ${prosent(arvakenhet)} alertness and ${prosent(presisjon)} precision${tid === null ? '' : `, and a time to spot under ${sekunder(tid)}`}, over your latest games. It takes at least ${partier} games and ${kritiske} blunders. Drop below ${prosent(ned)} alertness and you go down a step.`,
     kroneGir: (elo: number) => `The crown takes you on to ${elo}.`,
     malt: (verdi: number | null, mal: number) => `${verdi === null ? '–' : prosent(verdi)} of ${prosent(mal)}`,
     partierPaTrinnet: (n: number, mal: number) => `${Math.min(n, mal)} of ${mal} games`,
@@ -278,11 +278,11 @@ export const en: Tekst = {
     sekunder: (s: number) => `${s.toLocaleString('en')} s per move`,
     selv: 'you move on yourself',
     tempoHjelp:
-      'In manual mode you move on with Next or the right arrow, and the time until you stop for a blunder is measured. With a countdown the game moves on by itself.',
+      'In manual mode you move on with Next or the right arrow, and the time until you spot a blunder is measured. With a countdown the game moves on by itself.',
     start: 'Start the game',
     spillere: (elo: number) => `Two players around ${elo}`,
     gjorKlar: 'Setting up the pieces …',
-    stopp: 'Stop',
+    stopp: (nedtelling: boolean) => (nedtelling ? 'Stop' : 'Blunder!'),
     tast: 'Space',
     hoppOver: 'Next',
     hoppOverHjelp: 'Skip to the next move when you can see there is no blunder.',
@@ -315,7 +315,7 @@ export const en: Tekst = {
     settUtenTrekk: (bukk: string) => `Right to stop, ${bukk} was a blunder. Here is the punishment.`,
     bom: (bukk: string) => `${bukk} was a blunder, and it slipped by.`,
     bomProvd: (trekk: string, holdt: boolean) =>
-      holdt ? `${trekk} is the punishment, so you see it. Next time, press Stop first.` : `${trekk} is not the punishment.`,
+      holdt ? `${trekk} is the punishment, so you see it. Next time, see it before you move on.` : `${trekk} is not the punishment.`,
     bonus: (bukk: string, trekk: string) =>
       `${bukk} was no blunder, just a small mistake. But ${trekk} punishes it, so you get a bonus.`,
     /** `trekk`: the user's move, or null. `liten`: whether the move was at least a small mistake. */
@@ -326,15 +326,15 @@ export const en: Tekst = {
     /** `linje`: the punishment in SAN, `gevinst`: what it wins, in pawns. */
     straffen: (linje: string, gevinst: number | 'matt') =>
       `The punishment is ${linje}, and ${gevinst === 'matt' ? 'it is mate' : `it wins ${materiell(gevinst)}`}.`,
-    stoppetEtter: (ms: number) => `Stopped after ${sekunder(ms)}.`,
+    stoppetEtter: (ms: number) => `You spotted the blunder after ${sekunder(ms)}.`,
     tidsbonus: 'Time bonus',
     tidsbonusHjelp: (ms: number) => `A hit in under ${sekunder(ms)}.`,
     /** Kort overskrift for tid til stopp i tabellen i vaktboka. */
     tid: 'Time',
     sekunderKort: sekunder,
-    tidTilStopp: 'Time to stop',
+    tidTilStopp: 'Time to spot',
     tidHjelp:
-      'How long the position after a blunder stood before you pressed Stop. It is the median, so one long pause does not count for much.',
+      'How long the position after a blunder stood before you raised the alarm. It is the median, so one long pause does not count for much.',
     maltTid: (verdi: number | null, mal: number) => `${verdi === null ? '–' : sekunder(verdi)} of at most ${sekunder(mal)}`,
     tidsbonuser: (n: number) => flertall(n, 'time bonus', 'time bonuses'),
     spillAv: 'Play the punishment',
@@ -377,7 +377,7 @@ export const en: Tekst = {
       lengde: 'The game has gone on long enough.',
     },
     oppsummering: 'How it went',
-    oyeblikk: 'Your stops and the blunders that slipped by',
+    oyeblikk: 'Your alarms and the blunders that slipped by',
     ingenOyeblikk: 'No blunders and no stops. A quiet game.',
     stilling: (nummer: number, hvit: boolean) => `${nummer}${hvit ? '.' : '…'}`,
     sluttstilling: 'The final position',

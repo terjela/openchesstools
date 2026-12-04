@@ -249,7 +249,7 @@ export const nb = {
     beskrivelse: 'Følg et parti på ditt nivå, og stopp det når noen bukker.',
     tittel: 'Hvem bukker først?',
     forklaring:
-      'To spillere på ditt nivå spiller et parti, og du går gjennom det trekk for trekk. Før eller siden bukker en av dem. Trykk Stopp når det skjer, og spill straffen. Jo raskere du ser den, jo bedre. De fleste trekkene er helt greie, så ikke trykk på alt.',
+      'To spillere på ditt nivå spiller et parti, og du går gjennom det trekk for trekk. Før eller siden bukker en av dem. Trykk «Bukk!» når det skjer, og spill straffen. Jo raskere du ser den, jo bedre. De fleste trekkene er helt greie, så ikke trykk på alt.',
     rating: 'Rating',
     ratingHjelp:
       'Begge spiller som Lichess-spillere på denne ratingen, bukker og alt. En bukk teller bare hvis spillere på nivået kan finne straffen.',
@@ -266,10 +266,10 @@ export const nb = {
     grader: { bronse: 'Bronse', solv: 'Sølv', gull: 'Gull', krone: 'Krone' },
     gradIRating: (grad: string, elo: number) => `${grad} på ${elo}`,
     motGrad: (grad: string, tid: number | null) =>
-      `Neste: ${grad.toLowerCase()}${tid === null ? '' : `, med tid til stopp under ${sekunder(tid)}`}`,
+      `Neste: ${grad.toLowerCase()}${tid === null ? '' : `, med tid til bukken under ${sekunder(tid)}`}`,
     toppen: 'Du har kronen på toppen av stigen. Nå gjelder det å holde på den.',
     stigeKrav: (arvakenhet: number, presisjon: number, tid: number | null, partier: number, kritiske: number, ned: number) =>
-      `Du får graden med ${prosent(arvakenhet)} årvåkenhet og ${prosent(presisjon)} presisjon${tid === null ? '' : `, og en tid til stopp under ${sekunder(tid)}`}, i de siste partiene. Det må være minst ${partier} partier og ${kritiske} bukker. Faller årvåkenheten under ${prosent(ned)}, går du ett trinn ned.`,
+      `Du får graden med ${prosent(arvakenhet)} årvåkenhet og ${prosent(presisjon)} presisjon${tid === null ? '' : `, og en tid til bukken under ${sekunder(tid)}`}, i de siste partiene. Det må være minst ${partier} partier og ${kritiske} bukker. Faller årvåkenheten under ${prosent(ned)}, går du ett trinn ned.`,
     kroneGir: (elo: number) => `Med kronen går du videre til ${elo}.`,
     malt: (verdi: number | null, mal: number) => `${verdi === null ? '–' : prosent(verdi)} av ${prosent(mal)}`,
     partierPaTrinnet: (n: number, mal: number) => `${Math.min(n, mal)} av ${mal} partier`,
@@ -286,11 +286,12 @@ export const nb = {
     sekunder: (s: number) => `${s.toLocaleString('nb')} s per trekk`,
     selv: 'du går videre selv',
     tempoHjelp:
-      'Manuelt går du videre med Neste eller høyre pil, og tiden til du stopper for en bukk blir tatt. Med nedtelling går partiet videre av seg selv.',
+      'Manuelt går du videre med Neste eller høyre pil, og tiden til du ser en bukk blir tatt. Med nedtelling går partiet videre av seg selv.',
     start: 'Start partiet',
     spillere: (elo: number) => `To spillere rundt ${elo}`,
     gjorKlar: 'Setter opp brikkene …',
-    stopp: 'Stopp',
+    /** Knappen som slår alarm: «Bukk!» når brukeren går videre selv, «Stopp» med nedtelling. */
+    stopp: (nedtelling: boolean): string => (nedtelling ? 'Stopp' : 'Bukk!'),
     /** Tasten som også slår alarm. */
     tast: 'Mellomrom',
     hoppOver: 'Neste',
@@ -327,7 +328,7 @@ export const nb = {
     settUtenTrekk: (bukk: string) => `Riktig stopp, ${bukk} var en bukk. Her er straffen.`,
     bom: (bukk: string) => `${bukk} var en bukk, og den slapp forbi.`,
     bomProvd: (trekk: string, holdt: boolean) =>
-      holdt ? `${trekk} er straffen, så du ser den. Neste gang trykker du Stopp først.` : `${trekk} er ikke straffen.`,
+      holdt ? `${trekk} er straffen, så du ser den. Neste gang ser du den før du går videre.` : `${trekk} er ikke straffen.`,
     bonus: (bukk: string, trekk: string) =>
       `${bukk} var ingen bukk, bare en liten feil. Men ${trekk} straffer den, så du får bonus.`,
     /** `trekk`: brukerens trekk, eller null. `liten`: om trekket var minst en liten feil. */
@@ -339,15 +340,15 @@ export const nb = {
     straffen: (linje: string, gevinst: number | 'matt') =>
       `Straffen er ${linje}, og ${gevinst === 'matt' ? 'det blir matt' : `den vinner ${materiell(gevinst)}`}.`,
     /** Tiden til stopp, når en bukk ble sett. */
-    stoppetEtter: (ms: number) => `Stoppet etter ${sekunder(ms)}.`,
+    stoppetEtter: (ms: number) => `Du så bukken etter ${sekunder(ms)}.`,
     tidsbonus: 'Tidsbonus',
     tidsbonusHjelp: (ms: number) => `Treff på under ${sekunder(ms)}.`,
     /** Kort overskrift for tid til stopp i tabellen i vaktboka. */
     tid: 'Tid',
     sekunderKort: sekunder,
-    tidTilStopp: 'Tid til stopp',
+    tidTilStopp: 'Tid til bukken',
     tidHjelp:
-      'Hvor lenge stillingen etter en bukk sto før du trykket Stopp. Det er medianen, så én lang pause teller ikke for mye.',
+      'Hvor lenge stillingen etter en bukk sto før du slo alarm. Det er medianen, så én lang pause teller ikke for mye.',
     maltTid: (verdi: number | null, mal: number) => `${verdi === null ? '–' : sekunder(verdi)} av høyst ${sekunder(mal)}`,
     tidsbonuser: (n: number) => `${n} ${n === 1 ? 'tidsbonus' : 'tidsbonuser'}`,
     spillAv: 'Spill av straffen',
@@ -390,7 +391,7 @@ export const nb = {
       lengde: 'Partiet har vart lenge nok.',
     },
     oppsummering: 'Slik gikk det',
-    oyeblikk: 'Stoppene dine og bukkene som slapp forbi',
+    oyeblikk: 'Alarmene dine og bukkene som slapp forbi',
     ingenOyeblikk: 'Ingen bukker og ingen stopp. Et rolig parti.',
     stilling: (nummer: number, hvit: boolean) => `${nummer}${hvit ? '.' : '…'}`,
     sluttstilling: 'Sluttstillingen',

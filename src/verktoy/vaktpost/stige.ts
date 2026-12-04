@@ -1,6 +1,6 @@
 // **Stigen** i vaktposten: ratingen brukeren øver på, og hvor fort bukkene må sees, som justeres etter
 // hvordan det går (ADR 0016). Stigen går alltid **Manuelt**. Hver rating har fire **Grader**: bronse
-// uten tidskrav, sølv med en **Tid til stopp** på 10 sekunder, gull på 5 og krone på 5 med strengere
+// uten tidskrav, sølv med en **Tid til bukken** på 10 sekunder, gull på 5 og krone på 5 med strengere
 // krav. Kronen flytter brukeren 100 opp. Går det dårlig, går stigen ett trinn ned. Stigen lagres ikke:
 // den regnes ut av partiene i vaktboka, så den følger med kontoen og sikkerhetskopien av seg selv.
 
@@ -16,7 +16,7 @@ export const GRADER = ['bronse', 'solv', 'gull', 'krone'] as const;
 export type Grad = (typeof GRADER)[number];
 
 /**
- * Det som skal til for en grad: årvåkenheten og presisjonen som må nås, og **Tid til stopp** som ikke må
+ * Det som skal til for en grad: årvåkenheten og presisjonen som må nås, og **Tid til bukken** som ikke må
  * overgås, i millisekunder, eller null uten tidskrav.
  */
 export type Krav = { arvakenhet: number; presisjon: number; tid: number | null };
