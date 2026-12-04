@@ -46,7 +46,7 @@ export const nb = {
     stikktittel: 'Åpen verktøykasse',
     tittel: 'Verktøy for å bli bedre i sjakk.',
     ingress:
-      'Her er en åpningstrener der du øver på åpningene slik folk faktisk spiller dem, en partianalyse som skiller feilene du burde unngått fra dem nesten alle på ditt nivå gjør, og en vaktpost der du øver på å se sjansene og truslene mens partiet går. Flere verktøy er på vei. Du trenger ingen konto. Uten innlogging lagres fremdriften i nettleseren din.',
+      'Her er en åpningstrener der du øver på åpningene slik folk faktisk spiller dem, en partianalyse som skiller feilene du burde unngått fra dem nesten alle på ditt nivå gjør, og en vaktpost der du øver på å se bukkene mens partiet går. Flere verktøy er på vei. Du trenger ingen konto. Uten innlogging lagres fremdriften i nettleseren din.',
     start: 'Start åpningstreneren',
     verktoy: 'Verktøy',
     tilgjengelig: 'Tilgjengelig nå',
@@ -239,15 +239,15 @@ export const nb = {
   vaktpost: {
     san,
     navn: 'Vaktposten',
-    beskrivelse: 'Se et parti på ditt nivå, og slå alarm når en av sidene har en sjanse eller står i fare.',
+    beskrivelse: 'Se et parti på ditt nivå, og slå alarm når en av sidene gjør en bukk.',
     tittel: 'Slå alarm når det gjelder',
     forklaring:
-      'I en taktikkoppgave vet du at det finnes noe å finne. I et parti er det ingen som sier fra. Her spilles et parti mellom to spillere på ditt nivå, trekk for trekk. Trykk Stopp når en av sidene har en sjanse eller en trussel å svare på, og vis trekket. Som oftest er det ingenting å se, akkurat som i dine egne partier.',
+      'I en taktikkoppgave vet du at det finnes noe å finne. I et parti er det ingen som sier fra. Her spilles et parti mellom to spillere på ditt nivå, trekk for trekk. Trykk Stopp når en av sidene gjør en bukk, og vis hvorfor det var en bukk med trekket som straffer den. Som oftest er det ingenting å se, akkurat som i dine egne partier.',
     rating: 'Rating',
     ratingHjelp:
-      'Begge sider spiller som spillere på denne ratingen på Lichess. Det er også de som avgjør hva du burde sett: en stilling teller bare når mange på nivået går feil i den, og et trekk som holder er innen rekkevidde.',
+      'Begge sider spiller som spillere på denne ratingen på Lichess, med de bukkene det nivået gjør. En bukk teller bare når trekket som straffer den, er innen rekkevidde på nivået.',
     farge: 'Du ser brettet fra',
-    fargeHjelp: 'Brettet snus ikke. Du slår alarm for begge sider, også når motstanderen truer deg.',
+    fargeHjelp: 'Brettet snus ikke. Du ser etter bukker fra begge sider.',
     modus: 'Slik øver du',
     modi: { stige: 'Stigen', fritt: 'Velg selv' },
     modusHjelp: {
@@ -261,11 +261,11 @@ export const nb = {
     motGrad: (grad: string, tempo: string) => `Neste: ${grad.toLowerCase()} i ${tempo.toLowerCase()} tempo`,
     toppen: 'Du har kronen på toppen av stigen. Spill videre for å holde den.',
     stigeKrav: (arvakenhet: number, presisjon: number, partier: number, kritiske: number, ned: number) =>
-      `Graden er din når årvåkenheten er minst ${prosent(arvakenhet)} og presisjonen minst ${prosent(presisjon)} i de siste partiene, med minst ${partier} partier og ${kritiske} kritiske stillinger. Er årvåkenheten under ${prosent(ned)}, går stigen ett trinn ned.`,
+      `Graden er din når årvåkenheten er minst ${prosent(arvakenhet)} og presisjonen minst ${prosent(presisjon)} i de siste partiene, med minst ${partier} partier og ${kritiske} bukker. Er årvåkenheten under ${prosent(ned)}, går stigen ett trinn ned.`,
     kroneGir: (elo: number) => `Kronen tar deg videre til ${elo}.`,
     malt: (verdi: number | null, mal: number) => `${verdi === null ? '–' : prosent(verdi)} av ${prosent(mal)}`,
     partierPaTrinnet: (n: number, mal: number) => `${Math.min(n, mal)} av ${mal} partier`,
-    kritiskePaTrinnet: (n: number, mal: number) => `${Math.min(n, mal)} av ${mal} kritiske stillinger`,
+    kritiskePaTrinnet: (n: number, mal: number) => `${Math.min(n, mal)} av ${mal} bukker`,
     nyGrad: 'Ny grad',
     nesteParti: (elo: number, grad: string, tempo: string) =>
       `Neste parti er rundt ${elo}, mot ${grad.toLowerCase()} i ${tempo.toLowerCase()} tempo.`,
@@ -285,41 +285,46 @@ export const nb = {
     /** Tasten som også slår alarm. */
     tast: 'Mellomrom',
     iTrekket: (hvit: boolean) => `${hvit ? 'Hvit' : 'Sort'} i trekket`,
-    svarStopp: (hvit: boolean) => `Hva ser du? Spill trekket for ${hvit ? 'hvit' : 'sort'}.`,
+    svarStopp: (hvit: boolean) => `Hva var bukken? Vis det med trekket som straffer den, for ${hvit ? 'hvit' : 'sort'}.`,
     svarBom: (hvit: boolean) =>
-      `Her var det noe, og partiet gikk videre. Finn trekket for ${hvit ? 'hvit' : 'sort'}, eller se svaret.`,
+      `Her gikk en bukk forbi. Finn trekket som straffer den, for ${hvit ? 'hvit' : 'sort'}, eller se svaret.`,
     venter: 'Vurderer stillingen …',
     visSvaret: 'Vis svaret',
     ingentingLikevel: 'Ingenting likevel',
     fortsett: 'Fortsett',
-    utfall: { treff: 'Treff', sett: 'Sett', lett: 'Lett', bom: 'Bom', falsk: 'Falsk alarm' },
+    utfall: { treff: 'Treff', sett: 'Sett', bonus: 'Bonus', bom: 'Bom', falsk: 'Falsk alarm' },
     antall: {
       treff: (n: number) => `${n} treff`,
       sett: (n: number) => `${n} sett`,
-      lett: (n: number) => `${n} ${n === 1 ? 'lett' : 'lette'}`,
+      bonus: (n: number) => `${n} ${n === 1 ? 'bonus' : 'bonuser'}`,
       bom: (n: number) => `${n} bom`,
       falsk: (n: number) => `${n} ${n === 1 ? 'falsk alarm' : 'falske alarmer'}`,
     },
     utfallHjelp: {
-      treff: 'Du stoppet i en kritisk stilling og fant et trekk som holder.',
-      sett: 'Du stoppet i en kritisk stilling, men fant ikke et trekk som holder.',
-      lett: 'Du stoppet der noe sto på spill, men de fleste på nivået finner det. Riktig å stoppe, men det teller ikke for årvåkenheten.',
-      bom: 'En kritisk stilling gikk forbi uten at du stoppet.',
-      falsk: 'Du stoppet der ingenting sto på spill.',
+      treff: 'Du stoppet etter en bukk og fant trekket som straffer den.',
+      sett: 'Du stoppet etter en bukk, men fant ikke trekket som straffer den.',
+      bonus: 'Du stoppet etter en mindre feil, ikke en bukk, og viste hvordan den straffes. Det teller som et riktig stopp i presisjonen, men ikke for årvåkenheten.',
+      bom: 'En bukk gikk forbi uten at du stoppet.',
+      falsk: 'Du stoppet etter et trekk som ikke var en bukk, uten å vise hvordan det straffes.',
     },
-    /** Trekkene er allerede i SAN med norske brikkebokstaver. */
-    treff: (trekk: string, taperMinst: boolean) =>
-      taperMinst ? `Du så det, og ${trekk} er trekket som taper minst.` : `Du så det, og ${trekk} holder.`,
-    sett: (trekk: string) => `Riktig å stoppe, for her var det noe. Men ${trekk} holder ikke.`,
-    settUtenTrekk: 'Riktig å stoppe, for her var det noe. Se hva det var.',
-    bom: 'Her var det noe å se.',
+    /** Trekkene er allerede i SAN med norske brikkebokstaver. `bukk` har nummeret foran. */
+    treff: (bukk: string, trekk: string) => `Riktig: ${bukk} var en bukk, og ${trekk} straffer den.`,
+    sett: (bukk: string, trekk: string) => `Riktig: ${bukk} var en bukk. Men ${trekk} straffer den ikke.`,
+    settUtenTrekk: (bukk: string) => `Riktig: ${bukk} var en bukk. Se hvordan den straffes.`,
+    bom: (bukk: string) => `${bukk} var en bukk.`,
     bomProvd: (trekk: string, holdt: boolean) =>
-      holdt ? `${trekk} holder. Neste gang ser du det mens partiet går.` : `${trekk} holder ikke heller.`,
-    lett: (elo: number, trekk: string | null, holdt: boolean) =>
-      `Riktig at noe står på spill her, men de fleste rundt ${elo} finner det, så det teller ikke for årvåkenheten.${trekk ? (holdt ? ` ${trekk} holder.` : ` Men ${trekk} holder ikke.`) : ''}`,
-    falsk: (trekk: string, holdt: boolean) =>
-      `Her sto ingenting på spill: motstanderen truet ikke noe, og det forrige trekket var ingen feil${holdt ? `. ${trekk} holder` : ''}.`,
-    feiler: (andel: number, elo: number) => `${prosent(andel)} av spillerne rundt ${elo} går feil her.`,
+      holdt ? `${trekk} straffer den. Neste gang ser du det mens partiet går.` : `${trekk} straffer den ikke.`,
+    bonus: (bukk: string, trekk: string) =>
+      `${bukk} var ingen bukk, men en mindre feil, og ${trekk} straffer den. Det gir en bonus: stoppet teller som riktig i presisjonen.`,
+    /** `trekk`: brukerens trekk, eller null. `liten`: om trekket var minst en liten feil. */
+    falsk: (bukk: string, trekk: string | null, liten: boolean) =>
+      liten
+        ? `${bukk} var en liten feil, men ingen bukk, og ${trekk ? `${trekk} straffer den ikke` : 'du viste ikke hvordan den straffes'}.`
+        : `${bukk} var ingen feil, så her var det ingenting å straffe.`,
+    /** `linje`: straffen i SAN, `gevinst`: det den vinner, i bønder. */
+    straffen: (linje: string, gevinst: number | 'matt') =>
+      `Straffen: ${linje}, som ${gevinst === 'matt' ? 'setter matt' : gevinst === 1 ? 'vinner en bonde' : `vinner materiell verdt ${gevinst} bønder`}.`,
+    finner: (andel: number, elo: number) => `${prosent(andel)} av spillerne rundt ${elo} finner et trekk som straffer den.`,
     innenRekkevidde: (elo: number) => `Innen rekkevidde rundt ${elo}`,
     besteInnenRekkevidde: 'Beste innen rekkevidde',
     ditt: 'Ditt trekk',
@@ -328,24 +333,14 @@ export const nb = {
     stockfish: (trekk: string, v: Vurdering) => `Stockfish: ${trekk} (${vurdering(v)}).`,
     iPartiet: (trekk: string, holdt: boolean | null) =>
       `I partiet ble det ${trekk}${holdt === null ? '' : holdt ? ', og det holder' : ', og det er en feil'}.`,
-    pilene: (medTrussel: boolean) =>
-      `Pilene viser trekkene innen rekkevidde: grønne holder, røde er feil. Ditt trekk er i messing${medTrussel ? ', og trusselen i blått' : ''}.`,
-    /** `hvit`: om hvit er i trekket. Trekket er motstanderens, i SAN. */
-    trussel: (hvit: boolean, trekk: string) =>
-      `Trusselen: står ${hvit ? 'hvit' : 'sort'} over, spiller ${hvit ? 'sort' : 'hvit'} ${trekk}.`,
-    taperMinst: (hvit: boolean, trekk: string, tap: number) =>
-      `Her går noe tapt uansett. Selv etter ${trekk}, det beste trekket, taper ${hvit ? 'hvit' : 'sort'} ${tap === 1 ? 'en bonde' : `materiell verdt ${tap} bønder`} i hovedlinjen til Stockfish. Et trekk holder når det taper minst mulig.`,
+    pilene: (bukk: boolean) =>
+      `Pilene viser trekkene innen rekkevidde: ${bukk ? 'grønne straffer bukken, røde gjør det ikke' : 'grønne holder, røde er feil'}. Ditt trekk er i messing.`,
     arvakenhet: 'Årvåkenhet',
-    arvakenhetHjelp: 'Andelen av de kritiske stillingene du stoppet i.',
+    arvakenhetHjelp: 'Andelen av bukkene du stoppet etter.',
     presisjon: 'Presisjon',
-    presisjonHjelp: 'Andelen av stoppene dine der noe sto på spill.',
-    arter: { sjanse: 'Sjanse', trussel: 'Trussel', fallgruve: 'Fallgruve' },
-    arterFlertall: { sjanse: 'Sjanser', trussel: 'Trusler', fallgruve: 'Fallgruver' },
-    artHjelp: {
-      sjanse: 'Det var noe å vinne: det beste trekket vinner materiell eller setter matt.',
-      trussel: 'Motstanderen truet med å vinne materiell eller sette matt, og det måtte besvares.',
-      fallgruve: 'Ingen truet noe, men det vanlige trekket her taper materiell.',
-    },
+    presisjonHjelp: 'Andelen av stoppene dine som var riktige: etter en bukk, eller etter en mindre feil du straffet.',
+    funnet: 'Fant straffen',
+    funnetHjelp: 'Av bukkene du stoppet etter: de du også fant trekket som straffer.',
     settAv: (sett: number, av: number) => `${sett} av ${av}`,
     vaktbok: 'Vaktboka',
     vaktbokHjelp: (n: number) => (n === 1 ? 'Det siste partiet ditt.' : `De siste ${n} partiene dine, regnet som ett.`),
@@ -362,8 +357,8 @@ export const nb = {
       lengde: 'Partiet har vart lenge nok.',
     },
     oppsummering: 'Slik gikk det',
-    oyeblikk: 'Stillingene du stoppet i eller gikk forbi',
-    ingenOyeblikk: 'Du stoppet ikke, og det var ingen kritiske stillinger i partiet.',
+    oyeblikk: 'Der du stoppet, og bukkene som gikk forbi',
+    ingenOyeblikk: 'Du stoppet ikke, og det var ingen bukker i partiet.',
     stilling: (nummer: number, hvit: boolean) => `${nummer}${hvit ? '.' : '…'}`,
     sluttstilling: 'Sluttstillingen',
     nyttParti: 'Nytt parti',

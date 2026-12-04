@@ -29,13 +29,13 @@ type Props = {
 };
 
 export type Pil = { fra: string; til: string; styrke?: number; farge?: Pilfarge };
-export type Pilfarge = 'god' | 'feil' | 'fremhevet' | 'trussel';
+export type Pilfarge = 'god' | 'feil' | 'fremhevet';
 
 // Pilene tegnes i SVG, der CSS-variablene ikke når inn, så fargene står her. Grønt og rødt er
-// --aksent og --feil fra det lyse temaet, messing er --messing og blått er --obs (docs/design.md).
-const FARGER: Record<Pilfarge, string> = { god: '#15781B', feil: '#ad2a1c', fremhevet: '#b0801f', trussel: '#1f5a80' };
+// --aksent og --feil fra det lyse temaet, og messing er --messing (docs/design.md).
+const FARGER: Record<Pilfarge, string> = { god: '#15781B', feil: '#ad2a1c', fremhevet: '#b0801f' };
 /** Chessground bruker nøkkelen til id-en på pilhodet, så den må være ulik for hver farge. */
-const NOKLER: Record<Pilfarge, string> = { god: 'g', feil: 'r', fremhevet: 'm', trussel: 't' };
+const NOKLER: Record<Pilfarge, string> = { god: 'g', feil: 'r', fremhevet: 'm' };
 
 // Piler med styrke tegnes med en av ti pensler per farge, fra svak til tydelig. Nøklene er bokstaver,
 // fordi chessground setter linjebredden som tall bak nøkkelen.
