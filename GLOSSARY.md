@@ -259,11 +259,23 @@ Stillingen rett etter en **Bukk**, med den som kan straffe den i trekket. Det er
 _Avoid_: Taktisk stilling, øyeblikk, felle (det er når de fleste går feil)
 
 **Straff**:
-Trekket som viser hvorfor en **Bukk** var en bukk: et trekk som holder i **Kritisk stilling**, altså ikke er en **Feil** mot Stockfish sitt beste. Når stillingen vises etterpå, vises begynnelsen av Stockfish sin linje og hva den vinner.
+Trekket som viser hvorfor en **Bukk** var en bukk: et trekk som holder i **Kritisk stilling**, altså ikke er en **Feil** mot Stockfish sitt beste. Når stillingen vises etterpå, vises Stockfish sin linje til gevinsten står seg også etter svaret, og hva den vinner. Linjen kan spilles av på brettet, fra stillingen før bukken, trekk for trekk.
 _Avoid_: Løsning, svar
 
+**Manuelt**:
+At brukeren går videre i partiet selv, med Neste eller høyre pil, i stedet for at hver stilling står i et fast tempo og så går videre av seg selv (nedtelling). Manuelt er standard, og **Stigen** går alltid manuelt. Nedtelling kan skrus på når brukeren velger selv.
+_Avoid_: Uten klokke, selvstyrt
+
+**Tid til bukken**:
+Hvor lenge stillingen etter en **Bukk** sto på brettet før brukeren slo **Alarm**, for **Treff** og **Sett**. Over flere bukker er det medianen, så én lang pause ikke teller for mye. Den tas også med nedtelling, men betyr mest **Manuelt**, der brukeren selv bestemmer hvor lenge hver stilling står.
+_Avoid_: Reaksjonstid, fart
+
+**Tidsbonus**:
+Et **Treff** med **Tid til bukken** på høyst 5 sekunder. Det er et merke på treffet og telles i oppsummeringen; det endrer ikke **Årvåkenheten** eller **Presisjonen**.
+_Avoid_: Fartsbonus, poeng
+
 **Alarm**:
-At brukeren stopper partiet etter trekket på brettet. Brukeren spiller da **Straffen** for den som er i trekket, og får først etterpå vite om trekket var en **Bukk**. Ser brukeren at det ikke var noe likevel, kan alarmen trekkes tilbake uten å spille noe, og partiet går videre. Den teller likevel: som **Falsk alarm**, eller som **Sett** hvis trekket var en bukk.
+At brukeren sier fra om at trekket på brettet var en **Bukk**, med knappen «Bukk!» (**Manuelt**) eller «Stopp» (med nedtelling), og partiet stopper. Brukeren spiller da **Straffen** for den som er i trekket, og får først etterpå vite om trekket var en **Bukk**. Ser brukeren at det ikke var noe likevel, kan alarmen trekkes tilbake uten å spille noe, og partiet går videre. Den teller likevel: som **Falsk alarm**, eller som **Sett** hvis trekket var en bukk.
 _Avoid_: Pause
 
 **Treff**:
@@ -292,11 +304,11 @@ Andelen av **Alarmene** som var riktige: **Treff**, **Sett** og **Bonus** delt p
 _Avoid_: Nøyaktighet, treffsikkerhet
 
 **Vaktbok**:
-Partiene brukeren har sett i vaktposten, med **Årvåkenhet**, **Presisjon** og hvor ofte **Straffen** ble funnet etter et stopp, både samlet for de siste partiene og parti for parti. Et parti lagres når det er slutt, eller når brukeren går fra det etter at noe har skjedd. Vaktboka er en del av **Fremdriften** og følger **Kontoen**. Partier fra før bukkene, da en kritisk stilling var en der mange går feil, ligger der fortsatt, men telles ikke.
+Partiene brukeren har sett i vaktposten, med **Årvåkenhet**, **Presisjon**, **Tid til bukken** og hvor ofte **Straffen** ble funnet etter et stopp, både samlet for de siste partiene og parti for parti. Et parti lagres når det er slutt, eller når brukeren går fra det etter at noe har skjedd. Vaktboka er en del av **Fremdriften** og følger **Kontoen**. Partier fra før bukkene, da en kritisk stilling var en der mange går feil, ligger der fortsatt, men telles ikke.
 _Avoid_: Historikk, statistikk
 
 **Stige (i vaktposten)**:
-**Ratingen** og tempoet brukeren øver på, som vaktposten justerer selv. Hver rating har fire **Grader**: bronse i rolig tempo, sølv i vanlig, gull i raskt og krone i raskt med strengere krav. En grad vinnes når **Årvåkenheten** og **Presisjonen** begge er minst 60 % (75 % for kronen) i de siste partiene på trinnet, med minst 3 partier og 8 **Bukker**. Kronen flytter stigen 100 opp, til bronse på neste rating. Er årvåkenheten under 30 %, går stigen ett trinn ned: en grad, eller 100 ned fra bronse. Stigen lagres ikke, men regnes ut av partiene i **Vaktboka** som er spilt på den; partier der brukeren valgte rating og tempo selv, flytter den ikke. Ikke det samme som **Stigen** i en **Åpning**.
+**Ratingen** brukeren øver på, og hvor fort bukkene må sees, som vaktposten justerer selv. Stigen går alltid **Manuelt**. Hver rating har fire **Grader**: bronse uten tidskrav, sølv med **Tid til bukken** under 10 sekunder, gull under 5, og krone under 5 med strengere krav. En grad vinnes når **Årvåkenheten** og **Presisjonen** begge er minst 60 % (75 % for kronen) og tidskravet er nådd i de siste partiene på trinnet, med minst 3 partier og 8 **Bukker**. Kronen flytter stigen 100 opp, til bronse på neste rating. Er årvåkenheten under 30 %, går stigen ett trinn ned: en grad, eller 100 ned fra bronse. Stigen lagres ikke, men regnes ut av partiene i **Vaktboka** som er spilt manuelt på den; partier der brukeren valgte rating og tempo selv, og partier fra før stigen gikk manuelt, flytter den ikke. Ikke det samme som **Stigen** i en **Åpning**.
 _Avoid_: Nivå, level, rangering
 
 **Grad (i vaktposten)**:

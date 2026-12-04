@@ -1,8 +1,8 @@
-// **Stigen** i vaktposten: ratingen og tempoet brukeren øver på, som justeres etter hvordan det går
-// (ADR 0016). Hver rating har fire **Grader**: bronse i rolig tempo, sølv i vanlig, gull i raskt og
-// krone i raskt med strengere krav. Kronen flytter brukeren 100 opp. Går det dårlig, går stigen ett
-// trinn ned. Stigen lagres ikke: den regnes ut av partiene i vaktboka, så den følger med kontoen og
-// sikkerhetskopien av seg selv.
+// **Stigen** i vaktposten: ratingen brukeren øver på, og hvor fort bukkene må sees, som justeres etter
+// hvordan det går (ADR 0016). Stigen går alltid **Manuelt**. Hver rating har fire **Grader**: bronse
+// uten tidskrav, sølv med en **Tid til bukken** på 10 sekunder, gull på 5 og krone på 5 med strengere
+// krav. Kronen flytter brukeren 100 opp. Går det dårlig, går stigen ett trinn ned. Stigen lagres ikke:
+// den regnes ut av partiene i vaktboka, så den følger med kontoen og sikkerhetskopien av seg selv.
 
 import type { Tempo } from './lager';
 import { type Partiutfall, type Sammendrag, sammendrag } from './logikk';
@@ -15,13 +15,16 @@ export const STIGE_STEG = 100;
 export const GRADER = ['bronse', 'solv', 'gull', 'krone'] as const;
 export type Grad = (typeof GRADER)[number];
 
-/** Det som skal til for en grad: tempoet, og årvåkenheten og presisjonen som må nås. */
-export type Krav = { tempo: Tempo; arvakenhet: number; presisjon: number };
+/**
+ * Det som skal til for en grad: årvåkenheten og presisjonen som må nås, og **Tid til bukken** som ikke må
+ * overgås, i millisekunder, eller null uten tidskrav.
+ */
+export type Krav = { arvakenhet: number; presisjon: number; tid: number | null };
 export const KRAV: Record<Grad, Krav> = {
-  bronse: { tempo: 'rolig', arvakenhet: 0.6, presisjon: 0.6 },
-  solv: { tempo: 'vanlig', arvakenhet: 0.6, presisjon: 0.6 },
-  gull: { tempo: 'raskt', arvakenhet: 0.6, presisjon: 0.6 },
-  krone: { tempo: 'raskt', arvakenhet: 0.75, presisjon: 0.75 },
+  bronse: { arvakenhet: 0.6, presisjon: 0.6, tid: null },
+  solv: { arvakenhet: 0.6, presisjon: 0.6, tid: 10000 },
+  gull: { arvakenhet: 0.6, presisjon: 0.6, tid: 5000 },
+  krone: { arvakenhet: 0.75, presisjon: 0.75, tid: 5000 },
 };
 
 /** Et trinn avgjøres først etter minst så mange partier … */
@@ -31,14 +34,16 @@ export const STIGE_KRITISKE = 8;
 /** Er årvåkenheten lavere enn dette, går stigen ett trinn ned. */
 export const STIGE_NED = 0.3;
 
-/** Det stigen trenger fra et parti. Partiene som ikke er spilt på stigen, teller ikke. */
-export type Stigeparti = Partiutfall & { elo: number; tempo: Tempo; stige?: boolean };
+/**
+ * Det stigen trenger fra et parti. Bare partier spilt manuelt på stigen teller, så partier fra før stigen
+ * gikk manuelt, er ute.
+ */
+export type Stigeparti = Partiutfall & { elo: number; tempo: Tempo; stige?: boolean; grad?: Grad };
 
 export type Stigestand = {
   elo: number;
   /** Graden brukeren øver mot. */
   grad: Grad;
-  tempo: Tempo;
   krav: Krav;
   /**
    * Partiene som teller mot graden nå: de siste på trinnet, så mange som skal til for å avgjøre det,
@@ -64,14 +69,18 @@ function avgjorendeVindu(partier: Partiutfall[]): Partiutfall[] | null {
   return null;
 }
 
-const nadd = (s: Sammendrag, k: Krav) => (s.arvakenhet ?? 0) >= k.arvakenhet && (s.presisjon ?? 0) >= k.presisjon;
+/** Om tiden i sammendraget holder kravet. Uten stopp med tid holder den ikke når det er et krav. */
+export const tidNadd = (s: Sammendrag, k: Krav) => k.tid === null || (s.tid !== null && s.tid <= k.tid);
+
+const nadd = (s: Sammendrag, k: Krav) =>
+  (s.arvakenhet ?? 0) >= k.arvakenhet && (s.presisjon ?? 0) >= k.presisjon && tidNadd(s, k);
 
 /**
  * Hvor brukeren står på stigen etter partiene, eldst først. `start`: ratingen stigen begynner på når
  * ingen partier er spilt på den.
  */
 export function stigen(partier: Stigeparti[], start: number): Stigestand {
-  const paStigen = partier.filter((p) => p.stige);
+  const paStigen = partier.filter((p) => p.stige && p.tempo === 'manuelt' && p.grad !== undefined);
   let elo = paStigen[0]?.elo ?? start;
   let g = 0;
   let trinn: Stigeparti[] = [];
@@ -81,7 +90,7 @@ export function stigen(partier: Stigeparti[], start: number): Stigestand {
   };
   for (const p of paStigen) {
     // Et parti fra et annet trinn, for eksempel spilt på en annen enhet før den var synket, hopper vi over.
-    if (p.elo !== elo || p.tempo !== KRAV[GRADER[g]].tempo) continue;
+    if (p.elo !== elo || p.grad !== GRADER[g]) continue;
     trinn.push(p);
     const vindu = avgjorendeVindu(trinn);
     if (!vindu) continue;
@@ -105,7 +114,6 @@ export function stigen(partier: Stigeparti[], start: number): Stigestand {
   return {
     elo,
     grad,
-    tempo: KRAV[grad].tempo,
     krav: KRAV[grad],
     vindu: sammendrag(vindu ?? trinn),
     avgjort: vindu !== null,

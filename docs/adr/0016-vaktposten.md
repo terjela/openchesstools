@@ -6,7 +6,7 @@ status: accepted
 
 Begynnere klarer oppgavene, men overser det samme i sine egne partier. En taktikkoppgave sier at det finnes noe å finne, og da er det vanskeligste allerede gjort. I et parti er de fleste stillingene helt vanlige, og ingen sier fra når det plutselig står noe på spill. **Vaktposten** trener nettopp det: å legge merke til en bukk mens partiet går, uten noe hint om at noe er der.
 
-Et parti spilles trekk for trekk i et fast tempo (1,5, 3 eller 7,5 sekunder per trekk). Brukeren trykker Stopp når en av sidene gjør en **Bukk**, og viser hvorfor med trekket som straffer den. Først da får brukeren vite om det var en bukk. Går en bukk forbi uten alarm, stopper partiet og viser den.
+Et parti spilles trekk for trekk, og brukeren går videre selv (**Manuelt**) eller lar hver stilling stå i et fast tempo (1,5, 3 eller 7,5 sekunder per trekk). Brukeren slår alarm når en av sidene gjør en **Bukk**, og viser hvorfor med trekket som straffer den. Først da får brukeren vite om det var en bukk. Går en bukk forbi uten alarm, stopper partiet og viser den.
 
 ## Partiene spilles av Maia
 
@@ -30,6 +30,14 @@ Grensen for en liten feil er målt på fire partier (394 stillinger): vinnersjan
 
 Ser brukeren etter et stopp at det ikke var noe likevel, kan alarmen trekkes tilbake uten å spille et trekk, og partiet går videre. Den teller fortsatt, ellers kunne man stoppet overalt uten å betale for det: som falsk alarm, eller som sett hvis det var en bukk. I det siste tilfellet var stoppet riktig, så det ville vært galt å kalle det falsk, og brukeren får se straffen.
 
+## Manuelt, og tiden tas i stedet
+
+Først gikk partiet alltid videre av seg selv, og stigen gjorde tempoet raskere for hver grad. Nedtellingen stresset mer enn den lærte bort: brukeren rakk ikke å se på stillingen, og det var tempoet, ikke blikket, som avgjorde. Nå går brukeren videre selv, og vaktposten tar i stedet **Tid til bukken**: hvor lenge stillingen etter en bukk sto før alarmen. Det måler det samme som tempoet skulle, hvor fort brukeren ser bukken, uten å ta fra brukeren tiden til å se. Fordi brukeren ikke vet hvilken stilling som kommer etter en bukk, lønner det seg ikke å gå fort forbi de andre og sakte gjennom den.
+
+Stigen går alltid manuelt, og gradene stiller krav til tiden i stedet for tempoet: ingen på bronse, under 10 sekunder på sølv, og under 5 på gull og krone. Tiden er medianen over de siste partiene, så én lang pause ikke ødelegger. Et treff på høyst 5 sekunder gir en **Tidsbonus**, et merke som ikke endrer tallene. Nedtelling kan fortsatt skrus på når brukeren velger selv.
+
+Alarmknappen heter «Bukk!» når brukeren går videre selv, for da er det ingenting som stopper. Med nedtelling heter den «Stopp», for der stopper den partiet.
+
 ## Brettet snus ikke
 
 Brukeren velger hvilken farge som står nederst, og ser partiet derfra. Alarmen gjelder begge sider, så brukeren må også se når sin egen side overser en trussel, og hva motstanderen da kan gjøre, fra sin egen side av brettet, slik som i et ekte parti.
@@ -44,14 +52,16 @@ Vurderingsstolpen og pilene ville avslørt at noe har skjedd. Stockfish sin vurd
 - **Kritisk når mange på nivået går feil** (brukt først, se over). Fanget trusler og fallgruver før de skjedde, men krevde at brukeren gjettet hva andre ville gjort, og ga ulike svar på like stillinger. Et forsøk på å kreve at noe konkret sto på spill (en sjanse, en trussel funnet med et nulltrekk, eller en fallgruve), fjernet de posisjonelle stillingene, men ikke gjettingen.
 - **Stopp når noe står på spill, også før noen har gjort en feil.** Konsekvent, men da blir hver brikke i slag et stopp, også de alle flytter. En trussel teller nå når den blir oversett: da er det en bukk.
 - **Ekte partier fra Lichess.** Mer ekte, men krever nedlasting og vurdering et sted. Kan komme senere.
+- **Klokke for hele partiet** (til ett parti på stigen). Måler det samme, men straffer brukeren for å se godt på de vanlige stillingene, som er det vi vil at brukeren skal gjøre.
+- **Poeng for fart.** En poengsum med mer for raske treff var mulig, men ville blandet fart og presisjon i ett tall. Tidsbonusen er et merke, og tiden er et eget krav på stigen.
 
 ## Consequences
 
 - Det første partiet venter til Maia er lastet ned (rundt 15 MB, som i partianalysen).
-- Hvordan det gikk, lagres i **Vaktboka**, som en del av **Fremdriften** som følger kontoen (ADR 0010, 0012): én rad per parti med rating, tempo og utfallet i hver kritisk stilling, og valgene som én rad. Det er lite data, så det ligger i localStorage med en utboks til kontoen, i stedet for i IndexedDB som i åpningstreneren.
+- Hvordan det gikk, lagres i **Vaktboka**, som en del av **Fremdriften** som følger kontoen (ADR 0010, 0012): én rad per parti med rating, tempo, grad på stigen og utfallet og tiden til stopp i hver kritisk stilling, og valgene som én rad. Det er lite data, så det ligger i localStorage med en utboks til kontoen, i stedet for i IndexedDB som i åpningstreneren.
 - Vaktboka viser **Årvåkenheten**, **Presisjonen** og hvor ofte brukeren fant straffen etter et stopp, så det aldri lønner seg å stoppe overalt.
-- Vaktposten har én **Stige** som justerer rating og tempo selv. Den regnes ut av partiene i vaktboka hver gang, i stedet for å lagres, så den følger kontoen og sikkerhetskopien uten egen synkronisering, og to enheter kan ikke få hver sin stige. Et parti som ikke passer trinnet stigen står på (for eksempel spilt på en annen enhet før synkroniseringen), hoppes over. Kravet ser på de siste partiene på trinnet, ikke alle, så en dårlig start kan tas igjen. Det krever både årvåkenhet og presisjon, så det lønner seg ikke å stoppe overalt for å komme opp. Brukeren kan fortsatt velge rating og tempo selv; de partiene flytter ikke stigen.
-- Avsløringen viser bukken, begynnelsen av Stockfish sin linje og hva den vinner, og hvor stor andel på nivået som finner straffen. Hovedlinjen er derfor med i `Linje` fra Stockfish.
+- Vaktposten har én **Stige** som justerer ratingen og tidskravet selv. Den regnes ut av partiene i vaktboka hver gang, i stedet for å lagres, så den følger kontoen og sikkerhetskopien uten egen synkronisering, og to enheter kan ikke få hver sin stige. Et parti som ikke passer trinnet stigen står på (for eksempel spilt på en annen enhet før synkroniseringen), hoppes over. Kravet ser på de siste partiene på trinnet, ikke alle, så en dårlig start kan tas igjen. Det krever både årvåkenhet og presisjon, så det lønner seg ikke å stoppe overalt for å komme opp. Brukeren kan fortsatt velge rating og tempo selv; de partiene flytter ikke stigen. Partier spilt på stigen før den gikk manuelt, telles ikke av den, så stigen begynner på nytt, men de teller fortsatt i vaktboka.
+- Avsløringen viser bukken, Stockfish sin linje til gevinsten står seg også etter svaret, hva den vinner, og hvor stor andel på nivået som finner straffen. Bukken og linjen kan spilles av på brettet. Hovedlinjen er derfor med i `Linje` fra Stockfish.
 - Om trekket før var en feil, sees av vurderingene av stillingen før og etter, som regnes ut uansett. Partiet koster ikke flere søk enn før.
 - Partier fra før bukkene telles ikke, for tallene i dem måler noe annet. De ligger fortsatt i vaktboka og i sikkerhetskopien, men uten `regel: 2` (se `REGEL` i `lager.ts`). Stigen og vaktboka begynner derfor på nytt.
 - Bestemt, men ikke laget ennå: **Rekken** blir felles for alle verktøyene.

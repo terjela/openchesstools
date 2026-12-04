@@ -596,6 +596,65 @@
   }
 }
 
+/* Tidsbonusen: messing, for den er pynt på et treff som allerede er grønt. */
+.vakt-lapp.tidsbonus {
+  background: var(--messing);
+  color: var(--flate);
+}
+
+/* Brettet mens straffen spilles av: en messingramme, som når alarmen går. */
+.vakt-brett.avspilles {
+  box-shadow: 0 0 0 3px var(--messing), var(--skygge);
+}
+
+.vakt-avspiller {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--messing) 8%, var(--flate));
+  animation: vakt-inn 0.3s ease both;
+}
+
+.vakt-straffelinje {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vakt-straffelinje button {
+  padding: 3px 7px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--tekst);
+  font: 500 14px var(--skrift-notasjon);
+  cursor: pointer;
+}
+
+.vakt-straffelinje button:hover {
+  background: color-mix(in srgb, var(--messing) 18%, var(--flate));
+}
+
+.vakt-straffelinje .bukk button {
+  color: var(--feil);
+}
+
+.vakt-straffelinje button[aria-current] {
+  background: var(--messing);
+  color: var(--flate);
+}
+
+.vakt-avspiller-knapper {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
 .kort h3.vakt-underoverskrift {
   margin: 6px 0 0;
 }

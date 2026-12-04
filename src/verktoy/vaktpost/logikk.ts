@@ -98,6 +98,21 @@ export function gevinstAv(fen: string, linje: Motorvurdering, forFen?: string): 
 }
 
 /**
+ * Hvor mange halvtrekk av straffen `linje` fra stillingen `fen` som trengs for å vise gevinsten: til
+ * materiellet er vunnet og står seg også etter svaret. Etter en matt hele linjen. `forFen` som i
+ * `gevinstAv`. Linjen kortes aldri under `minst` halvtrekk når den er så lang.
+ */
+export function straffensLengde(fen: string, linje: string[], gevinst: Gevinst, forFen?: string, minst = 2): number {
+  if (gevinst === 'matt') return linje.length;
+  const vunnet: number[] = [];
+  for (let k = 1; k <= Math.min(linje.length, 10); k++) vunnet.push(vinningILinjen(fen, linje.slice(0, k + 1), k + 1, forFen));
+  // vinningILinjen ser på de to siste stillingene, så verdien for k + 1 halvtrekk sier om gevinsten
+  // står seg etter halvtrekk k og svaret på det.
+  const k = vunnet.findIndex((v) => v >= gevinst);
+  return Math.min(linje.length, Math.max(minst, k < 0 ? linje.length : k + 2));
+}
+
+/**
  * Gjør vurderingen ferdig med trekket som førte til stillingen. `forrige`: vurderingen av stillingen
  * før, sett fra motstanderen, og `forFen` den stillingen. Stillingen er **Kritisk** når motstanderens
  * trekk var en **Bukk**: en **Feil** som kan straffes med matt eller materiell, med et trekk som holder
@@ -207,7 +222,26 @@ export function presisjon(t: Telling): number | null {
  * En kritisk stilling i et lagret parti, og hvordan det gikk. Partier lagret før bukkene har også en
  * `art`, men de telles ikke (se `REGEL` i lager.ts).
  */
-export type Kritisk = { utfall: 'treff' | 'sett' | 'bom'; art?: string };
+export type Kritisk = {
+  utfall: 'treff' | 'sett' | 'bom';
+  art?: string;
+  /**
+   * Hvor lenge stillingen etter bukken sto før brukeren trykket Stopp, i millisekunder. Mangler for en
+   * bom, og i partier fra før tiden ble tatt.
+   */
+  tid?: number;
+};
+
+/** Et **Treff** som kom så fort, i millisekunder, gir **Tidsbonus**. */
+export const RASK = 5000;
+
+/** Medianen av noen tall, eller null når det ikke er noen. */
+export function median(tall: number[]): number | null {
+  if (!tall.length) return null;
+  const sortert = [...tall].sort((a, b) => a - b);
+  const midt = sortert.length >> 1;
+  return sortert.length % 2 ? sortert[midt] : (sortert[midt - 1] + sortert[midt]) / 2;
+}
 
 /**
  * Det som teller fra et parti, i **Vaktboka**. `bonuser` mangler når det ikke var noen. Partier fra før
@@ -224,6 +258,13 @@ export type Sammendrag = {
   stoppet: number;
   /** Andelen av dem der brukeren også fant straffen, eller null når det ikke var noen. */
   funnet: number | null;
+  /**
+   * **Tid til bukken**: medianen av hvor lenge stillingen etter en bukk sto før brukeren stoppet, i
+   * millisekunder, eller null når ingen stopp har tid. Medianen, så én lang pause ikke teller for mye.
+   */
+  tid: number | null;
+  /** Hvor mange treff som ga **Tidsbonus**. */
+  tidsbonuser: number;
 };
 
 /** Sammendraget av noen partier, som om de var ett langt parti. */
@@ -241,5 +282,7 @@ export function sammendrag(partier: Partiutfall[]): Sammendrag {
     presisjon: riktige + falske === 0 ? null : riktige / (riktige + falske),
     stoppet,
     funnet: stoppet ? treff / stoppet : null,
+    tid: median(kritiske.flatMap((k) => (k.utfall !== 'bom' && k.tid !== undefined ? [k.tid] : []))),
+    tidsbonuser: kritiske.filter((k) => k.utfall === 'treff' && k.tid !== undefined && k.tid <= RASK).length,
   };
 }

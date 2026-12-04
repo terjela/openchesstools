@@ -9,15 +9,21 @@
 import { kontoNaa, lagringsId } from '../../ramme/lagring';
 import { hentRader, sendRader, type Rad } from '../../ramme/synk';
 import type { Kritisk, Partiutfall, Slutt } from './logikk';
+import type { Grad } from './stige';
 
 const VERKTOY = 'vaktpost';
 const PARTIER = 'partier';
 const VALG = 'valg';
 type Samling = typeof PARTIER | typeof VALG;
 
-export type Tempo = 'rolig' | 'vanlig' | 'raskt';
+/**
+ * Hvordan partiet går fremover: **Manuelt**, der brukeren går videre selv, eller med nedtelling i ett av
+ * de tre tempoene.
+ */
+export type Tempo = 'manuelt' | 'rolig' | 'vanlig' | 'raskt';
+export const TEMPOER: Tempo[] = ['manuelt', 'rolig', 'vanlig', 'raskt'];
 
-/** Om brukeren følger **Stigen** eller velger rating og tempo selv. */
+/** Om brukeren følger **Stigen** eller velger rating og tempo selv. Stigen går alltid manuelt. */
 export type Modus = 'stige' | 'fritt';
 
 /**
@@ -25,7 +31,7 @@ export type Modus = 'stige' | 'fritt';
  * begynner på, og `tempo` brukes ikke.
  */
 export type Valg = { elo: number; nederst: 'white' | 'black'; tempo: Tempo; modus: Modus };
-export const STANDARDVALG: Valg = { elo: 1200, nederst: 'white', tempo: 'vanlig', modus: 'stige' };
+export const STANDARDVALG: Valg = { elo: 1200, nederst: 'white', tempo: 'manuelt', modus: 'stige' };
 
 /** Et parti i vaktboka. Det endres aldri etter at det er lagret. */
 export type Lagretparti = Partiutfall & {
@@ -40,6 +46,8 @@ export type Lagretparti = Partiutfall & {
   slutt: Slutt | null;
   /** Om partiet ble spilt på stigen. Bare de partiene flytter den. */
   stige?: boolean;
+  /** Graden partiet ble spilt mot på stigen. Mangler i partier fra før stigen gikk manuelt. */
+  grad?: Grad;
   /** Regelen partiet ble bedømt etter, se `REGEL`. Mangler i partier fra før bukkene. */
   regel?: number;
 };
@@ -70,7 +78,9 @@ function skriv(nokkel: string, verdi: unknown) {
   }
 }
 
-const erKritisk = (k: unknown): k is Kritisk => ['treff', 'sett', 'bom'].includes((k as Kritisk)?.utfall);
+const erKritisk = (k: unknown): k is Kritisk =>
+  ['treff', 'sett', 'bom'].includes((k as Kritisk)?.utfall) &&
+  ((k as Kritisk).tid === undefined || typeof (k as Kritisk).tid === 'number');
 export const erParti = (p: unknown): p is Lagretparti => {
   const x = p as Lagretparti;
   return (
@@ -124,7 +134,7 @@ export function hentValg(lager = lagringsId()): Valg {
   return {
     elo: typeof lagret.elo === 'number' ? lagret.elo : STANDARDVALG.elo,
     nederst: lagret.nederst === 'black' ? 'black' : 'white',
-    tempo: lagret.tempo === 'rolig' || lagret.tempo === 'raskt' ? lagret.tempo : 'vanlig',
+    tempo: TEMPOER.includes(lagret.tempo as Tempo) ? (lagret.tempo as Tempo) : STANDARDVALG.tempo,
     modus: lagret.modus === 'fritt' ? 'fritt' : 'stige',
   };
 }
