@@ -17,3 +17,7 @@ Feil og ønsker ligger som issues på GitHub. Les dem med GitHub CLI:
 ## Publisering
 
 Cloudflare (Workers, se `wrangler.jsonc`) bygger `main` til openchesstools.com ved hver push, og andre grener får en forhåndsvisning. Åpningsdataene hentes fra en GitHub-release (se `scripts/datarelease.mjs` og README).
+
+## Pull requests
+
+Følg med på pull requests du har opprettet, og merge dem selv når de er klare: Cloudflare-bygget er grønt, det er ingen konflikt med `main`, og ingen review ber om endringer. Bruk et vanlig merge-commit, ikke squash eller rebase. Feiler bygget, finn årsaken og rett den før du merger.

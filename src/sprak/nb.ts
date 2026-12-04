@@ -292,28 +292,33 @@ export const nb = {
     visSvaret: 'Vis svaret',
     ingentingLikevel: 'Ingenting likevel',
     fortsett: 'Fortsett',
-    utfall: { treff: 'Treff', sett: 'Sett', bom: 'Bom', falsk: 'Falsk alarm' },
+    utfall: { treff: 'Treff', sett: 'Sett', lett: 'Lett', bom: 'Bom', falsk: 'Falsk alarm' },
     antall: {
       treff: (n: number) => `${n} treff`,
       sett: (n: number) => `${n} sett`,
+      lett: (n: number) => `${n} ${n === 1 ? 'lett' : 'lette'}`,
       bom: (n: number) => `${n} bom`,
       falsk: (n: number) => `${n} ${n === 1 ? 'falsk alarm' : 'falske alarmer'}`,
     },
     utfallHjelp: {
       treff: 'Du stoppet i en kritisk stilling og fant et trekk som holder.',
       sett: 'Du stoppet i en kritisk stilling, men fant ikke et trekk som holder.',
+      lett: 'Du stoppet der noe sto på spill, men de fleste på nivået finner det. Riktig å stoppe, men det teller ikke for årvåkenheten.',
       bom: 'En kritisk stilling gikk forbi uten at du stoppet.',
-      falsk: 'Du stoppet der det ikke var noe spesielt.',
+      falsk: 'Du stoppet der ingenting sto på spill.',
     },
     /** Trekkene er allerede i SAN med norske brikkebokstaver. */
-    treff: (trekk: string) => `Du så det, og ${trekk} holder.`,
+    treff: (trekk: string, taperMinst: boolean) =>
+      taperMinst ? `Du så det, og ${trekk} er trekket som taper minst.` : `Du så det, og ${trekk} holder.`,
     sett: (trekk: string) => `Riktig å stoppe, for her var det noe. Men ${trekk} holder ikke.`,
     settUtenTrekk: 'Riktig å stoppe, for her var det noe. Se hva det var.',
     bom: 'Her var det noe å se.',
     bomProvd: (trekk: string, holdt: boolean) =>
       holdt ? `${trekk} holder. Neste gang ser du det mens partiet går.` : `${trekk} holder ikke heller.`,
+    lett: (elo: number, trekk: string | null, holdt: boolean) =>
+      `Riktig at noe står på spill her, men de fleste rundt ${elo} finner det, så det teller ikke for årvåkenheten.${trekk ? (holdt ? ` ${trekk} holder.` : ` Men ${trekk} holder ikke.`) : ''}`,
     falsk: (trekk: string, holdt: boolean) =>
-      `Ingen grunn til alarm her: de fleste på nivået finner et trekk som holder${holdt ? `, og det gjorde du også med ${trekk}` : ''}.`,
+      `Her sto ingenting på spill: motstanderen truet ikke noe, og det forrige trekket var ingen feil${holdt ? `. ${trekk} holder` : ''}.`,
     feiler: (andel: number, elo: number) => `${prosent(andel)} av spillerne rundt ${elo} går feil her.`,
     innenRekkevidde: (elo: number) => `Innen rekkevidde rundt ${elo}`,
     besteInnenRekkevidde: 'Beste innen rekkevidde',
@@ -323,11 +328,17 @@ export const nb = {
     stockfish: (trekk: string, v: Vurdering) => `Stockfish: ${trekk} (${vurdering(v)}).`,
     iPartiet: (trekk: string, holdt: boolean | null) =>
       `I partiet ble det ${trekk}${holdt === null ? '' : holdt ? ', og det holder' : ', og det er en feil'}.`,
-    pilene: 'Pilene viser trekkene innen rekkevidde: grønne holder, røde er feil. Ditt trekk er i messing.',
+    pilene: (medTrussel: boolean) =>
+      `Pilene viser trekkene innen rekkevidde: grønne holder, røde er feil. Ditt trekk er i messing${medTrussel ? ', og trusselen i blått' : ''}.`,
+    /** `hvit`: om hvit er i trekket. Trekket er motstanderens, i SAN. */
+    trussel: (hvit: boolean, trekk: string) =>
+      `Trusselen: står ${hvit ? 'hvit' : 'sort'} over, spiller ${hvit ? 'sort' : 'hvit'} ${trekk}.`,
+    taperMinst: (hvit: boolean, trekk: string, tap: number) =>
+      `Her går noe tapt uansett. Selv etter ${trekk}, det beste trekket, taper ${hvit ? 'hvit' : 'sort'} ${tap === 1 ? 'en bonde' : `materiell verdt ${tap} bønder`} i hovedlinjen til Stockfish. Et trekk holder når det taper minst mulig.`,
     arvakenhet: 'Årvåkenhet',
     arvakenhetHjelp: 'Andelen av de kritiske stillingene du stoppet i.',
     presisjon: 'Presisjon',
-    presisjonHjelp: 'Andelen av stoppene dine som var i en kritisk stilling.',
+    presisjonHjelp: 'Andelen av stoppene dine der noe sto på spill.',
     arter: { sjanse: 'Sjanse', trussel: 'Trussel' },
     arterFlertall: { sjanse: 'Sjanser', trussel: 'Trusler' },
     artHjelp: {

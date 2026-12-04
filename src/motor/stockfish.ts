@@ -9,7 +9,7 @@ export const LINJER = 5;
  * Et av de beste trekkene, med vurdering i centibønder sett fra den som er i trekket. Ved matt er `cp`
  * ±10000 og `matt` antall trekk til matt: positivt når den som er i trekket setter matt.
  */
-export type Linje = { uci: string; cp: number; matt?: number };
+export type Linje = { uci: string; cp: number; matt?: number; pv?: string[] };
 /** De beste trekkene i en stilling, beste først. */
 export type Analyse = Linje[];
 
@@ -30,6 +30,11 @@ const poeng = (type: string, verdi: string) =>
   type === 'cp' ? Number(verdi) : Math.sign(Number(verdi) || 1) * 10000;
 const vurdert = (uci: string, type: string, verdi: string): Linje =>
   type === 'mate' ? { uci, cp: poeng(type, verdi), matt: Number(verdi) } : { uci, cp: poeng(type, verdi) };
+/** En linje med hovedvarianten: trekkene Stockfish venter, det første er trekket selv. */
+const medPv = (type: string, verdi: string, pv: string): Linje => {
+  const trekk = pv.trim().split(/\s+/);
+  return { ...vurdert(trekk[0], type, verdi), pv: trekk };
+};
 
 function sok(fen: string, linjer: number): Promise<Analyse> {
   return new Promise((ok, feil) => {
@@ -43,8 +48,8 @@ function sok(fen: string, linjer: number): Promise<Analyse> {
     }, 20000);
     const lytt = (e: MessageEvent) => {
       const linje = String(e.data);
-      const m = / multipv (\d+) .*?score (cp|mate) (-?\d+).* pv (\S+)/.exec(linje);
-      if (m) funnet.set(Number(m[1]), vurdert(m[4], m[2], m[3]));
+      const m = / multipv (\d+) .*?score (cp|mate) (-?\d+).* pv (.+)$/.exec(linje);
+      if (m) funnet.set(Number(m[1]), medPv(m[2], m[3], m[4]));
       else {
         const s = / score (cp|mate) (-?\d+)/.exec(linje);
         // «mate 0»: den som er i trekket, er satt matt.

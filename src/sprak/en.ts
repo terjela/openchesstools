@@ -283,27 +283,32 @@ export const en: Tekst = {
     visSvaret: 'Show the answer',
     ingentingLikevel: 'Nothing after all',
     fortsett: 'Continue',
-    utfall: { treff: 'Hit', sett: 'Seen', bom: 'Miss', falsk: 'False alarm' },
+    utfall: { treff: 'Hit', sett: 'Seen', lett: 'Easy', bom: 'Miss', falsk: 'False alarm' },
     antall: {
       treff: (n: number) => flertall(n, 'hit'),
       sett: (n: number) => `${n} seen`,
+      lett: (n: number) => `${n} easy`,
       bom: (n: number) => flertall(n, 'miss', 'misses'),
       falsk: (n: number) => flertall(n, 'false alarm'),
     },
     utfallHjelp: {
       treff: 'You stopped in a critical position and found a move that holds.',
       sett: 'You stopped in a critical position, but did not find a move that holds.',
+      lett: 'You stopped where something was at stake, but most players at the level find it. Right to stop, but it does not count towards vigilance.',
       bom: 'A critical position went by without you stopping.',
-      falsk: 'You stopped where there was nothing special.',
+      falsk: 'You stopped where nothing was at stake.',
     },
-    treff: (trekk: string) => `You saw it, and ${trekk} holds.`,
+    treff: (trekk: string, taperMinst: boolean) =>
+      taperMinst ? `You saw it, and ${trekk} is the move that loses least.` : `You saw it, and ${trekk} holds.`,
     sett: (trekk: string) => `Right to stop, there was something here. But ${trekk} does not hold.`,
     settUtenTrekk: 'Right to stop, there was something here. See what it was.',
     bom: 'There was something to see here.',
     bomProvd: (trekk: string, holdt: boolean) =>
       holdt ? `${trekk} holds. Next time you will see it while the game is running.` : `${trekk} does not hold either.`,
     falsk: (trekk: string, holdt: boolean) =>
-      `No reason for alarm here: most players at the level find a move that holds${holdt ? `, and so did you with ${trekk}` : ''}.`,
+      `Nothing was at stake here: the opponent threatened nothing, and their last move was not a mistake${holdt ? `. ${trekk} holds` : ''}.`,
+    lett: (elo: number, trekk: string | null, holdt: boolean) =>
+      `Right that something is at stake here, but most players around ${elo} find it, so it does not count towards vigilance.${trekk ? (holdt ? ` ${trekk} holds.` : ` But ${trekk} does not hold.`) : ''}`,
     feiler: (andel: number, elo: number) => `${prosent(andel)} of players around ${elo} go wrong here.`,
     innenRekkevidde: (elo: number) => `Within reach around ${elo}`,
     besteInnenRekkevidde: 'Best within reach',
@@ -313,11 +318,17 @@ export const en: Tekst = {
     stockfish: (trekk: string, v: Vurdering) => `Stockfish: ${trekk} (${vurdering(v)}).`,
     iPartiet: (trekk: string, holdt: boolean | null) =>
       `In the game, ${trekk} was played${holdt === null ? '' : holdt ? ', and it holds' : ', and it is a mistake'}.`,
-    pilene: 'The arrows show the moves within reach: green ones hold, red ones are mistakes. Your move is in brass.',
+    pilene: (medTrussel: boolean) =>
+      `The arrows show the moves within reach: green ones hold, red ones are mistakes. Your move is in brass${medTrussel ? ', and the threat in blue' : ''}.`,
+    /** `hvit`: whether White is to move. The move is the opponent's, in SAN. */
+    trussel: (hvit: boolean, trekk: string) =>
+      `The threat: if ${hvit ? 'White' : 'Black'} passes, ${hvit ? 'Black' : 'White'} plays ${trekk}.`,
+    taperMinst: (hvit: boolean, trekk: string, tap: number) =>
+      `Something is lost whatever happens. Even after ${trekk}, the best move, ${hvit ? 'White' : 'Black'} loses ${tap === 1 ? 'a pawn' : `material worth ${tap} pawns`} in Stockfish's main line. A move holds when it loses as little as possible.`,
     arvakenhet: 'Alertness',
     arvakenhetHjelp: 'The share of the critical positions you stopped in.',
     presisjon: 'Precision',
-    presisjonHjelp: 'The share of your stops that were in a critical position.',
+    presisjonHjelp: 'The share of your stops where something was at stake.',
     arter: { sjanse: 'Chance', trussel: 'Threat' },
     arterFlertall: { sjanse: 'Chances', trussel: 'Threats' },
     artHjelp: {

@@ -3,6 +3,7 @@
 // «Vaktposten».
 
 import type { Position } from 'chessops/chess';
+import { tapILinjen, vinningILinjen } from '../../brett/trekk';
 import type { Menneskelig } from '../../motor/maiakoding';
 import {
   FEIL_FALL,
@@ -32,8 +33,8 @@ export type Stillingsvurdering = {
   feiler: number;
   /** Andelen på ratingen som spiller et trekk som holder. */
   holder: number;
-  /** Stockfish sitt beste trekk. */
-  beste: Motorvurdering & { uci: string };
+  /** Stockfish sitt beste trekk, med hovedlinjen når den er kjent. */
+  beste: Motorvurdering & { uci: string; pv?: string[] };
   kandidater: Kandidat[];
   /** **Beste trekk innen rekkevidde**, eller null når ingen av dem holder. */
   godt: Kandidat | null;
@@ -47,7 +48,7 @@ export type Stillingsvurdering = {
  * vurdert, også de vanligste på ratingen. Null når stillingen ikke har trekk å vurdere.
  */
 export function vurder(
-  beste: (Motorvurdering & { uci: string }) | undefined,
+  beste: (Motorvurdering & { uci: string; pv?: string[] }) | undefined,
   vurderinger: Map<string, Motorvurdering>,
   menneskelig: Menneskelig,
 ): Stillingsvurdering | null {
@@ -78,18 +79,50 @@ export const holderTrekket = (s: Stillingsvurdering, v: Motorvurdering) => sjans
  * - **Sett**: brukeren slo alarm i en kritisk stilling, men spilte et trekk som ikke holder, eller
  *   trakk alarmen tilbake.
  * - **Bom**: en kritisk stilling gikk forbi uten alarm.
- * - **Falsk alarm**: brukeren slo alarm der stillingen ikke var kritisk, også når alarmen ble trukket
+ * - **Lett**: brukeren slo alarm der noe sto på spill (en **Trussel** eller en **Sjanse**), men
+ *   stillingen ikke var kritisk, fordi de fleste på nivået finner det. Alarmen var riktig, men teller
+ *   ikke for årvåkenheten.
+ * - **Falsk alarm**: brukeren slo alarm der ingenting sto på spill, også når alarmen ble trukket
  *   tilbake.
  */
-export type Utfall = 'treff' | 'sett' | 'bom' | 'falsk';
+export type Utfall = 'treff' | 'sett' | 'lett' | 'bom' | 'falsk';
 
-/** Utfallet av en alarm, når brukeren har svart med et trekk som holder eller ikke. */
-export const etterAlarm = (s: Stillingsvurdering, holdt: boolean): Utfall =>
-  s.kritisk ? (holdt ? 'treff' : 'sett') : 'falsk';
+/**
+ * Utfallet av en alarm. `holdt`: om trekket brukeren svarte med holder; uten trekk teller alarmen som
+ * om det ikke gjorde det. `paSpill`: om noe står på spill i stillingen, se `paSpill`.
+ */
+export const etterAlarm = (s: Stillingsvurdering, holdt: boolean, paSpill: boolean): Utfall =>
+  s.kritisk ? (holdt ? 'treff' : 'sett') : paSpill ? 'lett' : 'falsk';
+
+/** En linje fra Stockfish: vurderingen, og trekkene den venter, i stillingen `fen`. */
+export type Motorlinje = Motorvurdering & { pv?: string[]; fen: string };
+
+/** Om en linje er konkret: den setter matt, eller vinner minst en bonde for den som er i trekket. */
+const konkret = (l: Motorlinje) => (l.matt ?? 0) > 0 || vinningILinjen(l.fen, l.pv ?? []) >= 1;
+
+/**
+ * Det motstanderen truer med, når det er en ekte trussel: `trussel` er trekket den ville spilt om den
+ * som er i trekket sto over, og det koster en **Feil** å la det skje, og det vinner materiell eller
+ * setter matt. Et stille trekk som bare bedrer stillingen, teller ikke.
+ */
+export const ekteTrussel = (her: Stillingsvurdering, trussel: Motorlinje | null) =>
+  trussel !== null && truer(her, trussel) && konkret(trussel);
+
+/**
+ * Om noe står på spill i stillingen `her` (i `fen`), så en alarm var riktig selv om stillingen ikke er
+ * kritisk: en ekte trussel, eller en sjanse som vinner materiell eller setter matt. `forrige` er
+ * vurderingen før motstanderens siste trekk.
+ */
+export const paSpill = (
+  fen: string,
+  forrige: Stillingsvurdering | null | undefined,
+  her: Stillingsvurdering,
+  trussel: Motorlinje | null,
+) => (artAv(forrige, her) === 'sjanse' && konkret({ ...her.beste, fen })) || ekteTrussel(her, trussel);
 
 export type Telling = Record<Utfall, number>;
 
-export const tomTelling = (): Telling => ({ treff: 0, sett: 0, bom: 0, falsk: 0 });
+export const tomTelling = (): Telling => ({ treff: 0, sett: 0, lett: 0, bom: 0, falsk: 0 });
 
 /** Andelen av de kritiske stillingene brukeren slo alarm i, eller null før den første. */
 export function arvakenhet(t: Telling): number | null {
@@ -139,10 +172,10 @@ export function erAvgjort(sjanser: number[], hvitBegynte = true): boolean {
   return siste.every((s) => s >= AVGJORT_SJANSE) || siste.every((s) => s <= 1 - AVGJORT_SJANSE);
 }
 
-/** Andelen av alarmene som var i en kritisk stilling, eller null før den første alarmen. */
+/** Andelen av alarmene som var riktige (treff, sett og lett), eller null før den første alarmen. */
 export function presisjon(t: Telling): number | null {
-  const alarmer = t.treff + t.sett + t.falsk;
-  return alarmer === 0 ? null : (t.treff + t.sett) / alarmer;
+  const riktige = t.treff + t.sett + t.lett;
+  return riktige + t.falsk === 0 ? null : riktige / (riktige + t.falsk);
 }
 
 /**
@@ -160,11 +193,31 @@ export function artAv(forrige: Stillingsvurdering | null | undefined, her: Still
   return fall >= FEIL_FALL ? 'sjanse' : 'trussel';
 }
 
-/** En kritisk stilling i et lagret parti: hva slags den var, og hvordan det gikk. */
-export type Kritisk = { art: Art; utfall: Exclude<Utfall, 'falsk'> };
+/**
+ * Om motstanderen truer noe: om trekket den ville spilt hvis den som er i trekket sto over
+ * (`trussel`, sett fra motstanderen), er så mye verre enn det beste trekket at det er en **Feil** å la
+ * det skje.
+ */
+export const truer = (her: Stillingsvurdering, trussel: Motorvurdering) => sjanse(her.beste) - sjanse(snu(trussel)) >= FEIL_FALL;
 
-/** Det som teller fra et parti, i **Vaktboka**. */
-export type Partiutfall = { kritiske: Kritisk[]; falske: number };
+/** Så mye materiell, i bønder, må gå tapt i Stockfish sin hovedlinje før vaktposten sier at alle trekk taper noe. */
+export const MERKBART_TAP = 1;
+
+/**
+ * Hvor mye materiell den som er i trekket taper selv med det beste trekket, i bønder, når det er
+ * merkbart, ellers 0. Da holder det beste trekket stillingen best, men noe går tapt uansett.
+ */
+export function tapUansett(fen: string, s: Stillingsvurdering): number {
+  if (s.beste.matt !== undefined || !s.beste.pv) return 0;
+  const tap = tapILinjen(fen, s.beste.pv);
+  return tap >= MERKBART_TAP ? tap : 0;
+}
+
+/** En kritisk stilling i et lagret parti: hva slags den var, og hvordan det gikk. */
+export type Kritisk = { art: Art; utfall: 'treff' | 'sett' | 'bom' };
+
+/** Det som teller fra et parti, i **Vaktboka**. `lette` mangler i partier lagret før det fantes. */
+export type Partiutfall = { kritiske: Kritisk[]; falske: number; lette?: number };
 
 /** Andelen av noen kritiske stillinger brukeren stoppet i, eller null når det ikke var noen. */
 const stoppetAndel = (k: Kritisk[]) => (k.length ? k.filter((x) => x.utfall !== 'bom').length / k.length : null);
@@ -185,14 +238,15 @@ export type Sammendrag = {
 export function sammendrag(partier: Partiutfall[]): Sammendrag {
   const kritiske = partier.flatMap((p) => p.kritiske);
   const falske = partier.reduce((s, p) => s + p.falske, 0);
-  const stoppet = kritiske.filter((k) => k.utfall !== 'bom').length;
+  // Lette alarmer var riktige, så de teller i presisjonen, men ikke i årvåkenheten.
+  const riktige = kritiske.filter((k) => k.utfall !== 'bom').length + partier.reduce((s, p) => s + (p.lette ?? 0), 0);
   const sjanser = kritiske.filter((k) => k.art === 'sjanse');
   const trusler = kritiske.filter((k) => k.art === 'trussel');
   return {
     partier: partier.length,
     kritiske: kritiske.length,
     arvakenhet: stoppetAndel(kritiske),
-    presisjon: stoppet + falske === 0 ? null : stoppet / (stoppet + falske),
+    presisjon: riktige + falske === 0 ? null : riktige / (riktige + falske),
     sjanser: stoppetAndel(sjanser),
     trusler: stoppetAndel(trusler),
     antallSjanser: sjanser.length,
