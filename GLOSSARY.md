@@ -202,7 +202,7 @@ Et **Verktøy** som går gjennom et parti brukeren limer inn, trekk for trekk, o
 _Avoid_: Spillanalyse, gjennomgang
 
 **Rating**:
-Tallet som sier hvor sterk hver av spillerne i partiet er. Den hentes fra partiet og kan endres, og den avgjør hva som regnes som vanlig for hver spiller. Maia er trent på Lichess-rating.
+Tallet som sier hvor sterk hver av spillerne i partiet er. Den hentes fra partiet, eller velges for begge spillerne før analysen, og kan endres underveis, og den avgjør hva som regnes som vanlig for hver spiller. Maia er trent på Lichess-rating.
 _Avoid_: Nivå (det er ratingbåndet i **Åpningstreneren**), Elo
 
 **Feil** (i partianalysen):

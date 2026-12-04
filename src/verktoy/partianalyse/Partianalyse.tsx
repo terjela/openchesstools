@@ -28,6 +28,8 @@ import './partianalyse.css';
 const STANDARD_ELO = 1500;
 const MIN_ELO = 400;
 const MAKS_ELO = 2800;
+/** Ratingene man kan velge før analysen, for begge spillerne. Ellers brukes ratingene i partiet. */
+const RATINGER = [800, 1100, 1400, 1700, 2000, 2300];
 // Som i en sjakkbok: «?» for en feil, i parentes når den er forståelig, og «!» for et godt trekk.
 const SYMBOL: Record<Merke, string> = { glipp: '?', naturlig: '(?)', funnet: '!' };
 const MERKER: Merke[] = ['glipp', 'naturlig', 'funnet'];
@@ -36,14 +38,37 @@ const MERKER: Merke[] = ['glipp', 'naturlig', 'funnet'];
 export default function Partianalyse() {
   const t = tekst.partianalyse;
   // Hvert parti som limes inn, får sin egen visning, også om det er det samme som sist.
-  const [valgt, setValgt] = useState<{ parti: Parti; nr: number } | null>(null);
+  const [valgt, setValgt] = useState<{ parti: Parti; eloer: Eloer; nr: number } | null>(null);
+  // Ratingen som er valgt, huskes mens siden er åpen, så neste parti får det samme.
+  const [rating, setRating] = useState<number | null>(null);
   const parti = valgt?.parti;
   useTittel(parti && [parti.hvit, parti.sort].filter(Boolean).join(' – '), t.navn);
-  if (!valgt) return <Innliming onParti={(p) => setValgt({ parti: p, nr: Date.now() })} />;
-  return <Analysevisning key={valgt.nr} parti={valgt.parti} onNytt={() => setValgt(null)} />;
+  if (!valgt)
+    return (
+      <Innliming
+        rating={rating}
+        onRating={setRating}
+        onParti={(p) =>
+          setValgt({
+            parti: p,
+            eloer: { hvit: begrens(rating ?? p.hvitElo ?? STANDARD_ELO), sort: begrens(rating ?? p.sortElo ?? STANDARD_ELO) },
+            nr: Date.now(),
+          })
+        }
+      />
+    );
+  return <Analysevisning key={valgt.nr} parti={valgt.parti} startEloer={valgt.eloer} onNytt={() => setValgt(null)} />;
 }
 
-function Innliming({ onParti }: { onParti: (p: Parti) => void }) {
+function Innliming({
+  rating,
+  onRating,
+  onParti,
+}: {
+  rating: number | null;
+  onRating: (rating: number | null) => void;
+  onParti: (p: Parti) => void;
+}) {
   const t = tekst.partianalyse;
   const [pgn, setPgn] = useState('');
   const [feil, setFeil] = useState<string | null>(null);
@@ -85,6 +110,18 @@ function Innliming({ onParti }: { onParti: (p: Parti) => void }) {
         <p id="pgn-hjelp" className="dempet analyse-hjelp">
           {t.pgnHjelp}
         </p>
+        <fieldset className="veksler analyse-ratinger" aria-describedby="rating-valg-hjelp">
+          <legend>{t.ratingValg}</legend>
+          {[null, ...RATINGER].map((n) => (
+            <label key={n ?? 'partiet'}>
+              <input type="radio" name="rating" checked={rating === n} onChange={() => onRating(n)} />
+              <span>{n ?? t.fraPartiet}</span>
+            </label>
+          ))}
+        </fieldset>
+        <p id="rating-valg-hjelp" className="dempet analyse-hjelp">
+          {t.ratingValgHjelp}
+        </p>
         {feil && (
           <p className="analyse-feil" role="alert">
             {feil}
@@ -114,12 +151,9 @@ const SVARTID = 400;
 
 const hvitITrekket = (fen: string) => fen.split(' ')[1] === 'w';
 
-function Analysevisning({ parti, onNytt }: { parti: Parti; onNytt: () => void }) {
+function Analysevisning({ parti, startEloer, onNytt }: { parti: Parti; startEloer: Eloer; onNytt: () => void }) {
   const t = tekst.partianalyse;
-  const [eloer, setEloer] = useState<Eloer>(() => ({
-    hvit: begrens(parti.hvitElo ?? STANDARD_ELO),
-    sort: begrens(parti.sortElo ?? STANDARD_ELO),
-  }));
+  const [eloer, setEloer] = useState<Eloer>(startEloer);
   const analyse = useAnalyse(parti, eloer);
   const fens = useMemo(() => stillingerI(parti), [parti]);
   // Stillingen der trekk nummer `valgt` ble spilt. Etter siste trekk er det sluttstillingen.

@@ -33,6 +33,23 @@
   font-size: 14px;
 }
 
+/* Ratingene som frittstående knapper, så raden kan brekke på smale skjermer. */
+.analyse-ratinger {
+  gap: 6px;
+}
+
+.analyse-ratinger legend {
+  width: 100%;
+}
+
+.veksler.analyse-ratinger label span {
+  height: 38px;
+  padding: 0 14px;
+  border: 1px solid var(--linje-sterk);
+  border-radius: 999px;
+  font-variant-numeric: tabular-nums;
+}
+
 .analyse-feil {
   margin: 0;
   color: var(--feil);
