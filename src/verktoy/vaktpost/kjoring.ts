@@ -3,11 +3,20 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { INITIAL_FEN } from 'chessops/fen';
-import { type Partitrekk, spillUci, stilling } from '../../brett/trekk';
+import { type Partitrekk, nulltrekk, spillUci, stilling } from '../../brett/trekk';
 import { menneskelig } from '../../motor/maia';
 import { type Motorvurdering, sjanse, vurderVanlige } from '../../motor/rekkevidde';
 import { analyser } from '../../motor/stockfish';
-import { type Slutt, type Stillingsvurdering, erAvgjort, sluttIStillingen, trekkFra, vurder } from './logikk';
+import {
+  type Motorlinje,
+  type Slutt,
+  type Stillingsvurdering,
+  erAvgjort,
+  konkretiser,
+  sluttIStillingen,
+  trekkFra,
+  vurder,
+} from './logikk';
 
 /** Så mange halvtrekk kan partiet ligge foran det brukeren ser. */
 const FORAN = 8;
@@ -28,13 +37,35 @@ export type Vaktparti = {
 
 const tomt = (): Vaktparti => ({ fens: [INITIAL_FEN], trekk: [], vurderinger: [], slutt: null, feil: false });
 
-/** Stillingen vurdert av Stockfish og Maia for den som er i trekket, eller null. */
-async function vurderFen(fen: string, elo: number, avbrutt: () => boolean): Promise<Stillingsvurdering | null> {
+/**
+ * Trekket Stockfish ville spilt for motstanderen i stillingen `fen` hvis den som er i trekket sto over,
+ * med stillingen det spilles i. Null når den som er i trekket står i sjakk, eller Stockfish ikke svarer.
+ */
+export async function nullsok(fen: string): Promise<Motorlinje | null> {
+  const motstander = nulltrekk(fen);
+  if (!motstander) return null;
+  const [beste] = await analyser(motstander, 1).catch(() => []);
+  return beste?.uci ? { ...beste, pv: beste.pv ?? [beste.uci], fen: motstander } : null;
+}
+
+/**
+ * Stillingen vurdert av Stockfish og Maia for den som er i trekket, eller null. `forFen`: stillingen
+ * før, så et avbytte ikke regnes som en sjanse.
+ */
+async function vurderFen(
+  fen: string,
+  forFen: string | null,
+  elo: number,
+  avbrutt: () => boolean,
+): Promise<Stillingsvurdering | null> {
   const [linjer, mennesker] = await Promise.all([analyser(fen), menneskelig(fen, elo, elo)]);
   if (avbrutt()) return null;
   const vurderinger = new Map<string, Motorvurdering>(linjer.filter((l) => l.uci).map((l) => [l.uci, l]));
   await vurderVanlige(fen, mennesker, vurderinger, avbrutt);
-  return vurder(linjer[0], vurderinger, mennesker);
+  const v = vurder(linjer[0], vurderinger, mennesker);
+  // Bare der mange går feil, trengs det å vite hva motstanderen truer med.
+  if (!v?.kritisk) return v;
+  return konkretiser(v, fen, forFen, await nullsok(fen));
 }
 
 /**
@@ -70,7 +101,7 @@ export function useVaktparti(elo: number, vist: number): Vaktparti {
         }
         let v: Stillingsvurdering | null;
         try {
-          v = await vurderFen(fen, elo, stopp);
+          v = await vurderFen(fen, p.fens[i - 1] ?? null, elo, stopp);
         } catch {
           p.feil = true;
           return vis();

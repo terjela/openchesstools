@@ -28,13 +28,21 @@ export const MAKS_HALVTREKK = 140;
 
 /** Det som er funnet om en stilling i partiet, sett fra den som er i trekket. */
 export type Stillingsvurdering = {
+  /**
+   * Om stillingen er **Kritisk**. Fra `vurder` er det bare om mange nok går feil; først `konkretiser`
+   * sjekker at noe konkret står på spill.
+   */
   kritisk: boolean;
+  /** Hva slags kritisk stilling det er, når `konkretiser` har funnet det, ellers null. */
+  art: Art | null;
+  /** Det motstanderen truer med, når det er en ekte trussel. */
+  trussel: Motorlinje | null;
   /** Andelen på ratingen som spiller et trekk som er en feil. */
   feiler: number;
   /** Andelen på ratingen som spiller et trekk som holder. */
   holder: number;
   /** Stockfish sitt beste trekk, med hovedlinjen når den er kjent. */
-  beste: Motorvurdering & { uci: string; pv?: string[] };
+  beste: Motorvurdering & { uci: string };
   kandidater: Kandidat[];
   /** **Beste trekk innen rekkevidde**, eller null når ingen av dem holder. */
   godt: Kandidat | null;
@@ -48,7 +56,7 @@ export type Stillingsvurdering = {
  * vurdert, også de vanligste på ratingen. Null når stillingen ikke har trekk å vurdere.
  */
 export function vurder(
-  beste: (Motorvurdering & { uci: string; pv?: string[] }) | undefined,
+  beste: (Motorvurdering & { uci: string }) | undefined,
   vurderinger: Map<string, Motorvurdering>,
   menneskelig: Menneskelig,
 ): Stillingsvurdering | null {
@@ -67,7 +75,47 @@ export function vurder(
   // Bare stillinger der et trekk som holder er innen rekkevidde, teller: det man ikke kunne funnet på
   // nivået, er ikke noe man burde sett.
   const kritisk = feiler >= KRITISK_ANDEL && godt !== null;
-  return { kritisk, feiler, holder, beste, kandidater, godt, vurderinger, menneskelig };
+  return { kritisk, art: null, trussel: null, feiler, holder, beste, kandidater, godt, vurderinger, menneskelig };
+}
+
+/**
+ * Hva som konkret står på spill i en stilling der mange går feil, eller null når det ikke er noe
+ * konkret, bare en posisjonell forskjell. `fen`: stillingen, `forFen`: stillingen før motstanderens
+ * siste trekk, `trussel`: det motstanderen ville spilt om den som er i trekket sto over.
+ * - **Sjanse**: det beste trekket vinner materiell eller setter matt.
+ * - **Trussel**: motstanderen truer med å vinne materiell eller sette matt.
+ * - **Fallgruve**: et vanlig trekk som er en feil, taper materiell eller går i matt.
+ */
+export function konkretArt(
+  v: Stillingsvurdering,
+  fen: string,
+  forFen: string | null,
+  trussel: Motorlinje | null,
+): Art | null {
+  const b = v.beste;
+  if ((b.matt ?? 0) > 0 || vinningILinjen(fen, b.pv ?? [], 10, forFen ?? undefined) >= 1) return 'sjanse';
+  if (ekteTrussel(v, trussel)) return 'trussel';
+  for (const k of v.kandidater) {
+    const etter = k.holder === false ? v.vurderinger.get(k.uci) : undefined;
+    if (etter && ((etter.matt ?? 0) < 0 || tapILinjen(fen, etter.pv ?? []) >= 1)) return 'fallgruve';
+  }
+  return null;
+}
+
+/**
+ * Gjør vurderingen ferdig: en stilling der mange går feil, er bare kritisk når noe konkret står på
+ * spill (se `konkretArt`). Posisjonelle forskjeller er ofte så små at de avhenger av søkedybden, og det
+ * er ikke årvåkenhet å kjenne dem.
+ */
+export function konkretiser(
+  v: Stillingsvurdering,
+  fen: string,
+  forFen: string | null,
+  trussel: Motorlinje | null,
+): Stillingsvurdering {
+  if (!v.kritisk) return v;
+  const art = konkretArt(v, fen, forFen, trussel);
+  return { ...v, kritisk: art !== null, art, trussel: ekteTrussel(v, trussel) ? trussel : null };
 }
 
 /** Om et trekk med vurderingen `v` holder stillingen, altså ikke er en feil mot det beste. */
@@ -89,7 +137,7 @@ export type Utfall = 'treff' | 'sett' | 'lett' | 'bom' | 'falsk';
 
 /**
  * Utfallet av en alarm. `holdt`: om trekket brukeren svarte med holder; uten trekk teller alarmen som
- * om det ikke gjorde det. `paSpill`: om noe står på spill i stillingen, se `paSpill`.
+ * om det ikke gjorde det. `paSpill`: om noe står på spill i stillingen, se `konkretArt`.
  */
 export const etterAlarm = (s: Stillingsvurdering, holdt: boolean, paSpill: boolean): Utfall =>
   s.kritisk ? (holdt ? 'treff' : 'sett') : paSpill ? 'lett' : 'falsk';
@@ -107,18 +155,6 @@ const konkret = (l: Motorlinje) => (l.matt ?? 0) > 0 || vinningILinjen(l.fen, l.
  */
 export const ekteTrussel = (her: Stillingsvurdering, trussel: Motorlinje | null) =>
   trussel !== null && truer(her, trussel) && konkret(trussel);
-
-/**
- * Om noe står på spill i stillingen `her` (i `fen`), så en alarm var riktig selv om stillingen ikke er
- * kritisk: en ekte trussel, eller en sjanse som vinner materiell eller setter matt. `forrige` er
- * vurderingen før motstanderens siste trekk.
- */
-export const paSpill = (
-  fen: string,
-  forrige: Stillingsvurdering | null | undefined,
-  her: Stillingsvurdering,
-  trussel: Motorlinje | null,
-) => (artAv(forrige, her) === 'sjanse' && konkret({ ...her.beste, fen })) || ekteTrussel(her, trussel);
 
 export type Telling = Record<Utfall, number>;
 
@@ -179,19 +215,12 @@ export function presisjon(t: Telling): number | null {
 }
 
 /**
- * Hva slags kritisk stilling det er:
- * - **Sjanse**: motstanderens forrige trekk var en feil, og den som er i trekket kan ta igjen for det.
- * - **Trussel**: alle andre kritiske stillinger, der noe må besvares.
+ * Hva slags kritisk stilling det er, etter hva som konkret står på spill (se `konkretArt`):
+ * - **Sjanse**: det er noe å vinne.
+ * - **Trussel**: motstanderen truer noe som må besvares.
+ * - **Fallgruve**: ingen truer noe, men det vanlige trekket taper noe.
  */
-export type Art = 'sjanse' | 'trussel';
-
-/** Arten til stillingen `her`, ut fra vurderingen av stillingen før motstanderens siste trekk. */
-export function artAv(forrige: Stillingsvurdering | null | undefined, her: Stillingsvurdering): Art {
-  if (!forrige) return 'trussel';
-  // Vurderingen etter trekket, sett fra den som trakk, er det motsatte av det beste trekket herfra.
-  const fall = sjanse(forrige.beste) - sjanse(snu(her.beste));
-  return fall >= FEIL_FALL ? 'sjanse' : 'trussel';
-}
+export type Art = 'sjanse' | 'trussel' | 'fallgruve';
 
 /**
  * Om motstanderen truer noe: om trekket den ville spilt hvis den som er i trekket sto over
@@ -227,12 +256,11 @@ export type Sammendrag = {
   kritiske: number;
   arvakenhet: number | null;
   presisjon: number | null;
-  /** Årvåkenheten i stillinger med en sjanse og i stillinger med en trussel, hver for seg. */
-  sjanser: number | null;
-  trusler: number | null;
-  antallSjanser: number;
-  antallTrusler: number;
+  /** For hver **Art**: hvor mange kritiske stillinger av den det var, og årvåkenheten i dem. */
+  arter: Record<Art, { antall: number; arvakenhet: number | null }>;
 };
+
+export const ARTER: Art[] = ['sjanse', 'trussel', 'fallgruve'];
 
 /** Sammendraget av noen partier, som om de var ett langt parti. */
 export function sammendrag(partier: Partiutfall[]): Sammendrag {
@@ -240,16 +268,15 @@ export function sammendrag(partier: Partiutfall[]): Sammendrag {
   const falske = partier.reduce((s, p) => s + p.falske, 0);
   // Lette alarmer var riktige, så de teller i presisjonen, men ikke i årvåkenheten.
   const riktige = kritiske.filter((k) => k.utfall !== 'bom').length + partier.reduce((s, p) => s + (p.lette ?? 0), 0);
-  const sjanser = kritiske.filter((k) => k.art === 'sjanse');
-  const trusler = kritiske.filter((k) => k.art === 'trussel');
+  const avArt = (art: Art) => {
+    const k = kritiske.filter((x) => x.art === art);
+    return { antall: k.length, arvakenhet: stoppetAndel(k) };
+  };
   return {
     partier: partier.length,
     kritiske: kritiske.length,
     arvakenhet: stoppetAndel(kritiske),
     presisjon: riktige + falske === 0 ? null : riktige / (riktige + falske),
-    sjanser: stoppetAndel(sjanser),
-    trusler: stoppetAndel(trusler),
-    antallSjanser: sjanser.length,
-    antallTrusler: trusler.length,
+    arter: { sjanse: avArt('sjanse'), trussel: avArt('trussel'), fallgruve: avArt('fallgruve') },
   };
 }

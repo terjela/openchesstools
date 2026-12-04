@@ -1,13 +1,12 @@
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react';
 import { chessgroundDests } from 'chessops/compat';
 import { Brett, type Pil } from '../../brett/Brett';
-import { type Partitrekk, nulltrekk, sanAv, spillFraBrettet, stilling } from '../../brett/trekk';
+import { type Partitrekk, sanAv, spillFraBrettet, stilling } from '../../brett/trekk';
 import { fraHvit } from '../../brett/vurdering';
 import { type Motorvurdering, etterTrekk, snu } from '../../motor/rekkevidde';
-import { analyser } from '../../motor/stockfish';
 import { useTittel } from '../../ramme/tittel';
 import { prosent, tekst } from '../../tekst';
-import { useVaktparti } from './kjoring';
+import { nullsok, useVaktparti } from './kjoring';
 import { type Lagretparti, type Modus, type Tempo, type Valg, allePartier, hentValg, lagreParti, lagreValg, nyId, synkroniser } from './lager';
 import {
   type Art,
@@ -15,13 +14,12 @@ import {
   type Stillingsvurdering,
   type Telling,
   type Utfall,
-  type Motorlinje,
-  artAv,
   arvakenhet,
+  ARTER,
   ekteTrussel,
+  konkretArt,
   etterAlarm,
   holderTrekket,
-  paSpill,
   presisjon,
   sammendrag,
   tapUansett,
@@ -57,17 +55,6 @@ const hvitITrekket = (fen: string) => fen.split(' ')[1] === 'w';
 
 /** Det motstanderen truer med i en stilling: trekket, og stillingen det spilles i. */
 type Trussel = { uci: string; fen: string };
-
-/**
- * Trekket Stockfish ville spilt for motstanderen i stillingen `fen` hvis den som er i trekket sto over,
- * med stillingen det spilles i. Null når den som er i trekket står i sjakk, eller Stockfish ikke svarer.
- */
-async function nullsok(fen: string): Promise<Motorlinje | null> {
-  const motstander = nulltrekk(fen);
-  if (!motstander) return null;
-  const [beste] = await analyser(motstander, 1).catch(() => []);
-  return beste?.uci ? { ...beste, pv: beste.pv ?? [beste.uci], fen: motstander } : null;
-}
 
 /**
  * Det motstanderen truer med i stillingen `fen`: trekket fra `nullsok`, når det koster en feil å la
@@ -322,7 +309,7 @@ function Partivisning({
   const [tenker, setTenker] = useState(false);
   const parti = useVaktparti(elo, vist);
   /** Arten til stillingen på brettet, når den er kritisk. */
-  const artHer = (v: Stillingsvurdering): Art | null => (v.kritisk ? artAv(parti.vurderinger[vist - 1], v) : null);
+  const artHer = (v: Stillingsvurdering): Art | null => (v.kritisk ? v.art : null);
   /**
    * Utfallet av en alarm i stillingen på brettet. Er stillingen ikke kritisk, ser Stockfish etter om
    * noe likevel står på spill, så en alarm for en ekte trussel ikke blir en falsk alarm.
@@ -333,9 +320,8 @@ function Partivisning({
     holdt: boolean,
   ): Promise<Pick<Oyeblikk, 'utfall' | 'art'>> => {
     if (v.kritisk) return { utfall: etterAlarm(v, holdt, false), art: artHer(v) };
-    const forrige = parti.vurderinger[vist - 1];
-    const lett = paSpill(stillingen, forrige, v, await nullsok(stillingen));
-    return lett ? { utfall: 'lett', art: artAv(forrige, v) } : { utfall: 'falsk', art: null };
+    const art = konkretArt(v, stillingen, parti.fens[vist - 1] ?? null, await nullsok(stillingen));
+    return art ? { utfall: 'lett', art } : { utfall: 'falsk', art: null };
   };
   // Når stillingen kom på brettet. Tiden for den første stillingen telles fra den er vurdert.
   const visTid = useRef(0);
@@ -816,7 +802,7 @@ function Oppsummering({
   );
 }
 
-/** Årvåkenhet og presisjon som store tall, og sjanser og trusler hver for seg. */
+/** Årvåkenhet og presisjon som store tall, og hver art av kritiske stillinger for seg. */
 function Sammendragstall({ s }: { s: ReturnType<typeof sammendrag> }) {
   const t = tekst.vaktpost;
   if (s.arvakenhet === null && s.presisjon === null) return null;
@@ -834,9 +820,8 @@ function Sammendragstall({ s }: { s: ReturnType<typeof sammendrag> }) {
       </div>
       {s.kritiske > 0 && (
         <ul className="vakt-arter">
-          {(['sjanse', 'trussel'] as const).map((art) => {
-            const andel = art === 'sjanse' ? s.sjanser : s.trusler;
-            const antall = art === 'sjanse' ? s.antallSjanser : s.antallTrusler;
+          {ARTER.filter((art) => art !== 'fallgruve' || s.arter.fallgruve.antall > 0).map((art) => {
+            const { arvakenhet: andel, antall } = s.arter[art];
             return (
               <li key={art} title={t.artHjelp[art]}>
                 <span>{t.arterFlertall[art]}</span>

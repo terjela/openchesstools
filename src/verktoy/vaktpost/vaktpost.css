@@ -511,7 +511,7 @@
 
 .vakt-arter li {
   display: grid;
-  grid-template-columns: 72px minmax(60px, 1fr) auto;
+  grid-template-columns: 88px minmax(60px, 1fr) auto;
   align-items: center;
   gap: 12px;
   font-size: 14px;

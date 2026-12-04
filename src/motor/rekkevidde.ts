@@ -7,8 +7,11 @@ import { parseUci } from 'chessops/util';
 import type { Menneskelig } from './maiakoding';
 import { analyser } from './stockfish';
 
-/** Stockfish sin vurdering sett fra den som er i trekket, i centibønder. Ved matt er `cp` ±10000. */
-export type Motorvurdering = { cp: number; matt?: number };
+/**
+ * Stockfish sin vurdering sett fra den som er i trekket, i centibønder. Ved matt er `cp` ±10000. `pv`:
+ * hovedlinjen fra stillingen, med trekket først, når den er kjent.
+ */
+export type Motorvurdering = { cp: number; matt?: number; pv?: string[] };
 
 /** Snur en vurdering til motstanderens side. */
 export const snu = (v: Motorvurdering): Motorvurdering =>
@@ -91,7 +94,7 @@ export async function etterTrekk(fen: string, uci: string): Promise<Motorvurderi
   if (!trekk) return null;
   pos.play(normalizeMove(pos, trekk));
   const [beste] = await analyser(makeFen(pos.toSetup()), 1);
-  return beste ? snu(beste) : null;
+  return beste ? { ...snu(beste), pv: [uci, ...(beste.pv ?? [])] } : null;
 }
 
 /**

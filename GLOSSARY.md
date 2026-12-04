@@ -244,7 +244,7 @@ Et **Verktøy** der et parti mellom to spillere på samme **Rating** spilles tre
 _Avoid_: Taktikktrener, oppgaver
 
 **Kritisk stilling**:
-En stilling der minst 30 % av spillerne på **Ratingen** gjør en **Feil**, og et trekk som holder er **Innen rekkevidde**. Den er enten en **Sjanse** eller en **Trussel**. En stilling der nesten alle finner trekket, som et vanlig tilbakeslag, er ikke kritisk.
+En stilling der minst 30 % av spillerne på **Ratingen** gjør en **Feil**, et trekk som holder er **Innen rekkevidde**, og noe konkret står på spill: materiell eller matt. Den er en **Sjanse**, en **Trussel** eller en **Fallgruve**. En stilling der nesten alle finner trekket, som et vanlig tilbakeslag, er ikke kritisk, og heller ikke en der forskjellen bare er posisjonell.
 _Avoid_: Taktisk stilling, øyeblikk, felle (det er når de fleste går feil)
 
 **Alarm**:
@@ -262,7 +262,7 @@ En **Kritisk stilling** som gikk forbi uten **Alarm**. Partiet stopper, og bruke
 _Avoid_: Glipp (det er en feil i partianalysen)
 
 **Lett**:
-En **Alarm** der noe sto på spill, men stillingen ikke var kritisk, fordi de fleste på nivået finner det, som når en brikke står i slag og alle flytter den. Noe står på spill når motstanderen truer med å vinne materiell eller sette matt om den som er i trekket står over (og det koster en **Feil** å la det skje), eller når motstanderens forrige trekk var en **Feil** som kan straffes med materiell eller matt. En lett alarm er riktig og teller i **Presisjonen**, men ikke i **Årvåkenheten**. Den gjør at det aldri koster noe å stoppe for en ekte trussel, så brukeren kan følge én regel: stopp når noe står på spill.
+En **Alarm** der noe sto på spill, men stillingen ikke var kritisk, fordi de fleste på nivået finner det, som når en brikke står i slag og alle flytter den. Noe står på spill etter samme regel som for en **Kritisk stilling**: det er en **Sjanse**, en **Trussel** eller en **Fallgruve**, bare uten at mange nok går feil. En lett alarm er riktig og teller i **Presisjonen**, men ikke i **Årvåkenheten**. Den gjør at det aldri koster noe å stoppe for en ekte trussel, så brukeren kan følge én regel: stopp når noe står på spill.
 _Avoid_: Enkel, grei alarm
 
 **Falsk alarm**:
@@ -277,12 +277,16 @@ Andelen av **Alarmene** som var riktige: **Treff**, **Sett** og **Lett** delt p�
 _Avoid_: Nøyaktighet, treffsikkerhet
 
 **Sjanse**:
-En **Kritisk stilling** der motstanderens forrige trekk var en **Feil**, så den som er i trekket kan ta igjen for den.
+En **Kritisk stilling** der det er noe å vinne: det beste trekket vinner materiell eller setter matt. Å slå tilbake i et avbytte regnes ikke som å vinne noe.
 _Avoid_: Mulighet, taktikk
 
 **Trussel**:
-En **Kritisk stilling** som ikke er en **Sjanse**: noe må besvares, ellers går det galt. Begynnere overser oftere truslene enn sjansene, så de telles hver for seg. Når stillingen vises etterpå, vises også hva motstanderen truer med: trekket Stockfish ville spilt for motstanderen om den som er i trekket sto over, når det koster minst like mye som en **Feil** å la det skje.
+En **Kritisk stilling** der motstanderen truer med å vinne materiell eller sette matt: står den som er i trekket over, gjør motstanderen det, og det koster en **Feil**. Begynnere overser oftere truslene enn sjansene, så de telles hver for seg. Når stillingen vises etterpå, vises også hva motstanderen truer med: trekket Stockfish ville spilt for motstanderen om den som er i trekket sto over, når det koster minst like mye som en **Feil** å la det skje.
 _Avoid_: Fare
+
+**Fallgruve**:
+En **Kritisk stilling** der ingenting er å vinne og ingen truer noe, men et vanlig trekk på nivået er en **Feil** som taper materiell eller går i matt.
+_Avoid_: Felle (det er når de fleste går feil, i partianalysen)
 
 **Vaktbok**:
 Partiene brukeren har sett i vaktposten, med **Årvåkenhet**, **Presisjon** og **Sjanser** og **Trusler** hver for seg, både samlet for de siste partiene og parti for parti. Et parti lagres når det er slutt, eller når brukeren går fra det etter at noe har skjedd. Vaktboka er en del av **Fremdriften** og følger **Kontoen**.
