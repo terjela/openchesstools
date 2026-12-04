@@ -638,6 +638,22 @@
   }
 }
 
+/* Trusselen står med et blått merke, i samme farge som pilen på brettet. */
+.vakt-trussel {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.vakt-pilmerke {
+  flex: none;
+  width: 14px;
+  height: 4px;
+  border-radius: 2px;
+  transform: translateY(-3px);
+  background: var(--obs);
+}
+
 /* ---------------------------------------------------------------- stigen */
 
 /* Stigen på oppsettsiden: ratingen som et stort tall, gradene som fire medaljer på rad, og målerne mot

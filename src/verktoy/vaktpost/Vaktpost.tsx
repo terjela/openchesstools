@@ -1,9 +1,10 @@
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react';
 import { chessgroundDests } from 'chessops/compat';
 import { Brett, type Pil } from '../../brett/Brett';
-import { type Partitrekk, sanAv, spillFraBrettet, stilling } from '../../brett/trekk';
+import { type Partitrekk, nulltrekk, sanAv, spillFraBrettet, stilling } from '../../brett/trekk';
 import { fraHvit } from '../../brett/vurdering';
 import { type Motorvurdering, etterTrekk, snu } from '../../motor/rekkevidde';
+import { analyser } from '../../motor/stockfish';
 import { useTittel } from '../../ramme/tittel';
 import { prosent, tekst } from '../../tekst';
 import { useVaktparti } from './kjoring';
@@ -20,7 +21,9 @@ import {
   holderTrekket,
   presisjon,
   sammendrag,
+  tapUansett,
   tomTelling,
+  truer,
 } from './logikk';
 import {
   GRADER,
@@ -49,6 +52,34 @@ const VAKTBOK_RADER = 8;
 const UTFALL: Utfall[] = ['treff', 'sett', 'bom', 'falsk'];
 
 const hvitITrekket = (fen: string) => fen.split(' ')[1] === 'w';
+
+/** Det motstanderen truer med i en stilling: trekket, og stillingen det spilles i. */
+type Trussel = { uci: string; fen: string };
+
+/**
+ * Det motstanderen truer med i stillingen `fen`, når den er en **Trussel**: trekket Stockfish ville
+ * spilt for motstanderen hvis den som er i trekket sto over. Null til det er regnet ut, når
+ * stillingen ikke er en trussel, og når det ikke koster noe å stå over.
+ */
+function useTrussel(fen: string | null, vurdering: Stillingsvurdering | null | undefined): Trussel | null {
+  const [funnet, setFunnet] = useState<{ for_: string; trussel: Trussel | null } | null>(null);
+  useEffect(() => {
+    const motstander = fen ? nulltrekk(fen) : null;
+    if (!fen || !motstander || !vurdering) return;
+    let aktuell = true;
+    analyser(motstander, 1)
+      .then(([beste]) => {
+        if (!aktuell) return;
+        const trussel = beste?.uci && truer(vurdering, beste) ? { uci: beste.uci, fen: motstander } : null;
+        setFunnet({ for_: fen, trussel });
+      })
+      .catch(() => undefined);
+    return () => {
+      aktuell = false;
+    };
+  }, [fen, vurdering]);
+  return fen && funnet?.for_ === fen ? funnet.trussel : null;
+}
 
 /** Det et parti på stigen trenger: standen før partiet, og det som skal til for å regne ut standen etter. */
 type Stigeparti = { for_: Stigestand; partier: Lagretparti[]; start: number };
@@ -377,7 +408,8 @@ function Partivisning({
   const visning: Oyeblikk | null =
     fase.navn === 'avslort' ? fase.oyeblikk : fase.navn === 'slutt' && fase.valgt !== null ? oyeblikk[fase.valgt] : null;
   const vurderingHer = parti.vurderinger[i];
-  const piler: Pil[] = visning && vurderingHer ? pilerFor(vurderingHer, visning.svar) : [];
+  const trussel = useTrussel(visning?.art === 'trussel' ? fen : null, vurderingHer);
+  const piler: Pil[] = visning && vurderingHer ? pilerFor(vurderingHer, visning.svar, trussel) : [];
   const forrige = vurderes ? null : parti.trekk[i - 1];
   // Partiet lagres i vaktboka når det er slutt, eller når brukeren går fra det, om noe har skjedd.
   const lagret = useRef(false);
@@ -526,6 +558,7 @@ function Partivisning({
             <Avsloring
               oyeblikk={visning}
               vurdering={vurderingHer}
+              trussel={trussel}
               fen={fen}
               elo={elo}
               spilt={parti.trekk[visning.i]}
@@ -554,14 +587,18 @@ function Partivisning({
   );
 }
 
-/** Trekkene innen rekkevidde i grønt eller rødt etter om de holder, og brukerens trekk i messing. */
-function pilerFor(v: Stillingsvurdering, svar: Svar | null): Pil[] {
+/**
+ * Trekkene innen rekkevidde i grønt eller rødt etter om de holder, brukerens trekk i messing og det
+ * motstanderen truer med i blått.
+ */
+function pilerFor(v: Stillingsvurdering, svar: Svar | null, trussel: Trussel | null): Pil[] {
   const storst = Math.max(...v.kandidater.map((k) => k.andel), 0.01);
   return [
     ...v.kandidater
       .filter((k) => k.holder !== null && k.uci !== svar?.trekk.uci)
       .map((k) => ({ fra: k.uci.slice(0, 2), til: k.uci.slice(2, 4), styrke: k.andel / storst, farge: k.holder ? 'god' : 'feil' }) as Pil),
     ...(svar ? [{ fra: svar.trekk.fra, til: svar.trekk.til, styrke: 1, farge: 'fremhevet' } as Pil] : []),
+    ...(trussel ? [{ fra: trussel.uci.slice(0, 2), til: trussel.uci.slice(2, 4), styrke: 0.8, farge: 'trussel' } as Pil] : []),
   ];
 }
 
@@ -569,6 +606,7 @@ function pilerFor(v: Stillingsvurdering, svar: Svar | null): Pil[] {
 function Avsloring({
   oyeblikk,
   vurdering,
+  trussel,
   fen,
   elo,
   spilt,
@@ -577,6 +615,7 @@ function Avsloring({
 }: {
   oyeblikk: Oyeblikk;
   vurdering: Stillingsvurdering;
+  trussel: Trussel | null;
   fen: string;
   elo: number;
   spilt?: Partitrekk;
@@ -590,6 +629,9 @@ function Avsloring({
   const san = (uci: string) => t.san(sanAv(pos, uci) ?? uci);
   const { utfall, svar } = oyeblikk;
   const ditt = svar ? t.san(svar.trekk.san) : '';
+  // Står alle trekk til å tape noe, er det beste det som taper minst, og det sies rett ut.
+  const tap = vurdering.kritisk ? tapUansett(fen, vurdering) : 0;
+  const truer_ = trussel ? sanAv(stilling(trussel.fen), trussel.uci) : null;
   // Trekket i partiet: vurdert i stillingen hvis det er et av de vanlige, ellers fra stillingen etter.
   const spiltVurdering: Motorvurdering | null = spilt
     ? (vurdering.vurderinger.get(spilt.uci) ?? (etter ? snu(etter.beste) : null))
@@ -610,13 +652,20 @@ function Avsloring({
         <span className="notasjon dempet">{t.stilling(pos.fullmoves, hvit)}</span>
       </h2>
       <p>
-        {utfall === 'treff' && t.treff(ditt)}
+        {utfall === 'treff' && t.treff(ditt, tap > 0)}
         {utfall === 'sett' && (svar ? t.sett(ditt) : t.settUtenTrekk)}
         {utfall === 'bom' && t.bom}
         {utfall === 'bom' && svar && ` ${t.bomProvd(ditt, svar.holdt)}`}
         {utfall === 'falsk' && t.falsk(ditt, svar?.holdt ?? false)}
       </p>
       {vurdering.kritisk && <p className="dempet">{t.feiler(vurdering.feiler, elo)}</p>}
+      {truer_ && (
+        <p className="vakt-trussel">
+          <span className="vakt-pilmerke trussel" aria-hidden="true" />
+          {t.trussel(hvit, t.san(`${hvit ? '…' : ''}${truer_}`))}
+        </p>
+      )}
+      {tap > 0 && <p>{t.taperMinst(hvit, san(vurdering.beste.uci), tap)}</p>}
       <h3 className="liten-tittel vakt-underoverskrift">{t.innenRekkevidde(elo)}</h3>
       <ul className="vakt-kandidater">
         {vurdering.kandidater.map((k) => (
@@ -635,7 +684,7 @@ function Avsloring({
           </li>
         ))}
       </ul>
-      <p className="dempet vakt-hjelp">{t.pilene}</p>
+      <p className="dempet vakt-hjelp">{t.pilene(truer_ !== null)}</p>
       <p className="dempet vakt-hjelp">
         {t.stockfish(san(vurdering.beste.uci), fraHvit(vurdering.beste, hvit))}{' '}
         {spilt && t.iPartiet(t.san(spilt.san), spiltVurdering ? holderTrekket(vurdering, spiltVurdering) : null)}

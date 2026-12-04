@@ -3,6 +3,7 @@
 // «Vaktposten».
 
 import type { Position } from 'chessops/chess';
+import { tapILinjen } from '../../brett/trekk';
 import type { Menneskelig } from '../../motor/maiakoding';
 import {
   FEIL_FALL,
@@ -32,8 +33,8 @@ export type Stillingsvurdering = {
   feiler: number;
   /** Andelen på ratingen som spiller et trekk som holder. */
   holder: number;
-  /** Stockfish sitt beste trekk. */
-  beste: Motorvurdering & { uci: string };
+  /** Stockfish sitt beste trekk, med hovedlinjen når den er kjent. */
+  beste: Motorvurdering & { uci: string; pv?: string[] };
   kandidater: Kandidat[];
   /** **Beste trekk innen rekkevidde**, eller null når ingen av dem holder. */
   godt: Kandidat | null;
@@ -47,7 +48,7 @@ export type Stillingsvurdering = {
  * vurdert, også de vanligste på ratingen. Null når stillingen ikke har trekk å vurdere.
  */
 export function vurder(
-  beste: (Motorvurdering & { uci: string }) | undefined,
+  beste: (Motorvurdering & { uci: string; pv?: string[] }) | undefined,
   vurderinger: Map<string, Motorvurdering>,
   menneskelig: Menneskelig,
 ): Stillingsvurdering | null {
@@ -158,6 +159,26 @@ export function artAv(forrige: Stillingsvurdering | null | undefined, her: Still
   // Vurderingen etter trekket, sett fra den som trakk, er det motsatte av det beste trekket herfra.
   const fall = sjanse(forrige.beste) - sjanse(snu(her.beste));
   return fall >= FEIL_FALL ? 'sjanse' : 'trussel';
+}
+
+/**
+ * Om motstanderen truer noe: om trekket den ville spilt hvis den som er i trekket sto over
+ * (`trussel`, sett fra motstanderen), er så mye verre enn det beste trekket at det er en **Feil** å la
+ * det skje.
+ */
+export const truer = (her: Stillingsvurdering, trussel: Motorvurdering) => sjanse(her.beste) - sjanse(snu(trussel)) >= FEIL_FALL;
+
+/** Så mye materiell, i bønder, må gå tapt i Stockfish sin hovedlinje før vaktposten sier at alle trekk taper noe. */
+export const MERKBART_TAP = 1;
+
+/**
+ * Hvor mye materiell den som er i trekket taper selv med det beste trekket, i bønder, når det er
+ * merkbart, ellers 0. Da holder det beste trekket stillingen best, men noe går tapt uansett.
+ */
+export function tapUansett(fen: string, s: Stillingsvurdering): number {
+  if (s.beste.matt !== undefined || !s.beste.pv) return 0;
+  const tap = tapILinjen(fen, s.beste.pv);
+  return tap >= MERKBART_TAP ? tap : 0;
 }
 
 /** En kritisk stilling i et lagret parti: hva slags den var, og hvordan det gikk. */

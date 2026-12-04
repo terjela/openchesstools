@@ -43,6 +43,51 @@ export function sanAv(pos: Position, uci: string): string | null {
 /** Stillingen i en FEN. FEN-ene her kommer alltid fra chessops, så de er gyldige. */
 export const stilling = (fen: string) => Chess.fromSetup(parseFen(fen).unwrap()).unwrap();
 
+/**
+ * Stillingen med den andre siden i trekket, som om den som er i trekket sto over: for å finne hva
+ * motstanderen truer med. Null når den som er i trekket, står i sjakk, for da er trusselen sjakken.
+ */
+export function nulltrekk(fen: string): string | null {
+  const pos = stilling(fen);
+  if (pos.isCheck()) return null;
+  const setup = pos.toSetup();
+  return makeFen({ ...setup, turn: setup.turn === 'white' ? 'black' : 'white', epSquare: undefined });
+}
+
+const VERDI = { pawn: 1, knight: 3, bishop: 3, rook: 5, queen: 9, king: 0 } as const;
+
+/** Materiellet til `farge` minus motstanderens, i bønder. */
+export function materiell(pos: Position, farge: Color): number {
+  let sum = 0;
+  for (const felt of pos.board.occupied) {
+    const b = pos.board.get(felt)!;
+    sum += (b.color === farge ? 1 : -1) * VERDI[b.role];
+  }
+  return sum;
+}
+
+/**
+ * Hvor mye materiell den som er i trekket taper i en linje, i bønder, eller 0. Linjen spilles så langt
+ * som `maks` halvtrekk. Et avbytte kan være halvveis der den slutter, så det regnes med det beste av de
+ * to siste stillingene: et tap teller bare når det står seg også etter svaret.
+ */
+export function tapILinjen(fen: string, linje: string[], maks = 10): number {
+  const pos = stilling(fen);
+  const farge = pos.turn;
+  const for_ = materiell(pos, farge);
+  const underveis: number[] = [];
+  for (const uci of linje.slice(0, maks)) {
+    const trekk = parseUci(uci);
+    if (!trekk) break;
+    const m = normalizeMove(pos, trekk);
+    if (!pos.isLegal(m)) break;
+    pos.play(m);
+    underveis.push(materiell(pos, farge));
+  }
+  if (underveis.length < 2) return 0;
+  return Math.max(0, for_ - Math.max(...underveis.slice(-2)));
+}
+
 /** Et trekk i en stilling som `Partitrekk`, eller null hvis det ikke er lovlig der. */
 function somPartitrekk(fenFor: string, trekk: Move): Partitrekk | null {
   const pos = stilling(fenFor);

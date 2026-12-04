@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { stilling } from '../../brett/trekk';
+import { nulltrekk, stilling, tapILinjen } from '../../brett/trekk';
 import type { Menneskelig } from '../../motor/maiakoding';
 import type { Motorvurdering } from '../../motor/rekkevidde';
 import {
@@ -13,8 +13,10 @@ import {
   presisjon,
   sammendrag,
   sluttIStillingen,
+  tapUansett,
   tomTelling,
   trekkFra,
+  truer,
   vurder,
 } from './logikk';
 
@@ -152,5 +154,42 @@ describe('presisjon og sammendrag', () => {
 
   it('har ingen tall uten kritiske stillinger og alarmer', () => {
     expect(sammendrag([{ kritiske: [], falske: 0 }])).toMatchObject({ arvakenhet: null, presisjon: null, sjanser: null });
+  });
+});
+
+describe('trusselen og det som går tapt uansett', () => {
+  // Fra et parti i vaktposten: Td8 binder Ld2 til kongen, og Le7 går etter g5-bonden.
+  const fen = '2kr3r/1pp1bpp1/p3p1p1/4P1P1/4p3/4P2P/PPPB1P2/R2K3R w - - 0 16';
+  const hovedlinje = 'd1e2 h8h5 a1g1 e7g5 g1g4 g5e7 g4e4 d8h8'.split(' ');
+
+  it('finner motstanderens trussel ved å la den trekke igjen, men ikke når man står i sjakk', () => {
+    expect(nulltrekk(fen)).toBe('2kr3r/1pp1bpp1/p3p1p1/4P1P1/4p3/4P2P/PPPB1P2/R2K3R b - - 0 16');
+    expect(nulltrekk('rnb1kbnr/pppp1ppp/8/4p3/7q/5P2/PPPPP1PP/RNBQKBNR w KQkq - 1 3')).toBeNull();
+  });
+
+  it('er en trussel når det koster å la motstanderen trekke', () => {
+    const her = vurder({ uci: 'd1e2', cp: -88 }, vurdert([['d1e2', -88]]), mennesker([['d1e2', 1]]))!;
+    expect(truer(her, { cp: 286 })).toBe(true);
+    expect(truer(her, { cp: 100 })).toBe(false);
+  });
+
+  it('regner materiellet som går tapt i hovedlinjen, også når avbyttet er halvveis', () => {
+    // Sort vinner g5-bonden, men hvit tar den igjen på e4 (Txe4) i det sjuende halvtrekket.
+    expect(tapILinjen(fen, hovedlinje.slice(0, 6))).toBe(1);
+    expect(tapILinjen(fen, hovedlinje)).toBe(0);
+    // Stopper linjen rett etter at sort slo på g5, er svaret ukjent, så tapet teller ikke ennå.
+    expect(tapILinjen(fen, hovedlinje.slice(0, 4))).toBe(0);
+    expect(tapILinjen(fen, hovedlinje.slice(0, 5))).toBe(1);
+    expect(tapILinjen('4k3/8/8/8/8/8/3q4/3QK3 w - - 0 1', ['d1d2', 'e8d8'])).toBe(0);
+    expect(tapILinjen('4k3/8/8/8/8/8/3q4/3QK3 w - - 0 1', ['d1d2'])).toBe(0);
+  });
+
+  it('sier at noe går tapt uansett bare når det er merkbart og ikke matt', () => {
+    const med = (pv: string[], matt?: number) =>
+      vurder({ uci: pv[0], cp: -88, pv, matt }, vurdert([[pv[0], -88]]), mennesker([[pv[0], 1]]))!;
+    expect(tapUansett(fen, med(hovedlinje.slice(0, 6)))).toBe(1);
+    expect(tapUansett(fen, med(hovedlinje))).toBe(0);
+    expect(tapUansett(fen, med(['d1e2', 'h8h5']))).toBe(0);
+    expect(tapUansett(fen, med(hovedlinje.slice(0, 6), -5))).toBe(0);
   });
 });

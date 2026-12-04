@@ -252,7 +252,7 @@ At brukeren stopper partiet i stillingen på brettet. Brukeren spiller da et tre
 _Avoid_: Pause
 
 **Treff**:
-En **Alarm** i en **Kritisk stilling** der brukeren fant et trekk som holder.
+En **Alarm** i en **Kritisk stilling** der brukeren fant et trekk som holder. Står alle trekk til å tape materiell i Stockfish sin hovedlinje, er det å holde å tape minst mulig, og det sies rett ut.
 
 **Sett**:
 En **Alarm** i en **Kritisk stilling** der trekket brukeren spilte, ikke holder, eller der brukeren trakk alarmen tilbake. Brukeren så at det var noe, men fant det ikke.
@@ -277,7 +277,7 @@ En **Kritisk stilling** der motstanderens forrige trekk var en **Feil**, så den
 _Avoid_: Mulighet, taktikk
 
 **Trussel**:
-En **Kritisk stilling** som ikke er en **Sjanse**: noe må besvares, ellers går det galt. Begynnere overser oftere truslene enn sjansene, så de telles hver for seg.
+En **Kritisk stilling** som ikke er en **Sjanse**: noe må besvares, ellers går det galt. Begynnere overser oftere truslene enn sjansene, så de telles hver for seg. Når stillingen vises etterpå, vises også hva motstanderen truer med: trekket Stockfish ville spilt for motstanderen om den som er i trekket sto over, når det koster minst like mye som en **Feil** å la det skje.
 _Avoid_: Fare
 
 **Vaktbok**:

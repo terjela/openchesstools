@@ -306,7 +306,8 @@ export const nb = {
       falsk: 'Du stoppet der det ikke var noe spesielt.',
     },
     /** Trekkene er allerede i SAN med norske brikkebokstaver. */
-    treff: (trekk: string) => `Du så det, og ${trekk} holder.`,
+    treff: (trekk: string, taperMinst: boolean) =>
+      taperMinst ? `Du så det, og ${trekk} er trekket som taper minst.` : `Du så det, og ${trekk} holder.`,
     sett: (trekk: string) => `Riktig å stoppe, for her var det noe. Men ${trekk} holder ikke.`,
     settUtenTrekk: 'Riktig å stoppe, for her var det noe. Se hva det var.',
     bom: 'Her var det noe å se.',
@@ -323,7 +324,13 @@ export const nb = {
     stockfish: (trekk: string, v: Vurdering) => `Stockfish: ${trekk} (${vurdering(v)}).`,
     iPartiet: (trekk: string, holdt: boolean | null) =>
       `I partiet ble det ${trekk}${holdt === null ? '' : holdt ? ', og det holder' : ', og det er en feil'}.`,
-    pilene: 'Pilene viser trekkene innen rekkevidde: grønne holder, røde er feil. Ditt trekk er i messing.',
+    pilene: (medTrussel: boolean) =>
+      `Pilene viser trekkene innen rekkevidde: grønne holder, røde er feil. Ditt trekk er i messing${medTrussel ? ', og trusselen i blått' : ''}.`,
+    /** `hvit`: om hvit er i trekket. Trekket er motstanderens, i SAN. */
+    trussel: (hvit: boolean, trekk: string) =>
+      `Trusselen: står ${hvit ? 'hvit' : 'sort'} over, spiller ${hvit ? 'sort' : 'hvit'} ${trekk}.`,
+    taperMinst: (hvit: boolean, trekk: string, tap: number) =>
+      `Her går noe tapt uansett. Selv etter ${trekk}, det beste trekket, taper ${hvit ? 'hvit' : 'sort'} ${tap === 1 ? 'en bonde' : `materiell verdt ${tap} bønder`} i hovedlinjen til Stockfish. Et trekk holder når det taper minst mulig.`,
     arvakenhet: 'Årvåkenhet',
     arvakenhetHjelp: 'Andelen av de kritiske stillingene du stoppet i.',
     presisjon: 'Presisjon',

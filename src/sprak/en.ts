@@ -296,7 +296,8 @@ export const en: Tekst = {
       bom: 'A critical position went by without you stopping.',
       falsk: 'You stopped where there was nothing special.',
     },
-    treff: (trekk: string) => `You saw it, and ${trekk} holds.`,
+    treff: (trekk: string, taperMinst: boolean) =>
+      taperMinst ? `You saw it, and ${trekk} is the move that loses least.` : `You saw it, and ${trekk} holds.`,
     sett: (trekk: string) => `Right to stop, there was something here. But ${trekk} does not hold.`,
     settUtenTrekk: 'Right to stop, there was something here. See what it was.',
     bom: 'There was something to see here.',
@@ -313,7 +314,13 @@ export const en: Tekst = {
     stockfish: (trekk: string, v: Vurdering) => `Stockfish: ${trekk} (${vurdering(v)}).`,
     iPartiet: (trekk: string, holdt: boolean | null) =>
       `In the game, ${trekk} was played${holdt === null ? '' : holdt ? ', and it holds' : ', and it is a mistake'}.`,
-    pilene: 'The arrows show the moves within reach: green ones hold, red ones are mistakes. Your move is in brass.',
+    pilene: (medTrussel: boolean) =>
+      `The arrows show the moves within reach: green ones hold, red ones are mistakes. Your move is in brass${medTrussel ? ', and the threat in blue' : ''}.`,
+    /** `hvit`: whether White is to move. The move is the opponent's, in SAN. */
+    trussel: (hvit: boolean, trekk: string) =>
+      `The threat: if ${hvit ? 'White' : 'Black'} passes, ${hvit ? 'Black' : 'White'} plays ${trekk}.`,
+    taperMinst: (hvit: boolean, trekk: string, tap: number) =>
+      `Something is lost whatever happens. Even after ${trekk}, the best move, ${hvit ? 'White' : 'Black'} loses ${tap === 1 ? 'a pawn' : `material worth ${tap} pawns`} in Stockfish's main line. A move holds when it loses as little as possible.`,
     arvakenhet: 'Alertness',
     arvakenhetHjelp: 'The share of the critical positions you stopped in.',
     presisjon: 'Precision',
