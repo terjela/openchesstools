@@ -1,9 +1,8 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { fargeFraAdresse, fargeIAdresse, nyAdresse, ren } from './adresser';
 import { verktoy } from './verktoy';
-
-const fil = (navn: string) => readFileSync(new URL(`../../public/${navn}`, import.meta.url), 'utf8');
+import regler from '../../public/_redirects?raw';
+import kart from '../../public/sitemap.xml?raw';
 
 describe('de gamle norske adressene', () => {
   it('sendes til de engelske', () => {
@@ -25,7 +24,6 @@ describe('de gamle norske adressene', () => {
   });
 
   it('har en regel i public/_redirects for hvert verktøy', () => {
-    const regler = fil('_redirects');
     for (const v of verktoy) expect(regler).toMatch(new RegExp(`^/${v.id}\\s+/${v.sti}\\s+301$`, 'm'));
   });
 });
@@ -46,7 +44,6 @@ describe('adressene', () => {
   });
 
   it('står i sitemap.xml for hvert verktøy', () => {
-    const kart = fil('sitemap.xml');
     for (const v of verktoy) expect(kart).toContain(`<loc>https://openchesstools.com/${v.sti}</loc>`);
   });
 });
