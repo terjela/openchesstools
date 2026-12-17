@@ -52,9 +52,9 @@ export const en: Tekst = {
     stikktittel: 'Open toolbox',
     tittel: 'Tools for getting better at chess.',
     beskrivelse:
-      'Free chess tools: an opening trainer where you practise openings the way they are actually played, a game analysis and a lookout where you practise spotting blunders. No account needed.',
+      'Free chess tools: an opening trainer where you practise openings the way they are actually played, a game analysis and a blunder check where you practise spotting blunders. No account needed.',
     ingress:
-      'Here is an opening trainer where you practise openings the way people actually play them, a game analysis that separates the mistakes you should have avoided from those almost everyone at your level makes, and a lookout where you practise spotting blunders while the game is running. More tools are on the way. You do not need an account. Without signing in, your progress is stored in your browser.',
+      'Here is an opening trainer where you practise openings the way people actually play them, a game analysis that separates the mistakes you should have avoided from those almost everyone at your level makes, and a blunder check where you practise spotting blunders while the game is running. More tools are on the way. You do not need an account. Without signing in, your progress is stored in your browser.',
     start: 'Start the opening trainer',
     verktoy: 'Tools',
     tilgjengelig: 'Available now',
@@ -244,7 +244,7 @@ export const en: Tekst = {
   },
   vaktpost: {
     san: (san: string) => san,
-    navn: 'Lookout',
+    navn: 'Blunder Check',
     beskrivelse: 'Watch a game at your level, and stop it when someone blunders.',
     tittel: 'Who blunders first?',
     forklaring:
