@@ -26,7 +26,8 @@ function serviceWorker(): Plugin {
       const filer = readdirSync(ut, { recursive: true, withFileTypes: true })
         .filter((f) => f.isFile())
         .map((f) => join(f.parentPath, f.name))
-        .filter((f) => relative(ut, f) !== 'sw.js')
+        // _redirects er regler for Cloudflare, ikke en fil nettstedet serverer.
+        .filter((f) => !['sw.js', '_redirects'].includes(relative(ut, f)))
         .sort()
         .map((f) => {
           const innhold = readFileSync(f)

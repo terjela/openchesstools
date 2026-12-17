@@ -71,7 +71,7 @@ self.addEventListener('fetch', (e) => {
 
   if (url.origin === self.location.origin) {
     if (url.pathname.startsWith('/api/')) return;
-    // Adresser som /apningstrener/... er ikke filer; de får appen, som i wrangler.jsonc.
+    // Adresser som /opening-trainer/... er ikke filer; de får appen, som i wrangler.jsonc.
     const sti = request.mode === 'navigate' && !revisjoner.has(url.pathname) ? '/' : url.pathname;
     const revisjon = revisjoner.get(sti);
     if (revisjon) e.respondWith(fil(e, sti, revisjon));

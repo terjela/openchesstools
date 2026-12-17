@@ -2,11 +2,14 @@ import { lazy, type ComponentType } from 'react';
 import { tekst } from '../tekst';
 
 export type Verktoy = {
+  /** Fast nøkkel for verktøyet i sikkerhetskopier og kontodata. Endres aldri. */
   id: string;
+  /** Adressen verktøyet har på nettstedet, på engelsk: /<sti> (docs/adr/0017-engelske-adresser.md). */
+  sti: string;
   navn: string;
   beskrivelse: string;
   /**
-   * Verktøyet eier alle adresser under /<id>. Det bygges på nytt når fremdriften i nettleseren byttes ut,
+   * Verktøyet eier alle adresser under /<sti>. Det bygges på nytt når fremdriften i nettleseren byttes ut,
    * for eksempel ved innlogging og utlogging.
    */
   Komponent: ComponentType;
@@ -28,6 +31,7 @@ export type Verktoy = {
 export const verktoy: Verktoy[] = [
   {
     id: 'apningstrener',
+    sti: 'opening-trainer',
     // Getterne leser teksten på nytt hver gang, så navnet følger språket.
     get navn() {
       return tekst.apningstrener.navn;
@@ -44,6 +48,7 @@ export const verktoy: Verktoy[] = [
   },
   {
     id: 'partianalyse',
+    sti: 'game-analysis',
     get navn() {
       return tekst.partianalyse.navn;
     },
@@ -59,6 +64,7 @@ export const verktoy: Verktoy[] = [
   },
   {
     id: 'vaktpost',
+    sti: 'blunder-check',
     get navn() {
       return tekst.vaktpost.navn;
     },

@@ -4,7 +4,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { tekst } from '../../tekst';
-import { useTittel } from '../../ramme/tittel';
+import { fargeIAdresse } from '../../ramme/adresser';
+import { useIkkeIndekser, useTittel } from '../../ramme/tittel';
 import { type Stigestatus, alleSvar, alleTrofeer, hentStiger, hentValg, lagreStiger, lagreTrofeer, stigemerke, synkroniser } from './lager';
 import {
   type Apningsinfo,
@@ -142,6 +143,8 @@ function Trofevisning({ v, onLukk }: { v: Visning; onLukk: () => void }) {
 
 export default function Trofehylle() {
   useTittel(t.trofeer, tekst.apningstrener.navn);
+  // Hylla er brukerens egen og hører ikke hjemme i søk.
+  useIkkeIndekser();
   const [svar, setSvar] = useState<Svar[] | null>(null);
   const [trofeer, setTrofeer] = useState<Trofe[]>([]);
   const [apninger, setApninger] = useState<Apningsinfo[]>([]);
@@ -398,7 +401,7 @@ export default function Trofehylle() {
                         {status && <Stegmaler neste={nesteSteg(status)} grad={s.stige?.grad} belonninger />}
                       </div>
                       <Link
-                        to={`../${s.apning}/${s.farge}`}
+                        to={`../${s.apning}/${fargeIAdresse(s.farge)}`}
                         relative="path"
                         className="knapp sekundar liten"
                         aria-label={tekst.apningstrener.fortsettHjelp(apningsnavn, farge)}

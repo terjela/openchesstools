@@ -52,6 +52,8 @@ export const nb = {
   hjem: {
     stikktittel: 'Åpen verktøykasse',
     tittel: 'Verktøy for å bli bedre i sjakk.',
+    beskrivelse:
+      'Gratis sjakkverktøy: en åpningstrener der du øver på åpningene slik de faktisk spilles, en partianalyse og en vaktpost der du øver på å se bukkene. Ingen konto trengs.',
     ingress:
       'Her er en åpningstrener der du øver på åpningene slik folk faktisk spiller dem, en partianalyse som skiller feilene du burde unngått fra dem nesten alle på ditt nivå gjør, og en vaktpost der du øver på å se bukkene mens partiet går. Flere verktøy er på vei. Du trenger ingen konto. Uten innlogging lagres fremdriften i nettleseren din.',
     start: 'Start åpningstreneren',
@@ -87,6 +89,11 @@ export const nb = {
       'Slette kontoen og alt den har lagret? Fremdriften blir liggende i denne nettleseren, uten konto. Det kan ikke angres.',
     slettKontoFeil: 'Kontoen ble ikke slettet. Prøv igjen når du er på nett.',
     kontoSlettet: 'Kontoen er slettet. Fremdriften er nå bare i denne nettleseren.',
+  },
+  ikkeFunnet: {
+    tittel: 'Siden finnes ikke',
+    forklaring: 'Adressen peker ikke til noe her. Kanskje lenken er gammel, eller det er en skrivefeil i den.',
+    tilForsiden: 'Til forsiden',
   },
   personvern: {
     tittel: 'Personvern',

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useLayoutEffect, useRef, useState } from 'react';
-import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom';
+import { Link, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { SPRAK, type Sprak, settSprak, tekst, useSprak } from '../tekst';
+import { INNSTILLINGER, PERSONVERN, nyAdresse } from './adresser';
 import { FLAGG } from './Flagg';
 import { Innlogging, Konto } from './konto';
 import { Logo } from './Logo';
@@ -8,7 +9,7 @@ import { Kontoknapp } from './Kontoknapp';
 import { slettHer, useLagring } from './lagring';
 import { brukNyVersjon, useNyVersjon } from './pwa';
 import { type Temavalg, settTema, useTema, useTemavalg } from './tema';
-import { useTittel } from './tittel';
+import { useIkkeIndekser, useSideinfo, useTittel } from './tittel';
 import { verktoy } from './verktoy';
 
 const Personvern = lazy(() => import('./Personvern'));
@@ -20,6 +21,7 @@ export function Ramme() {
   const lagring = useLagring();
   const lagringsnokkel = `${lagring.id}:${lagring.konto ?? ''}:${lagring.runde}`;
   const forside = useLocation().pathname === '/';
+  useSideinfo();
   return (
     <>
       <Innlogging />
@@ -34,7 +36,7 @@ export function Ramme() {
             {forside && <Flaggvalg />}
             <Kontoknapp />
             <Temaknapp />
-            <Link to="/innstillinger" className="ikonknapp" aria-label={tekst.ramme.innstillinger}>
+            <Link to={INNSTILLINGER} className="ikonknapp" aria-label={tekst.ramme.innstillinger}>
               <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                 <line x1="4" y1="7" x2="20" y2="7" />
                 <line x1="4" y1="17" x2="20" y2="17" />
@@ -49,23 +51,52 @@ export function Ramme() {
           <Suspense fallback={null}>
             <Routes>
               <Route path="/" element={<Hjem />} />
-              <Route path="/innstillinger" element={<Innstillinger />} />
-              <Route path="/personvern" element={<Personvern />} />
+              <Route path={INNSTILLINGER} element={<Innstillinger />} />
+              <Route path={PERSONVERN} element={<Personvern />} />
               {verktoy.map((v) => (
-                <Route key={v.id} path={`/${v.id}/*`} element={<v.Komponent key={lagringsnokkel} />} />
+                <Route key={v.id} path={`/${v.sti}/*`} element={<v.Komponent key={lagringsnokkel} />} />
               ))}
+              <Route path="*" element={<IkkeFunnet />} />
             </Routes>
           </Suspense>
         </main>
 
         <footer className="bunn">
           <div className="bunn-inn">
-            {tekst.ramme.bunntekst} <Link to="/personvern">{tekst.personvern.lenke}</Link>
+            {tekst.ramme.bunntekst} <Link to={PERSONVERN}>{tekst.personvern.lenke}</Link>
           </div>
         </footer>
       </div>
       <NyVersjon />
     </>
+  );
+}
+
+/**
+ * Adresser appen ikke kjenner. De gamle norske adressene sendes videre til de nye (public/_redirects gjør det
+ * samme på nettet), resten får en side som sier at den ikke finnes, og som ikke skal i søk.
+ */
+function IkkeFunnet() {
+  const { pathname, search, hash } = useLocation();
+  const ny = nyAdresse(pathname);
+  if (ny) return <Navigate to={ny + search + hash} replace />;
+  return <IkkeFunnetSide />;
+}
+
+function IkkeFunnetSide() {
+  const t = tekst.ikkeFunnet;
+  useTittel(t.tittel);
+  useIkkeIndekser();
+  return (
+    <div className="smal">
+      <h1 className="tittel">{t.tittel}</h1>
+      <p>{t.forklaring}</p>
+      <div className="knapperad">
+        <Link to="/" className="knapp">
+          {t.tilForsiden}
+        </Link>
+      </div>
+    </div>
   );
 }
 
@@ -93,7 +124,7 @@ function Hjem() {
         <h1 className="stor-tittel">{t.tittel}</h1>
         <p className="ingress">{t.ingress}</p>
         <div className="knapperad">
-          <Link to={`/${verktoy[0].id}`} className="knapp">
+          <Link to={`/${verktoy[0].sti}`} className="knapp">
             {t.start}
           </Link>
         </div>
@@ -102,7 +133,7 @@ function Hjem() {
         <h2 className="seksjonstittel">{t.tilgjengelig}</h2>
         <div className="kortnett">
           {verktoy.map((v) => (
-            <Link key={v.id} to={`/${v.id}`} className="kort verktoykort">
+            <Link key={v.id} to={`/${v.sti}`} className="kort verktoykort">
               <h3>{v.navn}</h3>
               <p>{v.beskrivelse}</p>
               <span className="kort-lenke">
@@ -137,6 +168,8 @@ function Innstillinger() {
   const [melding, setMelding] = useState('');
   const [sletter, setSletter] = useState(false);
   useTittel(tekst.ramme.innstillinger);
+  // Innstillingene er de samme for alle og hører ikke hjemme i søk.
+  useIkkeIndekser();
 
   const eksporter = async () => {
     const data: Record<string, unknown> = {};
@@ -245,7 +278,7 @@ function Faner() {
   return (
     <nav ref={nav} aria-label={tekst.hjem.verktoy} className="topp-nav">
       {verktoy.map((v) => (
-        <NavLink key={v.id} to={`/${v.id}`} className="fane">
+        <NavLink key={v.id} to={`/${v.sti}`} className="fane">
           {v.navn}
         </NavLink>
       ))}

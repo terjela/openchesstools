@@ -51,6 +51,8 @@ export const en: Tekst = {
   hjem: {
     stikktittel: 'Open toolbox',
     tittel: 'Tools for getting better at chess.',
+    beskrivelse:
+      'Free chess tools: an opening trainer where you practise openings the way they are actually played, a game analysis and a lookout where you practise spotting blunders. No account needed.',
     ingress:
       'Here is an opening trainer where you practise openings the way people actually play them, a game analysis that separates the mistakes you should have avoided from those almost everyone at your level makes, and a lookout where you practise spotting blunders while the game is running. More tools are on the way. You do not need an account. Without signing in, your progress is stored in your browser.',
     start: 'Start the opening trainer',
@@ -84,6 +86,11 @@ export const en: Tekst = {
       'Delete your account and everything it has stored? Your progress stays in this browser, without an account. This cannot be undone.',
     slettKontoFeil: 'The account was not deleted. Try again when you are online.',
     kontoSlettet: 'Your account is deleted. Your progress is now only in this browser.',
+  },
+  ikkeFunnet: {
+    tittel: 'Page not found',
+    forklaring: 'This address does not lead anywhere. The link may be old, or there may be a typo in it.',
+    tilForsiden: 'Go to the front page',
   },
   personvern: {
     tittel: 'Privacy',

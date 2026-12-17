@@ -1,0 +1,15 @@
+# De gamle norske adressene sendes videre til de engelske for godt (301), så bokmerker og lenker virker,
+# og Google flytter det den har indeksert (docs/adr/0017-engelske-adresser.md). Cloudflare ser på de faste
+# adressene først og så på dem med plassholdere, i rekkefølge. Appen gjør det samme selv
+# (src/ramme/adresser.ts), for service workeren svarer på gamle adresser uten å spørre nettet.
+/innstillinger                  /settings                           301
+/personvern                     /privacy                            301
+/apningstrener                  /opening-trainer                    301
+/apningstrener/trofeer          /opening-trainer/trophies           301
+/partianalyse                   /game-analysis                      301
+/vaktpost                       /blunder-check                      301
+/apningstrener/:apning/hvit     /opening-trainer/:apning/white      301
+/apningstrener/:apning/sort     /opening-trainer/:apning/black      301
+/apningstrener/*                /opening-trainer/:splat             301
+/partianalyse/*                 /game-analysis/:splat               301
+/vaktpost/*                     /blunder-check/:splat               301

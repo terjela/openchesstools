@@ -72,6 +72,7 @@ import { spillLyd } from './lyd';
 import { type Trofe, FEILFRI_LINJE, FORSTE_LINJE, KOMBOMAL, MIN_FEILFRI, MIN_PLETTFRI, fraBilder, funnI, figur, fraMilepaeler, fraSvar, kombotrofe, nye, stiger, apningstrofe, bildeFor, bildestillinger, bildetrofe } from './trofeer';
 import { Stegmaler } from './Stegmaler';
 import { Linjekart } from './Linjekart';
+import { INNSTILLINGER, TROFEER, fargeFraAdresse, fargeIAdresse } from '../../ramme/adresser';
 import { useFullskjerm } from '../../ramme/fullskjerm';
 import './apningstrener.css';
 import './okt-mobil.css';
@@ -141,7 +142,7 @@ export default function Apningstrener() {
     <Routes>
       <Route index element={<Velg />} />
       <Route
-        path="trofeer"
+        path={TROFEER}
         element={
           <Suspense fallback={null}>
             <Trofehylle />
@@ -435,7 +436,7 @@ function Velg() {
       {valg.belonninger && svarHentet && svar.length > 0 && (
         <section className="kort rekkekort" aria-label={b.hylleRekke}>
           <Rekkestripe status={rekkestatus(svar, Date.now())} stor />
-          <Link to="trofeer" className="knapp sekundar liten">
+          <Link to={TROFEER} className="knapp sekundar liten">
             {b.seTrofeer(trofeer.length)}
           </Link>
         </section>
@@ -455,7 +456,7 @@ function Velg() {
               <li key={a.id}>
                 {/* Hele kortet er lenken. Fargen står som en bonde nederst, slik brikkene tegnes i et diagram. */}
                 <Link
-                  to={`${a.id}/${farge}`}
+                  to={`${a.id}/${fargeIAdresse(farge)}`}
                   className="kort anbefalt"
                   aria-label={`${t.trenSom(t.apningsnavn(a.navn))} ${t[farge].toLowerCase()}`}
                 >
@@ -531,7 +532,7 @@ function Velg() {
                           <li key={nokkel} className={nesten(r) ? 'nesten' : undefined}>
                             {/* Hele raden er lenken. Fargen står som prikk og ord; varianten, om noen, står først. */}
                             <div className="pagaende-rad">
-                              <Link to={nokkel} className="pagaende-lenke" aria-label={t.fortsettHjelp(navnet, t[r.farge])}>
+                              <Link to={`${r.apning}/${fargeIAdresse(r.farge)}`} className="pagaende-lenke" aria-label={t.fortsettHjelp(navnet, t[r.farge])}>
                                 <span className={`fargeprikk ${r.farge}`} aria-hidden="true" />
                                 <span className="pagaende-tekst">
                                   <span className="pagaende-navn">{variant ? t.apningsnavn(variant) : t[r.farge]}</span>
@@ -629,7 +630,7 @@ function Velg() {
             {videre.map((v) => (
               <li key={`${v.apning.id}/${v.farge}`}>
                 <Link
-                  to={`${v.apning.id}/${v.farge}`}
+                  to={`${v.apning.id}/${fargeIAdresse(v.farge)}`}
                   className="kort anbefalt"
                   aria-label={`${t.trenSom(t.apningsnavn(v.apning.navn))} ${t[v.farge].toLowerCase()}`}
                 >
@@ -783,11 +784,11 @@ function Gren({
               <span className="dempet">{t.partier(a.partier)}</span>
               <span className="fargevalg" role="group" aria-label={t.trenSom(t.apningsnavn(a.navn))}>
                 {/* Like knapper for begge farger, med brikkefargen som prikk, som i kortene øverst. */}
-                <Link to={`${a.id}/hvit`} className="knapp liten sekundar">
+                <Link to={`${a.id}/${fargeIAdresse('hvit')}`} className="knapp liten sekundar">
                   <span className="fargeprikk hvit" aria-hidden="true" />
                   {t.hvit}
                 </Link>
-                <Link to={`${a.id}/sort`} className="knapp liten sekundar">
+                <Link to={`${a.id}/${fargeIAdresse('sort')}`} className="knapp liten sekundar">
                   <span className="fargeprikk sort" aria-hidden="true" />
                   {t.sort}
                 </Link>
@@ -871,7 +872,7 @@ function Oppsett({
     lager !== null && (!stilling || (pos.turn !== bruker && motstanderensTrekk(stilling, niva).length === 0));
 
   const adresse = plassering
-    ? `${plassering.apning.id}/${farge}${
+    ? `${plassering.apning.id}/${fargeIAdresse(farge)}${
         plassering.fra.length ? `?${new URLSearchParams({ fra: plassering.fra.join(' ') })}` : ''
       }`
     : null;
@@ -1146,7 +1147,7 @@ function useVurdering(fen: string | null): { vurdering: Vurdering | null; gammel
 
 function Okt() {
   const { id = '', farge: fargeParam } = useParams();
-  const farge: Farge = fargeParam === 'sort' ? 'sort' : 'hvit';
+  const farge: Farge = fargeFraAdresse(fargeParam);
   const bruker = farge === 'hvit' ? 'white' : 'black';
   const [{ niva, skrivTrekk, belonninger, lyd, visVurdering }] = useState(() => hentValg());
   // Trekkene fra åpningens startstilling til en utgangsstilling brukeren har satt opp selv.
@@ -2508,7 +2509,7 @@ function Okt() {
               <Link to={tilListen} relative="path" className="knapp sekundar">
                 {t.bytt}
               </Link>
-              <Link to="/innstillinger" className="knapp sekundar">
+              <Link to={INNSTILLINGER} className="knapp sekundar">
                 {tekst.ramme.innstillinger}
               </Link>
             </div>

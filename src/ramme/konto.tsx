@@ -6,6 +6,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { tekst } from '../tekst';
 import { kontohandlinger, useKontotilstand, ventPaUtlogging } from './kontotilstand';
+import { PERSONVERN } from './adresser';
 import { koble, slettHer, useLagring } from './lagring';
 import { slettKonto } from './synk';
 import { verktoy } from './verktoy';
@@ -189,7 +190,7 @@ export function Konto({ kompakt = false }: { kompakt?: boolean }) {
         <p className={kompakt ? 'dempet' : undefined}>{lagring.konto ? t.utlopt : t.forklaring}</p>
         {!kompakt && (
           <p>
-            <Link to="/personvern">{tekst.personvern.lesMer}</Link>
+            <Link to={PERSONVERN}>{tekst.personvern.lesMer}</Link>
           </p>
         )}
         <div className="knapperad">
