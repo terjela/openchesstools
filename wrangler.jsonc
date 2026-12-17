@@ -12,7 +12,7 @@
     "binding": "ASSETS",
     // Alt annet enn API-et serveres rett fra filene, uten å gå innom Workeren.
     "run_worker_first": ["/api/*"],
-    // Adresser som /apningstrener/... finnes ikke som filer; appen tar dem (BrowserRouter).
+    // Adresser som /opening-trainer/... finnes ikke som filer; appen tar dem (BrowserRouter).
     "not_found_handling": "single-page-application"
   },
   // Treningsdataene til dem som logger inn (worker/api.ts). Tabellen lages av Workeren selv.

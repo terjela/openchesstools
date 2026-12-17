@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Sidene som skal finnes i søk. Holdes i takt med verktøyene i src/ramme/verktoy.tsx. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://openchesstools.com/</loc></url>
+  <url><loc>https://openchesstools.com/opening-trainer</loc></url>
+  <url><loc>https://openchesstools.com/game-analysis</loc></url>
+  <url><loc>https://openchesstools.com/blunder-check</loc></url>
+  <url><loc>https://openchesstools.com/privacy</loc></url>
+</urlset>

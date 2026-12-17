@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { tekst } from '../tekst';
+import { INNSTILLINGER } from './adresser';
 import { harInnlogging, Konto } from './konto';
 import { useKontotilstand } from './kontotilstand';
 
@@ -80,7 +81,7 @@ export function Kontoknapp() {
         <div className="kontopanel" id={panelId}>
           <p className="liten-tittel">{t.tittel}</p>
           <Konto kompakt />
-          <Link to="/innstillinger" className="kontopanel-lenke" onClick={() => setApen(false)}>
+          <Link to={INNSTILLINGER} className="kontopanel-lenke" onClick={() => setApen(false)}>
             {tekst.ramme.innstillinger}
           </Link>
         </div>
