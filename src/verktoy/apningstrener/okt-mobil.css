@@ -18,13 +18,7 @@
   display: flex;
   flex-direction: column;
   padding-top: env(safe-area-inset-top, 0px);
-  background-color: var(--bakgrunn);
-  background-image:
-    var(--korn),
-    radial-gradient(ellipse 600px 300px at 50% -40px, var(--lys), transparent 70%);
-  background-size:
-    180px 180px,
-    100% 100%;
+  background: var(--bakgrunn);
 }
 
 @supports (height: 100dvh) {
@@ -66,7 +60,6 @@
   display: grid;
   place-items: center;
   border: 0;
-  border-radius: 12px;
   background: none;
   color: var(--tekst);
   cursor: pointer;
@@ -148,7 +141,7 @@
 }
 
 .fremdriftsring-fyll {
-  stroke: var(--messing);
+  stroke: var(--fremhevet);
   stroke-linecap: round;
 }
 
@@ -160,7 +153,7 @@
   font-family: var(--skrift-notasjon);
   font-size: 10px;
   font-weight: 700;
-  color: var(--messing-tekst);
+  color: var(--fremhevet-tekst);
 }
 
 /* ---------------------------------------------------------------- trekkstripen */
@@ -205,7 +198,6 @@
   align-items: center;
   gap: 2px;
   padding: 3px 6px;
-  border-radius: 6px;
 }
 
 .mobil-stripe .trekk-tilbake {
@@ -262,13 +254,11 @@
 }
 
 .mobil-brett .brett {
-  border-radius: 0;
   outline: none;
   box-shadow: none;
 }
 
 .mobil-brett .brett-blink {
-  border-radius: 0;
 }
 
 .mobil-forhand {
@@ -280,9 +270,8 @@
   align-items: center;
   gap: 6px;
   padding: 3px 10px;
-  border-radius: 999px;
   background: var(--flate);
-  color: var(--messing-tekst);
+  color: var(--fremhevet-tekst);
   font-size: 13px;
   font-weight: 600;
   box-shadow: var(--skygge);
@@ -294,12 +283,12 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--messing);
+  background: var(--fremhevet);
 }
 
 /* ---------------------------------------------------------------- domkortet */
 
-/* Rett kant med dobbel linje øverst, som en fotnote i en trykt bok. */
+/* Arket har rett kant, som alt annet. */
 .mobil-dom {
   --kant: 18px;
   flex: 1;
@@ -309,7 +298,7 @@
   flex-direction: column;
   gap: 8px;
   padding: 0 var(--kant) calc(8px + env(safe-area-inset-bottom, 0px));
-  border-top: 3px double var(--linje-sterk);
+  border-top: 2px solid var(--tekst);
   background: var(--flate);
   box-shadow: var(--skygge-opp);
 }
@@ -333,7 +322,6 @@
   right: 12px;
   top: 5px;
   height: 4px;
-  border-radius: 4px;
   background: var(--linje-sterk);
   opacity: 0.7;
 }
@@ -343,6 +331,9 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  /* Feltet som ruller, går helt ut til kantene, så dommen ikke klippes. */
+  margin-inline: calc(-1 * var(--kant));
+  padding-inline: var(--kant);
   gap: 8px;
 }
 
@@ -366,7 +357,6 @@
   align-items: center;
   gap: 5px;
   padding: 2px 9px;
-  border-radius: 999px;
   background: var(--aksent-svak);
   color: var(--aksent-svak-tekst);
   font-size: 13px;
@@ -374,9 +364,9 @@
   white-space: nowrap;
 }
 
-.mobil-merke.messing {
-  background: color-mix(in srgb, var(--messing) 18%, transparent);
-  color: var(--messing-tekst);
+.mobil-merke.fremhevet {
+  background: color-mix(in srgb, var(--fremhevet) 18%, transparent);
+  color: var(--fremhevet-tekst);
 }
 
 .mobil-teller {
@@ -393,15 +383,14 @@
 /* Dommen er et bånd i fargen til utfallet, fra kant til kant. */
 .mobil-dom .dom {
   margin: 0 calc(-1 * var(--kant));
-  padding: 8px var(--kant) 10px;
+  padding: 10px var(--kant) 12px;
   gap: 2px;
-  border-radius: 0;
-  border-left: 0;
 }
 
 .mobil-dom .dom.vant {
   border: 0;
   border-block: 1px solid var(--linje);
+  box-shadow: none;
 }
 
 .mobil-dom .dom-topp {
@@ -410,7 +399,7 @@
 }
 
 .mobil-dom .dom-trekk {
-  font-size: 18px;
+  font-size: 26px;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -442,16 +431,14 @@
 .mobil-dom .oppgave .liten-tittel {
   font-family: var(--skrift);
   font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--messing-tekst);
+  color: var(--fremhevet-tekst);
 }
 
 /* De bedre teoritrekkene etter et avvik: små brikker nederst i dommen, i samme bånd. */
 .mobil-bedre {
   margin: -8px calc(-1 * var(--kant)) 0;
   padding: 0 var(--kant) 10px;
-  background: var(--dom-flate);
+  background: var(--dom-farge);
 }
 
 .mobil-bedre ul {
@@ -466,7 +453,6 @@
 .mobil-bedre button,
 .mobil-valg button {
   border: 1.5px solid var(--linje);
-  border-radius: 12px;
   background: var(--bakgrunn);
   color: var(--tekst);
   font: inherit;
@@ -483,9 +469,9 @@
 
 .mobil-bedre button[aria-pressed='true'],
 .mobil-valg button[aria-pressed='true'] {
-  border-color: var(--aksent);
-  background: var(--aksent-svak);
-  box-shadow: 0 0 0 1px var(--aksent) inset;
+  border-color: var(--handling);
+  background: var(--valgt);
+  box-shadow: 0 0 0 1px var(--handling) inset;
 }
 
 /* Teorien etter et feil trekk: brikker på én rad som ruller sidelengs om de ikke får plass. */
@@ -493,8 +479,6 @@
   margin-bottom: 6px;
   font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--dempet);
   white-space: nowrap;
   overflow: hidden;
@@ -542,7 +526,6 @@
   display: block;
   width: 100%;
   height: 4px;
-  border-radius: 4px;
   overflow: hidden;
   background: var(--linje);
 }
@@ -565,7 +548,7 @@
   padding: 2px 0;
   border: 0;
   background: none;
-  color: var(--aksent);
+  color: var(--handling);
   font: 600 15px var(--skrift);
   text-decoration: underline;
   text-decoration-thickness: 1px;
@@ -624,16 +607,15 @@
   padding: 0 12px;
   gap: 8px;
   border: 1.5px solid var(--linje-sterk);
-  border-radius: 14px;
   background: var(--flate);
   color: var(--tekst);
 }
 
 .mobil-knapper .knapp.hoved {
   flex: 2;
-  border-color: var(--aksent);
-  background: var(--aksent);
-  color: var(--aksent-tekst);
+  border-color: var(--handling);
+  background: var(--handling);
+  color: var(--handling-tekst);
 }
 
 .mobil-knapper .knapp:disabled {
@@ -662,7 +644,7 @@
   margin: 0;
   padding: 0;
   border: 0;
-  border-top: 3px double var(--linje-sterk);
+  border-top: 2px solid var(--tekst);
   background: var(--flate);
   color: var(--tekst);
   box-shadow: var(--skygge-opp);
@@ -717,7 +699,7 @@
 }
 
 .mobil-faner button[aria-selected='true'] {
-  border-bottom-color: var(--messing);
+  border-bottom-color: var(--fremhevet);
   color: var(--tekst);
   font-weight: 600;
 }
@@ -736,7 +718,6 @@
 .mobil-ark-innhold > .kort {
   padding: 0;
   border: 0;
-  border-radius: 0;
   background: none;
   box-shadow: none;
 }

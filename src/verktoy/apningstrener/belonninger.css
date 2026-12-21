@@ -16,9 +16,9 @@
   --valnott-glans: #8d5b35;
   --valnott-mork: #43260f;
   --valnott-kant: #2a160a;
-  /* Messing på brettet og lyset fra lampa: gjennomsiktig, så det ligger over feltene i begge temaer. */
-  --rekke-tent: color-mix(in srgb, var(--messing) 75%, transparent);
-  --rekke-svak: color-mix(in srgb, var(--messing) 24%, transparent);
+  /* Gull på brettet og lyset fra lampa: gjennomsiktig, så det ligger over feltene i begge temaer. */
+  --rekke-tent: color-mix(in srgb, var(--gull) 75%, transparent);
+  --rekke-svak: color-mix(in srgb, var(--gull) 24%, transparent);
   --lampelys: color-mix(in srgb, var(--markering) 26%, transparent);
 }
 
@@ -244,13 +244,9 @@
 .rekkestripe.stor .rekkestripe-dager {
   font-size: 1.35rem;
 }
-/* Rekken er den lengste brukeren har hatt: tallet står i messing. */
+/* Rekken er den lengste brukeren har hatt: tallet er fremhevet. */
 .rekkestripe-tall b.rekord {
-  color: var(--messing);
-  background: linear-gradient(180deg, var(--messing), color-mix(in srgb, var(--messing) 55%, var(--tekst)));
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: var(--fremhevet);
 }
 .rekkestripe.stor .rekkestripe-tekst > .dempet {
   margin-top: 4px;
@@ -309,7 +305,7 @@
   margin-bottom: 6px;
 }
 
-/* Dagens krav: små ruter fra et brett, i messing når de fylles. */
+/* Dagens krav: små ruter fra et brett, i gull når de fylles. */
 .dagsruter {
   display: flex;
   gap: 3px;
@@ -326,8 +322,8 @@
 }
 .dagsruter .fylt,
 .dagsruter span.fylt:nth-child(even) {
-  background: var(--messing);
-  border-color: var(--messing);
+  background: var(--gull);
+  border-color: var(--gull);
 }
 /* Når den siste ruta fylles i økta, tennes de én etter én. */
 .rekkestripe:not(.stor) .dagsruter.tent span {
@@ -402,7 +398,7 @@
 }
 .rekkebrett .brett-idag {
   fill: none;
-  stroke: var(--messing);
+  stroke: var(--gull);
   stroke-width: 2;
   animation: brett-puls 2s ease-in-out infinite;
 }
@@ -417,7 +413,7 @@
   stroke-width: 1.5;
 }
 .rekkebrett .brett-ramme.fullt {
-  stroke: var(--messing);
+  stroke: var(--gull);
   stroke-width: 3;
 }
 .rekkebrett .rekkefigur .brikke,
@@ -439,7 +435,9 @@
 
 .rekkevei {
   --vei-figur: 64px;
+  --vei-luft: 0px;
   position: relative;
+  padding-top: var(--vei-luft);
 }
 .rekkevei ol {
   position: relative;
@@ -469,19 +467,17 @@
 /* Sporet går fra midten av første til midten av siste figur, gjennom knutene. */
 .vei-spor {
   position: absolute;
-  top: calc(var(--vei-figur) + 9px);
+  top: calc(var(--vei-luft) + var(--vei-figur) + 13px);
   left: calc(100% / 12);
   right: calc(100% / 12);
   height: 5px;
   margin-top: -2.5px;
-  border-radius: 3px;
   background: var(--linje-sterk);
 }
 .vei-spor span {
   display: block;
   height: 100%;
-  border-radius: inherit;
-  background: var(--messing);
+  background: var(--gull);
   transition: width 0.6s ease;
 }
 .vei-knute {
@@ -494,8 +490,8 @@
   background: var(--flate);
 }
 .rekkevei li.nadd .vei-knute {
-  background: var(--messing);
-  border-color: var(--messing);
+  background: var(--gull);
+  border-color: var(--gull);
 }
 .rekkevei .figur-navn {
   font-size: 14px;
@@ -512,7 +508,7 @@
 .vei-om {
   font-size: 13px;
   font-weight: 600;
-  color: var(--messing-tekst);
+  color: var(--fremhevet-tekst);
 }
 @media (max-width: 480px) {
   .rekkevei .figur-navn,
@@ -527,7 +523,6 @@
 .kombo {
   display: inline-block;
   padding: 0.1rem 0.6rem;
-  border-radius: 999px;
   background: var(--aksent-svak);
   color: var(--aksent-svak-tekst);
   font-family: var(--skrift-tittel);
@@ -566,7 +561,6 @@
   inset: 0;
   z-index: 3;
   pointer-events: none;
-  border-radius: 6px;
   animation: brett-blink 0.6s ease-out;
 }
 @keyframes brett-blink {
@@ -618,31 +612,31 @@
   --metall-lys: var(--gull-lys);
 }
 .merke-band {
-  fill: var(--aksent);
+  fill: var(--rod);
 }
 .merke-ring {
   fill: var(--metall);
-  stroke: #14201b;
+  stroke: #14204d;
   stroke-width: 1.5;
 }
 .merke-flate {
   fill: var(--metall-lys);
-  stroke: #14201b;
+  stroke: #14204d;
   stroke-width: 1;
 }
 .merke-ikon {
-  fill: #14201b;
+  fill: #14204d;
 }
 .merke-ikon .ikon-strek {
   fill: none;
-  stroke: #14201b;
+  stroke: #14204d;
   stroke-width: 3;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 .merke-tekst,
 .merke-tall {
-  fill: #14201b;
+  fill: #14204d;
   font-family: var(--skrift-tittel);
   font-weight: var(--skrift-tittel-vekt);
 }
@@ -654,7 +648,7 @@
 }
 .merke-krone {
   fill: var(--gull-lys);
-  stroke: #14201b;
+  stroke: #14204d;
   stroke-width: 1.5;
   stroke-linejoin: round;
 }
@@ -684,10 +678,9 @@
   gap: 0.4rem;
   width: min(22rem, 100%);
   padding: 1.5rem 1.5rem 1.25rem;
-  border-radius: 18px;
-  border: 2px solid var(--markering);
+  border: 2px solid var(--tekst);
   background: var(--flate);
-  box-shadow: 0 18px 50px rgb(0 0 0 / 0.35);
+  box-shadow: var(--skygge-over);
   text-align: center;
   animation: feiring-inn 0.45s cubic-bezier(0.2, 1.5, 0.4, 1);
 }
@@ -704,7 +697,7 @@
   display: block;
   border-radius: 50%;
   border: 6px solid var(--gull);
-  box-shadow: 0 0 0 2px #14201b;
+  box-shadow: 0 0 0 2px #14204d;
 }
 .feiring-navn {
   font-family: var(--skrift-tittel);
@@ -748,7 +741,6 @@
   top: -16px;
   width: 8px;
   height: 14px;
-  border-radius: 2px;
   opacity: 0;
   animation: konfetti-fall linear forwards;
 }

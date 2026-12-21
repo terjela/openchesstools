@@ -74,6 +74,8 @@ import { Stegmaler } from './Stegmaler';
 import { Linjekart } from './Linjekart';
 import { INNSTILLINGER, TROFEER, fargeFraAdresse, fargeIAdresse } from '../../ramme/adresser';
 import { useFullskjerm } from '../../ramme/fullskjerm';
+import { DATA, type Oversikt, hentJson, hentOversikt } from './oversikt';
+import { MotivApning, Plakathode } from '../../ramme/Plakat';
 import './apningstrener.css';
 import './okt-mobil.css';
 
@@ -81,27 +83,9 @@ const Trofehylle = lazy(() => import('./Trofehylle'));
 
 const t = tekst.apningstrener;
 const b = t.belonninger;
-const DATA = `${import.meta.env.BASE_URL}data`;
-
-type Oversikt = {
-  kilde: string;
-  nivagrenser: number[];
-  apninger: Apningsinfo[];
-};
 
 // Listen og stillingene lastes én gang og deles av alle åpningene (ADR 0006).
-const hentJson = <T,>(sti: string) =>
-  fetch(`${DATA}/${sti}`).then((r) => {
-    if (!r.ok) throw new Error(`${sti}: ${r.status}`);
-    return r.json() as Promise<T>;
-  });
-let oversikten: Promise<Oversikt> | null = null;
 let lageret: Promise<Stillingslager> | null = null;
-const hentOversikt = () =>
-  (oversikten ??= hentJson<Oversikt>('apninger.json').catch((e) => {
-    oversikten = null;
-    throw e;
-  }));
 // Stillingene ligger i en komprimert binærfil (ADR 0008), forklaringene i en egen liten fil.
 const hentLager = () =>
   (lageret ??= hentJson<Record<string, Forklaringstekst>>('tekster.json')
@@ -428,10 +412,9 @@ function Velg() {
 
   return (
     <div className="velg">
-      <div>
-        <p className="stikk">{tekst.hjem.verktoy}</p>
-        <h1 className="tittel">{t.navn}</h1>
-      </div>
+      <Plakathode farge="rod" tittel={t.navn} motiv={<MotivApning />}>
+        <p>{svarHentet && pagaende.length === 0 ? t.slikTrenerDu : t.beskrivelse}</p>
+      </Plakathode>
 
       {valg.belonninger && svarHentet && svar.length > 0 && (
         <section className="kort rekkekort" aria-label={b.hylleRekke}>
@@ -444,7 +427,6 @@ function Velg() {
 
       {svarHentet && pagaende.length === 0 && (
         <section className="kom-i-gang" aria-labelledby="kom-i-gang-tittel">
-          <p className="ingress">{t.slikTrenerDu}</p>
           <div>
             <h2 id="kom-i-gang-tittel" className="seksjonstittel">
               {t.begynnHer}
@@ -2364,7 +2346,7 @@ function Okt() {
               <div className="mobil-slutt">
                 <div className="mobil-rad">
                   <h2>{t.linjenFerdig}</h2>
-                  {belonninger && plettfri && <span className="mobil-merke messing">{b.feilfri}</span>}
+                  {belonninger && plettfri && <span className="mobil-merke fremhevet">{b.feilfri}</span>}
                 </div>
                 {telte.length ? (
                   <dl className="mobil-tall">

@@ -18,6 +18,18 @@ _Avoid_: Modul, funksjon
 Det som er felles rundt alle **Verktøy**: navigasjon, innlogging, innstillinger, tema og språk. Rammen vet ingenting om hva det enkelte verktøyet gjør.
 _Avoid_: Skall, layout
 
+**Plakat**:
+Bildet av et **Verktøy**: et motiv i trykkfargene, med navnet og hva verktøyet gjør. Plakatene henger på forsiden og øverst på startsiden til verktøyet.
+_Avoid_: Kort, flis
+
+**Rute**:
+Adressen et **Verktøy** har på et tenkt sjakkbrett, som a3. Den som skriver ruten i Finn verktøy, kommer rett dit. Ruten er fast og gis aldri til et annet verktøy. Ikke det samme som et felt på **Brettet**.
+_Avoid_: Kode, nummer
+
+**Fase**:
+Når i et parti man har bruk for et **Verktøy**: før, under eller etter. Fasen sorterer plakatene på forsiden og treffene i søket.
+_Avoid_: Kategori, gruppe
+
 **Fremdrift**:
 Alt **Verktøyene** har lagret om treningen, med valgene som hører til: svar, trofeer og valg. Det finnes én fremdrift i hver nettleser. Uten innlogging ligger den bare der. Er nettleseren logget inn på en **Konto**, er fremdriften kontoens, og nettleseren har en kopi av den.
 _Avoid_: Profil, data, lagring

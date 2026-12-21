@@ -4,7 +4,7 @@ import type { Api } from 'chessground/api';
 import type { DrawBrushes, DrawShape } from 'chessground/draw';
 import type { Key } from 'chessground/types';
 import 'chessground/assets/chessground.base.css';
-import 'chessground/assets/chessground.cburnett.css';
+import './brikker.css';
 import './brett.css';
 
 type Props = {
@@ -17,7 +17,7 @@ type Props = {
   sisteTrekk?: [string, string];
   /**
    * `styrke` fra 0 til 1: hvor tykk og tydelig pilen tegnes. Utelatt gir en vanlig pil. `farge`: grønn
-   * for et godt trekk (som standard), rød for en feil, messing for å fremheve et trekk, blå for det
+   * for et godt trekk (som standard), rød for en feil, mørkeblå for å fremheve et trekk, blå for det
    * motstanderen truer med.
    */
   piler?: Pil[];
@@ -32,8 +32,8 @@ export type Pil = { fra: string; til: string; styrke?: number; farge?: Pilfarge 
 export type Pilfarge = 'god' | 'feil' | 'fremhevet';
 
 // Pilene tegnes i SVG, der CSS-variablene ikke når inn, så fargene står her. Grønt og rødt er
-// --aksent og --feil fra det lyse temaet, og messing er --messing (docs/design.md).
-const FARGER: Record<Pilfarge, string> = { god: '#15781B', feil: '#ad2a1c', fremhevet: '#b0801f' };
+// --aksent og --feil fra det lyse temaet, og mørkeblått er --natt (docs/design.md).
+const FARGER: Record<Pilfarge, string> = { god: '#0a7049', feil: '#c42a0c', fremhevet: '#14204d' };
 /** Chessground bruker nøkkelen til id-en på pilhodet, så den må være ulik for hver farge. */
 const NOKLER: Record<Pilfarge, string> = { god: 'g', feil: 'r', fremhevet: 'm' };
 

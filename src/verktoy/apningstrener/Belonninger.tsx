@@ -234,7 +234,7 @@ export function Rekkestripe({ status, stor }: { status: Rekkestatus; stor?: bool
   const f = figur(status.dager);
   const neste = nesteFigur(status.dager);
   const dagenTeller = status.idag >= DAGSKRAV;
-  // Tallet blir messing når rekken er den lengste brukeren har hatt, og har vart noen dager.
+  // Tallet blir fremhevet når rekken er den lengste brukeren har hatt, og har vart noen dager.
   const rekord = status.dager >= REKKEMAL[0] && status.dager >= status.lengst;
   const figuren = <Rekkefigur dager={status.dager} storrelse={stor ? 104 : 46} bekymret={status.paSpill} />;
   return (
@@ -293,9 +293,9 @@ const RUTE = 30;
 const KANT = 16;
 
 /**
- * De siste 64 dagene på et sjakkbrett, fra a1 til i dag på h8. Dagene i rekken lyser i messing, eldre
+ * De siste 64 dagene på et sjakkbrett, fra a1 til i dag på h8. Dagene i rekken lyser i gull, eldre
  * treningsdager svakere, og fridagene er skjold. Figuren står på dagens rute. Er hele brettet en rekke,
- * får det messingramme.
+ * får det gullramme.
  */
 export function Rekkebrett({ dager, status }: { dager: Rekkedag[]; status: Rekkestatus }) {
   const fullt = status.dager >= BRETTDAGER;
@@ -608,7 +608,7 @@ export function trofetekst(id: string, apningsnavn?: string): { navn: string; kr
 
 // ------------------------------------------------------------------ feiring
 
-const KONFETTIFARGER = ['#f2c14e', '#e4572e', '#17bebb', '#76b041', '#a05cdf', '#ff7eb6'];
+const KONFETTIFARGER = ['#d3300f', '#14204d', '#f6b3be', '#2c55d4', '#f2b705'];
 
 /** Konfetti som faller én gang. Borte for den som har bedt om mindre bevegelse. */
 export function Konfetti({ antall = 36 }: { antall?: number }) {

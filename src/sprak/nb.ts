@@ -49,20 +49,28 @@ export const nb = {
     tilMorkt: 'Bytt til mørkt tema',
     tilLyst: 'Bytt til lyst tema',
   },
+  finn: {
+    knapp: 'Finn verktøy',
+    tittel: 'Finn et verktøy',
+    felt: 'Navnet på et verktøy, eller ruta det står på',
+    plass: 'Navn eller rute, som a3',
+    ingen: 'Ingen verktøy heter det.',
+    lukk: 'Lukk',
+    rute: (r: string) => `Rute ${r}`,
+  },
   hjem: {
-    stikktittel: 'Åpen verktøykasse',
     tittel: 'Verktøy for å bli bedre i sjakk.',
     beskrivelse:
       'Gratis sjakkverktøy: en åpningstrener der du øver på åpningene slik de faktisk spilles, en partianalyse og en vaktpost der du øver på å se bukkene. Ingen konto trengs.',
-    ingress:
-      'Her er en åpningstrener der du øver på åpningene slik folk faktisk spiller dem, en partianalyse som skiller feilene du burde unngått fra dem nesten alle på ditt nivå gjør, og en vaktpost der du øver på å se bukkene mens partiet går. Flere verktøy er på vei. Du trenger ingen konto. Uten innlogging lagres fremdriften i nettleseren din.',
+    ingress: 'Gratis og åpent, og du trenger ingen konto. Uten innlogging lagres fremdriften i nettleseren din.',
     start: 'Start åpningstreneren',
+    fortsett: 'Fortsett der du slapp',
     verktoy: 'Verktøy',
-    tilgjengelig: 'Tilgjengelig nå',
-    apne: 'Åpne verktøyet',
-    planlagt: 'Planlagt',
     kommer: 'Kommer',
-    planlagte: [{ navn: 'Taktikkoppgaver', beskrivelse: 'Finn det beste trekket i stillinger med en taktisk løsning.' }],
+    planlagte: { taktikk: { navn: 'Taktikkoppgaver', beskrivelse: 'Finn det beste trekket i stillinger med en taktisk løsning.' } },
+    /** Når i et parti verktøyet er til hjelp. Verktøyene er gruppert etter det. */
+    faser: { alle: 'Alle', for: 'Før partiet', under: 'Under partiet', etter: 'Etter partiet' },
+    filter: 'Når trenger du det?',
   },
   konto: {
     tittel: 'Konto',
@@ -236,7 +244,7 @@ export const nb = {
     etterTrekket: (trekk: string, v: Vurdering) => `Etter ${trekk}: ${vurdering(v)}.`,
     sluttstilling: 'Partiet er slutt.',
     pilene: (elo: number) =>
-      `Pilene viser trekkene innen rekkevidde rundt ${elo}: grønne holder, røde er feil. Trekket som ble spilt, er i messing.`,
+      `Pilene viser trekkene innen rekkevidde rundt ${elo}: grønne holder, røde er feil. Trekket som ble spilt, er mørkeblått.`,
     venter: 'Venter på analysen …',
     provHjelp: 'Flytt en brikke eller trykk på et trekk i listen for å prøve det. Motstanderen svarer med det som er vanligst på nivået.',
     prov: (trekk: string) => `Prøv ${trekk}`,
@@ -379,7 +387,7 @@ export const nb = {
     iPartiet: (trekk: string, holdt: boolean | null) =>
       `I partiet ble det ${trekk}${holdt === null ? '' : holdt ? ', som holder' : ', som er en feil'}.`,
     pilene: (bukk: boolean) =>
-      `Grønne piler ${bukk ? 'straffer bukken' : 'holder'}, røde ${bukk ? 'gjør det ikke' : 'er feil'}. Trekket ditt er i messing.`,
+      `Grønne piler ${bukk ? 'straffer bukken' : 'holder'}, røde ${bukk ? 'gjør det ikke' : 'er feil'}. Trekket ditt er mørkeblått.`,
     paRad: (n: number) => `${n} på rad`,
     arvakenhet: 'Årvåkenhet',
     arvakenhetHjelp: 'Hvor mange av bukkene du stoppet for.',
