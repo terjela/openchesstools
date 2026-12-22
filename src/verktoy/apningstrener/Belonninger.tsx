@@ -608,7 +608,7 @@ export function trofetekst(id: string, apningsnavn?: string): { navn: string; kr
 
 // ------------------------------------------------------------------ feiring
 
-const KONFETTIFARGER = ['#d3300f', '#14204d', '#f6b3be', '#2c55d4', '#f2b705'];
+const KONFETTIFARGER = ['#c2442b', '#2b3561', '#efc1c1', '#4a67bd', '#f2b705'];
 
 /** Konfetti som faller én gang. Borte for den som har bedt om mindre bevegelse. */
 export function Konfetti({ antall = 36 }: { antall?: number }) {

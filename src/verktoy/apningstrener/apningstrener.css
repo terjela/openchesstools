@@ -124,23 +124,23 @@
  * synlig på lys flate og den sorte på mørk.
  */
 .fargeveksler .farge-hvit span {
-  background: #ffffff;
-  color: #14204d;
+  background: #fcfaf6;
+  color: #2b3561;
   border-color: var(--linje-sterk);
 }
 
 .fargeveksler .farge-sort span {
-  background: #14204d;
-  color: #ffffff;
+  background: #2b3561;
+  color: #fcfaf6;
   border-color: var(--linje-sterk);
 }
 
 .fargeveksler .farge-hvit:hover span {
-  background: #e8ebf5;
+  background: #eeedf0;
 }
 
 .fargeveksler .farge-sort:hover span {
-  background: #2b3a78;
+  background: #414d80;
 }
 
 /* Den valgte fargen får hake og en ramme, siden bakgrunnen nå viser fargen og ikke valget. */
@@ -150,13 +150,13 @@
 }
 
 .fargeveksler .farge-hvit input:checked + span {
-  background: #ffffff;
-  color: #14204d;
+  background: #fcfaf6;
+  color: #2b3561;
 }
 
 .fargeveksler .farge-sort input:checked + span {
-  background: #14204d;
-  color: #ffffff;
+  background: #2b3561;
+  color: #fcfaf6;
 }
 
 .fargeveksler input:checked + span::before {
@@ -176,11 +176,11 @@
 }
 
 .fargeprikk.hvit {
-  background: #ffffff;
+  background: #fcfaf6;
 }
 
 .fargeprikk.sort {
-  background: #14204d;
+  background: #2b3561;
 }
 
 .apningsnavn {
@@ -445,19 +445,19 @@
   width: 30px;
   height: 30px;
   padding: 3px;
-  stroke: #14204d;
+  stroke: #2b3561;
   stroke-width: 1.4;
   stroke-linejoin: round;
 }
 
 .bonde.hvit {
   background: var(--felt-mork);
-  fill: #ffffff;
+  fill: #fcfaf6;
 }
 
 .bonde.sort {
   background: var(--felt-lys);
-  fill: #14204d;
+  fill: #2b3561;
 }
 
 /* Nivå med forklaringen under. */

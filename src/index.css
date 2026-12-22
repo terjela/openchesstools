@@ -20,52 +20,52 @@
    * Plakatveggen (docs/design.md): fire trykkfarger, rødt, blekk, rosa og blått, på hvitt. Trykkfargene er de
    * samme i begge temaer, for plakatene er trykt; det er veggen bak som blir mørk om kvelden.
    */
-  --rod: #d3300f;
-  --natt: #14204d;
-  --rosa: #f6b3be;
-  --bla: #2c55d4;
-  --hvit: #ffffff;
+  --rod: #c2442b;
+  --natt: #2b3561;
+  --rosa: #efc1c1;
+  --bla: #4a67bd;
+  --hvit: #fcfaf6;
 
-  --bakgrunn: #f2f5f4;
-  --flate: #ffffff;
-  --tekst: #14204d;
-  --tekst-fast: #14204d;
-  --dempet: #525b7c;
-  --linje: #d3d9e6;
-  --linje-sterk: #7f89ab;
+  --bakgrunn: #f4f2ed;
+  --flate: #fcfaf6;
+  --tekst: #2b3561;
+  --tekst-fast: #2b3561;
+  --dempet: #5f6681;
+  --linje: #dddce0;
+  --linje-sterk: #82889f;
   /* Det brukeren kan trykke på: knapper, lenker og fokus er blekk, og det som er valgt eller pekt på, er rosa. */
-  --handling: #14204d;
-  --handling-tekst: #ffffff;
-  --valgt: #fbdde1;
-  --valgt-tekst: #14204d;
+  --handling: #2b3561;
+  --handling-tekst: #fcfaf6;
+  --valgt: #f7e3e1;
+  --valgt-tekst: #2b3561;
   /* Grønt betyr riktig, og bare det. */
-  --aksent: #0a7049;
-  --aksent-tekst: #ffffff;
-  --aksent-svak: #d5eee2;
-  --aksent-svak-tekst: #06492f;
+  --aksent: #2b7055;
+  --aksent-tekst: #fcfaf6;
+  --aksent-svak: #dcebe2;
+  --aksent-svak-tekst: #1f4f3c;
   /* Fremheving, aldri riktig eller galt. */
-  --fremhevet: #2c55d4;
-  --fremhevet-tekst: #2347b8;
+  --fremhevet: #4a67bd;
+  --fremhevet-tekst: #3f59a8;
   /* Feltene i det siste trekket. */
-  --markering: #f2a08c;
-  --advarsel: #875000;
-  --advarsel-svak: #fbe8c6;
+  --markering: #efb29d;
+  --advarsel: #81550f;
+  --advarsel-svak: #f6e8cc;
   /* Dommen over et trekk som er tvilsomt eller utenfor teorien: en gul flate med blekk på. */
-  --gul: #f6bd48;
+  --gul: #edc36c;
   /* Rolig informasjon, som lappen «bedre» ved teoritrekk Stockfish foretrekker. */
-  --obs: #67399c;
-  --obs-svak: #ebe2f6;
-  --feil: #c42a0c;
+  --obs: #6b4a94;
+  --obs-svak: #ebe4f1;
+  --feil: #b8432c;
   /* Tekst på en flate i grønt, rødt eller advarselsfargen. */
-  --pa-signal: #ffffff;
-  --felt-lys: #fbdde1;
-  --felt-mork: #7f93dd;
+  --pa-signal: #fcfaf6;
+  --felt-lys: #f3e4e1;
+  --felt-mork: #a0add6;
   /* Alt ligger flatt som på trykk. Bare det som ligger over siden, får skygge. */
   --skygge: 0 0 0 0 transparent;
-  --skygge-over: 0 24px 60px -20px rgb(20 32 77 / 0.45);
+  --skygge-over: 0 24px 60px -20px rgb(43 53 97 / 0.45);
   /* Bak et ark eller en dialog som dekker siden, og skyggen arket kaster oppover. */
-  --slor: rgb(20 32 77 / 0.55);
-  --skygge-opp: 0 -14px 34px -22px rgb(20 32 77 / 0.5);
+  --slor: rgb(43 53 97 / 0.55);
+  --skygge-opp: 0 -14px 34px -22px rgb(43 53 97 / 0.5);
   --skrift: 'Familjen Grotesk', ui-sans-serif, sans-serif;
   --skrift-tittel: var(--skrift);
   --skrift-tittel-vekt: 700;
@@ -79,31 +79,31 @@
  */
 :root[data-tema='mork'] {
   color-scheme: dark;
-  --bakgrunn: #0b1230;
-  --flate: #17214a;
-  --tekst: #f0f3fc;
-  --dempet: #abb5d6;
-  --linje: #2f3b6e;
-  --linje-sterk: #7e8bbd;
-  --handling: #f6b3be;
-  --handling-tekst: #14204d;
-  --valgt: #3b3260;
-  --valgt-tekst: #ffe3e8;
-  --aksent: #62d8a4;
+  --bakgrunn: #171d38;
+  --flate: #222947;
+  --tekst: #e4e6ef;
+  --dempet: #a8aec6;
+  --linje: #363e60;
+  --linje-sterk: #7d86a8;
+  --handling: #e9bcbe;
+  --handling-tekst: #2b3561;
+  --valgt: #423c58;
+  --valgt-tekst: #f6e1e1;
+  --aksent: #80c9a6;
   --aksent-tekst: #06281a;
-  --aksent-svak: #143f3d;
-  --aksent-svak-tekst: #b9f0d6;
-  --fremhevet: #93a9ff;
-  --fremhevet-tekst: #aabbff;
-  --markering: #ee9680;
-  --advarsel: #f3bd55;
+  --aksent-svak: #24443f;
+  --aksent-svak-tekst: #c2e5d3;
+  --fremhevet: #9dabe0;
+  --fremhevet-tekst: #b0bbe6;
+  --markering: #dd9f8b;
+  --advarsel: #e3bb6c;
   --advarsel-svak: #41351f;
-  --obs: #cba8f5;
+  --obs: #c4acdf;
   --obs-svak: #35295c;
-  --feil: #ff8d75;
-  --pa-signal: #0b1230;
-  --felt-lys: #efc9d0;
-  --felt-mork: #6b80cc;
+  --feil: #ec9984;
+  --pa-signal: #171d38;
+  --felt-lys: #dccbcd;
+  --felt-mork: #8391c0;
   --skygge-over: 0 24px 60px -16px rgb(0 0 0 / 0.8);
   --slor: rgb(4 8 26 / 0.7);
   --skygge-opp: 0 -14px 34px -18px rgb(0 0 0 / 0.8);
@@ -299,7 +299,7 @@ a {
   flex: none;
   display: flex;
   background: var(--natt);
-  color: #fff;
+  color: var(--hvit);
 }
 
 .finn-sok input {
@@ -407,12 +407,12 @@ a {
 
 .plakat-rod {
   background: var(--rod);
-  color: #fff;
+  color: var(--hvit);
 }
 
 .plakat-natt {
   background: var(--natt);
-  color: #fff;
+  color: var(--hvit);
 }
 
 .plakat-rosa {
@@ -820,13 +820,13 @@ a.plakat:focus-visible,
   align-items: center;
   gap: 28px;
   background: var(--natt);
-  color: #fff;
+  color: var(--hvit);
   line-height: 1.35;
   text-decoration: none;
 }
 
 .forside-knapp:hover {
-  background: #22337a;
+  background: #39467a;
 }
 
 .forside-knapp strong {

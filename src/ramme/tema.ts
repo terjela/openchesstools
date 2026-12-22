@@ -13,7 +13,7 @@ export type Tema = 'lys' | 'mork';
 const NOKKEL = 'sjakkverktoy.tema';
 const MORKT = '(prefers-color-scheme: dark)';
 /** Fargen på toppen av siden (--bakgrunn i index.css), så vinduet rundt glir sammen med den. */
-const VINDU: Record<Tema, string> = { lys: '#f2f5f4', mork: '#0b1230' };
+const VINDU: Record<Tema, string> = { lys: '#f4f2ed', mork: '#171d38' };
 
 const erValg = (v: unknown): v is Temavalg => v === 'system' || v === 'lys' || v === 'mork';
 
