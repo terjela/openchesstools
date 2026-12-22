@@ -76,13 +76,13 @@
 }
 
 .kart-midt.hvit {
-  fill: #ffffff;
+  fill: #fcfaf6;
   stroke: var(--linje);
   stroke-width: 1.5;
 }
 
 .kart-midt.sort {
-  fill: #14204d;
+  fill: #2b3561;
 }
 
 .kart-linje {

@@ -23,6 +23,7 @@ Prinsippene over er retningen. Dette er hvordan de er brukt her, så nye deler p
 Forbildet er turneringsplakaten: noen få trykkfarger, store flate former og store bokstaver. Hvert verktøy har sin egen plakat, og verktøykassen er veggen de henger på.
 
 - **Trykkfargene.** Rødt, blekk, rosa og blått på hvitt (`--rod`, `--natt`, `--rosa`, `--bla`, `--hvit`). De er like i begge temaer, for plakatene er trykt. De brukes på plakatene og i logoen, ikke i skjemaer og økter.
+- **Dempet, ikke skarpt.** Fargene er som trykk som har hengt en stund: teglrødt, gråblått og støvrosa, på varm hvit. Bruk aldri helt hvitt, helt sort eller fullt mettede farger. Teksten skal likevel ha en kontrast på minst 4,5 til 1.
 - **Lyst og mørkt tema.** Om dagen er veggen nesten hvit. Om kvelden er den mørk som blekket, og plakatene lyser mot den.
 - **Hva fargene betyr i verktøyene.** Grønt (`--aksent`) er riktig, og bare det. Rødt (`--feil`) er feil, gult (`--gul`, `--advarsel`) er tvilsomt eller utenfor teorien. Blått (`--fremhevet`) fremhever uten å si om noe er riktig eller galt. Det man kan trykke på, er blekk (`--handling`), og det som er valgt eller pekt på, er rosa (`--valgt`). En knapp er derfor aldri grønn eller rød, med mindre den sletter noe.
 - **Former.** Alt er flatt og rettvinklet. Ingen runde hjørner, toninger, doble linjer eller fargede striper langs venstre side. Bare det som ligger over siden, som dialoger og arket på mobil, kaster skygge. Dommen over et trekk er en hel flate i fargen sin.

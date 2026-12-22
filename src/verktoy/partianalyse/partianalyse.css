@@ -141,11 +141,11 @@
 }
 
 .analyse-farge.white {
-  background: #ffffff;
+  background: #fcfaf6;
 }
 
 .analyse-farge.black {
-  background: #14204d;
+  background: #2b3561;
 }
 
 .analyse-navn {
@@ -221,13 +221,13 @@
   display: block;
   width: 100%;
   height: 72px;
-  background: #14204d;
+  background: #2b3561;
   box-shadow: 0 0 0 1px var(--linje-sterk);
   cursor: pointer;
 }
 
 .kurve-hvit {
-  fill: #ffffff;
+  fill: #fcfaf6;
 }
 
 .kurve-midt {
@@ -243,7 +243,7 @@
 }
 
 .kurve-merke {
-  stroke: #ffffff;
+  stroke: #fcfaf6;
   stroke-width: 1.5;
 }
 

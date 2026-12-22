@@ -33,7 +33,7 @@ export type Pilfarge = 'god' | 'feil' | 'fremhevet';
 
 // Pilene tegnes i SVG, der CSS-variablene ikke når inn, så fargene står her. Grønt og rødt er
 // --aksent og --feil fra det lyse temaet, og mørkeblått er --natt (docs/design.md).
-const FARGER: Record<Pilfarge, string> = { god: '#0a7049', feil: '#c42a0c', fremhevet: '#14204d' };
+const FARGER: Record<Pilfarge, string> = { god: '#2b7055', feil: '#b8432c', fremhevet: '#2b3561' };
 /** Chessground bruker nøkkelen til id-en på pilhodet, så den må være ulik for hver farge. */
 const NOKLER: Record<Pilfarge, string> = { god: 'g', feil: 'r', fremhevet: 'm' };
 

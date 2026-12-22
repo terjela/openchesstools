@@ -56,7 +56,7 @@
 .brett {
   container-type: inline-size;
   --koord-pa-lys: #3b4a86;
-  --koord-pa-mork: #ffffff;
+  --koord-pa-mork: #2b3561;
 }
 
 .brett .cg-wrap coords {
@@ -118,7 +118,7 @@
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: #14204d;
+  background: #2b3561;
   /* Kanten skiller den hvite delen fra en lys bakgrunn. */
   box-shadow:
     0 0 0 1px var(--linje-sterk),
@@ -129,7 +129,7 @@
   position: absolute;
   inset: auto 0 0 0;
   height: calc(var(--hvit) * 100%);
-  background: #ffffff;
+  background: #fcfaf6;
   transition: height 0.4s ease;
 }
 
@@ -162,12 +162,12 @@
 }
 
 .vurderingsstolpe-tall.hos-hvit {
-  color: #14204d;
+  color: #2b3561;
 }
 
 .vurderingsstolpe-tall.hos-sort {
   inset: 3px 0 auto 0;
-  color: #ffffff;
+  color: #fcfaf6;
 }
 
 .vurderingsstolpe.snudd .vurderingsstolpe-tall.hos-hvit {
@@ -204,7 +204,7 @@
   position: relative;
   height: 6px;
   overflow: hidden;
-  background: #14204d;
+  background: #2b3561;
 }
 
 .vurderingsstolpe-felt::after {
