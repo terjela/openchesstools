@@ -1,12 +1,9 @@
 /*
  * Partianalysen. Merkene følger fargene i design.md: rødt (--feil) for en glipp, advarselsfargen for en
- * naturlig feil, grønt (--aksent) for et godt funn. Messing er bare fremheving: trekket som vises nå.
+ * naturlig feil, grønt (--aksent) for et godt funn. Blått er bare fremheving: trekket som vises nå.
  */
 
 .analyse-start {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
   animation: analyse-inn 0.5s ease both;
 }
 
@@ -16,15 +13,13 @@
   box-sizing: border-box;
   resize: vertical;
   border: 1px solid var(--linje-sterk);
-  border-radius: 8px;
   background: var(--flate);
   color: var(--tekst);
   font: 400 14px/1.5 var(--skrift-notasjon);
-  font-variant-ligatures: none;
 }
 
 .analyse-skjema textarea:focus-visible {
-  outline: 2px solid var(--aksent);
+  outline: 2px solid var(--handling);
   outline-offset: 1px;
 }
 
@@ -146,11 +141,11 @@
 }
 
 .analyse-farge.white {
-  background: #f6f1e4;
+  background: #ffffff;
 }
 
 .analyse-farge.black {
-  background: #2b2a27;
+  background: #14204d;
 }
 
 .analyse-navn {
@@ -166,7 +161,6 @@
   padding: 0 8px;
   box-sizing: border-box;
   border: 1px solid var(--linje-sterk);
-  border-radius: 6px;
   background: var(--flate);
   color: var(--tekst);
   font: 500 15px var(--skrift-notasjon);
@@ -218,8 +212,7 @@
   --andel: 0;
   display: block;
   height: 3px;
-  border-radius: 2px;
-  background: linear-gradient(to right, var(--messing) calc(var(--andel) * 100%), var(--linje) 0);
+  background: linear-gradient(to right, var(--fremhevet) calc(var(--andel) * 100%), var(--linje) 0);
   transition: background 0.3s ease;
 }
 
@@ -228,14 +221,13 @@
   display: block;
   width: 100%;
   height: 72px;
-  border-radius: 4px;
-  background: #2b2a27;
+  background: #14204d;
   box-shadow: 0 0 0 1px var(--linje-sterk);
   cursor: pointer;
 }
 
 .kurve-hvit {
-  fill: #f6f1e4;
+  fill: #ffffff;
 }
 
 .kurve-midt {
@@ -245,13 +237,13 @@
 }
 
 .kurve-valgt {
-  stroke: var(--messing);
+  stroke: var(--fremhevet);
   stroke-width: 2;
   vector-effect: non-scaling-stroke;
 }
 
 .kurve-merke {
-  stroke: #f6f1e4;
+  stroke: #ffffff;
   stroke-width: 1.5;
 }
 
@@ -271,7 +263,7 @@
 .analyse-dom {
   margin: 0;
   gap: 8px;
-  border-left: 4px solid var(--linje-sterk);
+  border-top: 8px solid var(--linje-sterk);
 }
 
 .analyse-dom p {
@@ -281,19 +273,19 @@
 
 p.analyse-dom {
   padding: 0 4px;
-  border-left: 0;
+  border-top: 0;
 }
 
 .analyse-dom.glipp {
-  border-left-color: var(--feil);
+  border-top-color: var(--feil);
 }
 
 .analyse-dom.naturlig {
-  border-left-color: var(--advarsel);
+  border-top-color: var(--advarsel);
 }
 
 .analyse-dom.funnet {
-  border-left-color: var(--aksent);
+  border-top-color: var(--aksent);
 }
 
 .analyse-dom-tittel {
@@ -314,7 +306,6 @@ p.analyse-dom {
 
 .analyse-lapp {
   padding: 3px 10px;
-  border-radius: 999px;
   font: 600 13px var(--skrift);
 }
 
@@ -333,10 +324,10 @@ p.analyse-dom {
   color: var(--aksent-svak-tekst);
 }
 
-/* Trekket som ble spilt, fremhevet i messing som pilen på brettet. Messing sier ikke om det var godt. */
+/* Trekket som ble spilt, fremhevet som pilen på brettet. Fremhevingen sier ikke om det var godt. */
 .analyse-lapp.spilt {
-  background: color-mix(in srgb, var(--messing) 16%, var(--flate));
-  color: var(--messing-tekst);
+  background: color-mix(in srgb, var(--fremhevet) 16%, var(--flate));
+  color: var(--fremhevet-tekst);
 }
 
 .kort h3.analyse-underoverskrift {
@@ -345,8 +336,6 @@ p.analyse-dom {
   font-weight: 600;
   line-height: 1.3;
   color: var(--dempet);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
   font-size: 12px;
 }
 
@@ -394,7 +383,6 @@ p.analyse-dom {
   padding: 2px 6px;
   margin-left: -6px;
   border: 0;
-  border-radius: 3px;
   background: transparent;
   color: var(--tekst);
   font-size: 16px;
@@ -407,8 +395,8 @@ p.analyse-dom {
 /* Et trykk på et trekk prøver det på brettet. */
 .analyse-kandidat-trekk:hover,
 .analyse-kandidat-trekk:focus-visible {
-  background: color-mix(in srgb, var(--messing) 18%, transparent);
-  text-decoration-color: var(--messing);
+  background: color-mix(in srgb, var(--fremhevet) 18%, transparent);
+  text-decoration-color: var(--fremhevet);
 }
 
 /* Stockfish sin vurdering etter trekket, sett fra hvit som stolpen. */
@@ -424,7 +412,6 @@ p.analyse-dom {
   --andel: 0;
   grid-area: andel;
   height: 6px;
-  border-radius: 3px;
   background: linear-gradient(to right, var(--linje-sterk) calc(var(--andel) * 100%), var(--linje) 0);
 }
 
@@ -455,9 +442,9 @@ p.analyse-dom {
   display: none;
 }
 
-/* Sidelinjen er brukerens eget utkast, så den har messing i kanten, ikke grønt eller rødt. */
+/* Sidelinjen er brukerens eget utkast, så den har fremhevet i kanten, ikke grønt eller rødt. */
 .analyse-sidelinje {
-  border-left-color: var(--messing);
+  border-top-color: var(--fremhevet);
   animation: analyse-inn 0.25s ease-out;
 }
 
@@ -488,7 +475,7 @@ p.analyse-dom {
 }
 
 .analyse-brett.i-sidelinje .brett {
-  outline: 2px dashed color-mix(in srgb, var(--messing) 70%, transparent);
+  outline: 2px dashed color-mix(in srgb, var(--fremhevet) 70%, transparent);
   outline-offset: 3px;
 }
 
@@ -505,7 +492,7 @@ p.analyse-dom {
   font-size: 14px;
 }
 
-/* Trekklisten som et notasjonsark i en sjakkbok: nummer, hvits trekk og sorts trekk i hver rad. */
+/* Trekklisten som et notasjonsark: nummer, hvits trekk og sorts trekk i hver rad. */
 .analyse-trekkliste {
   margin: 0;
   padding: 0;
@@ -513,7 +500,7 @@ p.analyse-dom {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
   column-gap: 24px;
-  border-top: 3px double var(--linje-sterk);
+  border-top: 2px solid var(--tekst);
   padding-top: 8px;
 }
 
@@ -536,7 +523,6 @@ p.analyse-dom {
   min-height: 34px;
   padding: 0 6px;
   border: 0;
-  border-radius: 3px;
   background: transparent;
   color: var(--tekst);
   font: inherit;
@@ -551,7 +537,7 @@ p.analyse-dom {
 
 .analyse-trekk[aria-current='true'] {
   background: color-mix(in srgb, var(--markering) 35%, transparent);
-  box-shadow: inset 0 -2px 0 var(--messing);
+  box-shadow: inset 0 -2px 0 var(--fremhevet);
 }
 
 .analyse-trekk.tom {

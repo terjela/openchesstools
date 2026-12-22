@@ -1,7 +1,8 @@
-import { lazy, Suspense, useLayoutEffect, useRef, useState } from 'react';
-import { Link, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { SPRAK, type Sprak, settSprak, tekst, useSprak } from '../tekst';
 import { INNSTILLINGER, PERSONVERN, nyAdresse } from './adresser';
+import { Finn } from './Finn';
 import { FLAGG } from './Flagg';
 import { Innlogging, Konto } from './konto';
 import { Logo } from './Logo';
@@ -10,7 +11,8 @@ import { slettHer, useLagring } from './lagring';
 import { brukNyVersjon, useNyVersjon } from './pwa';
 import { type Temavalg, settTema, useTema, useTemavalg } from './tema';
 import { useIkkeIndekser, useSideinfo, useTittel } from './tittel';
-import { verktoy } from './verktoy';
+import { Motiv, SPRINGER } from './Plakat';
+import { FASER, type Fase, type Fortsett, planlagte, verktoy } from './verktoy';
 
 const Personvern = lazy(() => import('./Personvern'));
 
@@ -32,7 +34,9 @@ export function Ramme() {
               <Logo />
               <span className="merke-navn">{tekst.navn}</span>
             </Link>
-            <Faner />
+            <HerErDu />
+            <span className="topp-luft" />
+            <Finn />
             {forside && <Flaggvalg />}
             <Kontoknapp />
             <Temaknapp />
@@ -114,45 +118,101 @@ function NyVersjon() {
   );
 }
 
+/** Det brukeren var midt i, fra det første verktøyet som har noe. Kommer etter siden, så den ikke venter på det. */
+function useFortsett() {
+  const sprak = useSprak();
+  const lagring = useLagring();
+  const [fortsett, setFortsett] = useState<(Fortsett & { sti: string }) | null>(null);
+  const { id, konto, runde } = lagring;
+  useEffect(() => {
+    let avbrutt = false;
+    void (async () => {
+      for (const v of verktoy) {
+        // Uten nett kan listen mangle. Da får brukeren den vanlige knappen.
+        const f = await v.fortsett?.().catch(() => null);
+        if (avbrutt) return;
+        if (f) return setFortsett({ ...f, sti: v.sti });
+      }
+      setFortsett(null);
+    })();
+    return () => {
+      avbrutt = true;
+    };
+  }, [sprak, id, konto, runde]);
+  return fortsett;
+}
+
 function Hjem() {
   const t = tekst.hjem;
+  const fortsett = useFortsett();
+  const [fase, setFase] = useState<Fase | 'alle'>('alle');
   useTittel();
+  const med = <T extends { fase: Fase }>(liste: readonly T[]) =>
+    FASER.flatMap((f) => liste.filter((v) => v.fase === f && (fase === 'alle' || fase === f)));
   return (
     <div className="hjem">
-      <section className="hjem-intro">
-        <p className="stikk">{t.stikktittel}</p>
-        <h1 className="stor-tittel">{t.tittel}</h1>
-        <p className="ingress">{t.ingress}</p>
-        <div className="knapperad">
-          <Link to={`/${verktoy[0].sti}`} className="knapp">
-            {t.start}
+      <section className="forside plakat-rod">
+        <div className="forside-tekst">
+          <h1 className="stor-tittel">{t.tittel}</h1>
+          <p>{t.ingress}</p>
+          <Link to={fortsett ? `/${fortsett.sti}/${fortsett.til}` : `/${verktoy[0].sti}`} className="forside-knapp">
+            {fortsett ? (
+              <span>
+                {t.fortsett}
+                <strong>{fortsett.navn}</strong>
+                {fortsett.detalj}
+              </span>
+            ) : (
+              <strong>{t.start}</strong>
+            )}
+            <svg aria-hidden="true" width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" strokeWidth="3">
+              <path d="M2 14h22M15 4l10 10-10 10" />
+            </svg>
           </Link>
         </div>
+        {/* Springeren går et springertrekk inn på plassen sin når siden lastes (index.css). */}
+        <svg className="forside-bilde" viewBox="0 0 300 200" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+          <path className="trykk-natt" d={FORSIDERUTER} />
+          <circle className="trykk-rosa" cx="212" cy="66" r="46" />
+          <path className="trykk-hvit forside-springer" d={SPRINGER} />
+        </svg>
       </section>
-      <section>
-        <h2 className="seksjonstittel">{t.tilgjengelig}</h2>
-        <div className="kortnett">
-          {verktoy.map((v) => (
-            <Link key={v.id} to={`/${v.sti}`} className="kort verktoykort">
-              <h3>{v.navn}</h3>
-              <p>{v.beskrivelse}</p>
-              <span className="kort-lenke">
-                {t.apne} <span aria-hidden="true">→</span>
-              </span>
-            </Link>
+      <section aria-label={t.verktoy}>
+        <div className="faser" role="group" aria-label={t.filter}>
+          {(['alle', ...FASER] as const).map((f) => (
+            <button key={f} type="button" aria-pressed={fase === f} onClick={() => setFase(f)}>
+              {t.faser[f]}
+            </button>
           ))}
         </div>
-      </section>
-      {/* Planlagte verktøy er ren tekst, ikke kort: de skal ikke se klikkbare ut. */}
-      <section>
-        <h2 className="liten-tittel">{t.planlagt}</h2>
-        <ul className="planlagte">
-          {t.planlagte.map((p) => (
-            <li key={p.navn}>
-              <span className="merkelapp noytral">{t.kommer}</span>
-              <span>
-                <strong>{p.navn}.</strong> {p.beskrivelse}
+        <ul className="plakatvegg">
+          {med(verktoy).map((v) => (
+            <li key={v.id}>
+              <Link to={`/${v.sti}`} className={`plakat plakat-${v.farge}`}>
+                <Motiv farge={v.farge}>
+                  <v.Motiv />
+                </Motiv>
+                <span className="plakat-tekst">
+                  <strong>{v.navn}</strong>
+                  {v.beskrivelse}
+                </span>
+                <span className="rute" aria-label={tekst.finn.rute(v.rute)}>
+                  {v.rute}
+                </span>
+              </Link>
+            </li>
+          ))}
+          {/* Planlagte verktøy er ikke lenker, og plakaten er bare strek: de skal ikke se klikkbare ut. */}
+          {med(planlagte).map((p) => (
+            <li key={p.id} className="plakat planlagt">
+              <Motiv>
+                <p.Motiv />
+              </Motiv>
+              <span className="plakat-tekst">
+                <strong>{p.navn}</strong>
+                {p.beskrivelse}
               </span>
+              <span className="rute">{t.kommer}</span>
             </li>
           ))}
         </ul>
@@ -160,6 +220,12 @@ function Hjem() {
     </div>
   );
 }
+
+/** Sjakkbrettet bak springeren på forsiden: annenhver rute, 50×50. */
+const FORSIDERUTER = Array.from({ length: 24 }, (_, i) => [i % 6, Math.floor(i / 6)])
+  .filter(([x, y]) => (x + y) % 2 === 0)
+  .map(([x, y]) => `M${x * 50} ${y * 50}h50v50h-50z`)
+  .join('');
 
 function Innstillinger() {
   const t = tekst.innstillinger;
@@ -193,103 +259,79 @@ function Innstillinger() {
   };
 
   return (
-    <div className="smal">
+    <div className="innstillinger">
       <h1 className="tittel">{t.tittel}</h1>
-      <Sprakvalg />
-      <Temavalget />
-      <Konto />
-      <Suspense fallback={null}>
-        {verktoy.map((v) => v.Innstillinger && <v.Innstillinger key={`${v.id}-${lagring.runde}`} />)}
-      </Suspense>
-      <section className="kort">
-        <h2>{t.sikkerhetskopi}</h2>
-        <p>{lagring.konto ? t.forklaringKonto : t.forklaring}</p>
-        <div className="knapperad">
-          <button type="button" className="knapp" onClick={eksporter}>
-            {t.eksporter}
-          </button>
-          <button type="button" className="knapp sekundar" onClick={() => fil.current?.click()}>
-            {t.importer}
-          </button>
-          <input ref={fil} type="file" accept="application/json" hidden onChange={(e) => importer(e.target.files?.[0])} />
-        </div>
-        {/* Uten konto er dette den eneste fremdriften, så den kan slettes her. Med konto er den en kopi. */}
-        {!lagring.konto &&
-          (sletter ? (
-            <div className="bekreft-sletting" role="group" aria-label={t.slettHer}>
-              <p>{t.slettHerSporsmal}</p>
+      <div className="innstillinger-kort">
+        <Sprakvalg />
+        <Temavalget />
+        <Konto />
+        <Suspense fallback={null}>
+          {verktoy.map((v) => v.Innstillinger && <v.Innstillinger key={`${v.id}-${lagring.runde}`} />)}
+        </Suspense>
+        <section className="kort">
+          <h2>{t.sikkerhetskopi}</h2>
+          <p>{lagring.konto ? t.forklaringKonto : t.forklaring}</p>
+          <div className="knapperad">
+            <button type="button" className="knapp" onClick={eksporter}>
+              {t.eksporter}
+            </button>
+            <button type="button" className="knapp sekundar" onClick={() => fil.current?.click()}>
+              {t.importer}
+            </button>
+            <input ref={fil} type="file" accept="application/json" hidden onChange={(e) => importer(e.target.files?.[0])} />
+          </div>
+          {/* Uten konto er dette den eneste fremdriften, så den kan slettes her. Med konto er den en kopi. */}
+          {!lagring.konto &&
+            (sletter ? (
+              <div className="bekreft-sletting" role="group" aria-label={t.slettHer}>
+                <p>{t.slettHerSporsmal}</p>
+                <div className="knapperad">
+                  <button
+                    type="button"
+                    className="knapp liten fare"
+                    onClick={async () => {
+                      await slettHer();
+                      setSletter(false);
+                      setMelding(t.slettetHer);
+                    }}
+                  >
+                    {t.slettHer}
+                  </button>
+                  <button type="button" className="knapp liten sekundar" autoFocus onClick={() => setSletter(false)}>
+                    {t.avbryt}
+                  </button>
+                </div>
+              </div>
+            ) : (
               <div className="knapperad">
-                <button
-                  type="button"
-                  className="knapp liten fare"
-                  onClick={async () => {
-                    await slettHer();
-                    setSletter(false);
-                    setMelding(t.slettetHer);
-                  }}
-                >
+                <button type="button" className="knapp liten fare-dempet" onClick={() => setSletter(true)}>
                   {t.slettHer}
                 </button>
-                <button type="button" className="knapp liten sekundar" autoFocus onClick={() => setSletter(false)}>
-                  {t.avbryt}
-                </button>
               </div>
-            </div>
-          ) : (
-            <div className="knapperad">
-              <button type="button" className="knapp liten fare-dempet" onClick={() => setSletter(true)}>
-                {t.slettHer}
-              </button>
-            </div>
-          ))}
-        <p role="status">{melding}</p>
-      </section>
+            ))}
+          <p role="status">{melding}</p>
+        </section>
+      </div>
     </div>
   );
 }
 
-/**
- * Fanene i toppen. På smale skjermer får de ikke alltid plass og ruller sidelengs (index.css), så
- * den aktive fanen rulles frem hver gang siden, språket eller bredden endres. Ellers kan den ligge
- * skjult utenfor kanten.
- */
-function Faner() {
-  const nav = useRef<HTMLElement>(null);
-  const sti = useLocation().pathname;
-  const sprak = useSprak();
-  useLayoutEffect(() => {
-    const rull = () => {
-      const n = nav.current;
-      const aktiv = n?.querySelector<HTMLElement>('.fane.active');
-      if (!n || !aktiv) return;
-      // Ikke scrollIntoView: den kan også rulle selve siden. Litt ekstra, så fokusrammen får plass.
-      const fane = aktiv.getBoundingClientRect();
-      const fra = fane.left - n.getBoundingClientRect().left + n.scrollLeft - 4;
-      const til = fra + fane.width + 8;
-      if (fra < n.scrollLeft) n.scrollLeft = fra;
-      else if (til > n.scrollLeft + n.clientWidth) n.scrollLeft = til - n.clientWidth;
-    };
-    rull();
-    // Bredden på fanene endres når skriftene er lastet.
-    void document.fonts?.ready.then(rull);
-    window.addEventListener('resize', rull);
-    return () => window.removeEventListener('resize', rull);
-  }, [sti, sprak]);
+/** Navnet på verktøyet man er i, ved siden av merket. Det fører til startsiden for verktøyet. */
+function HerErDu() {
+  const sti = useLocation().pathname.split('/')[1];
+  const v = verktoy.find((x) => x.sti === sti);
+  if (!v) return null;
   return (
-    <nav ref={nav} aria-label={tekst.hjem.verktoy} className="topp-nav">
-      {verktoy.map((v) => (
-        <NavLink key={v.id} to={`/${v.sti}`} className="fane">
-          {v.navn}
-        </NavLink>
-      ))}
-    </nav>
+    <Link to={`/${v.sti}`} className="her-er-du">
+      {v.navn}
+    </Link>
   );
 }
 
 /**
  * Språkvalget i toppen av forsiden: ett flagg per språk, så den som ikke forstår språket som er valgt,
  * finner frem. På smale skjermer vises bare flagget for språket man kan bytte til (index.css), så
- * fanene får plass.
+ * toppen får plass på én rad.
  */
 function Flaggvalg() {
   const valgt = useSprak();

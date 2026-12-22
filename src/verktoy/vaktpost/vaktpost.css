@@ -1,7 +1,7 @@
 /*
  * Vaktposten. Lunta under brettet brenner ned mens stillingen står, og blir rød mot slutten. Utfallene følger fargene i design.md: grønt (--aksent) for et treff,
  * rødt (--feil) for en bom, advarselsfargen for det som er sett eller en falsk alarm, og blått (--obs) for
- * en bonus: et riktig stopp etter en mindre feil, som ikke teller for årvåkenheten. Messing er bare
+ * en bonus: et riktig stopp etter en mindre feil, som ikke teller for årvåkenheten. Blått er bare
  * fremheving: lunta, rammen mens brukeren svarer, brukerens eget trekk og gnistene etter et treff.
  *
  * Her er det mer liv enn ellers i appen, for det er et spill: rammen blinker når alarmen går, et treff
@@ -10,9 +10,6 @@
  */
 
 .vakt-start {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
   animation: vakt-inn 0.5s ease both;
 }
 
@@ -72,7 +69,6 @@
   align-items: center;
   gap: 8px;
   border: 1px solid var(--linje-sterk);
-  border-radius: 6px;
   background: var(--flate);
   color: var(--tekst);
   font-weight: 600;
@@ -98,14 +94,14 @@
 }
 
 .vakt-segmentknapp.valgt {
-  border-color: var(--aksent);
-  background: var(--aksent-svak);
-  color: var(--aksent-svak-tekst);
-  box-shadow: 0 0 0 1px var(--aksent) inset;
+  border-color: var(--handling);
+  background: var(--valgt);
+  color: var(--valgt-tekst);
+  box-shadow: 0 0 0 1px var(--handling) inset;
 }
 
 .vakt-segmentknapp:has(input:focus-visible) {
-  outline: 2px solid var(--aksent);
+  outline: 2px solid var(--handling);
   outline-offset: 2px;
 }
 
@@ -121,11 +117,11 @@
 }
 
 .vakt-prikk.white {
-  background: #f6f1e4;
+  background: #ffffff;
 }
 
 .vakt-prikk.black {
-  background: #2b2a27;
+  background: #14204d;
 }
 
 .vakt {
@@ -179,18 +175,17 @@
   min-width: 0;
 }
 
-/* Rammen rundt brettet sier hva som skjer: messing når alarmen går, og utfallets farge etterpå. */
+/* Rammen rundt brettet sier hva som skjer: fremhevet når alarmen går, og utfallets farge etterpå. */
 .vakt-brett {
   position: relative;
   padding: 5px 5px 11px;
-  border-radius: 8px;
   background: var(--flate);
   box-shadow: 0 0 0 1px var(--linje-sterk), var(--skygge);
   transition: box-shadow 0.25s;
 }
 
 .vakt-brett.svar {
-  box-shadow: 0 0 0 3px var(--messing), var(--skygge);
+  box-shadow: 0 0 0 3px var(--fremhevet), var(--skygge);
 }
 
 .vakt-brett.svar.bom,
@@ -200,7 +195,7 @@
 }
 
 .vakt-brett.vist.treff {
-  box-shadow: 0 0 0 3px var(--aksent), var(--skygge);
+  box-shadow: 0 0 0 3px var(--handling), var(--skygge);
 }
 
 .vakt-brett.vist.bonus {
@@ -211,15 +206,14 @@
   box-shadow: 0 0 0 3px var(--advarsel), var(--skygge);
 }
 
-/* Lunta: en tynn messingtråd under brettet som brenner ned fra høyre mens stillingen står. */
+/* Lunta: en tynn fremhevettråd under brettet som brenner ned fra høyre mens stillingen står. */
 .vakt-lunte {
   position: absolute;
   left: 5px;
   right: 5px;
   bottom: 4px;
   height: 3px;
-  border-radius: 2px;
-  background: var(--messing);
+  background: var(--fremhevet);
   transform-origin: left;
   transform: scaleX(0);
 }
@@ -234,7 +228,7 @@
   }
 
   65% {
-    background-color: var(--messing);
+    background-color: var(--fremhevet);
   }
 
   to {
@@ -248,9 +242,9 @@
   position: relative;
 }
 
-/* Alarmen: rammen blinker ut i messing. Et treff eller en bonus lyser ut i sin farge. */
+/* Alarmen: rammen blinker ut i blått. Et treff eller en bonus lyser ut i sin farge. */
 .vakt-brett.svar.alarm {
-  animation: vakt-blink-messing 0.6s ease-out;
+  animation: vakt-blink-fremhevet 0.6s ease-out;
 }
 
 .vakt-brett.vist.treff {
@@ -261,13 +255,13 @@
   animation: vakt-blink-bonus 0.8s ease-out;
 }
 
-@keyframes vakt-blink-messing {
+@keyframes vakt-blink-fremhevet {
   from {
-    box-shadow: 0 0 0 3px var(--messing), 0 0 0 3px var(--messing), var(--skygge);
+    box-shadow: 0 0 0 3px var(--fremhevet), 0 0 0 3px var(--fremhevet), var(--skygge);
   }
 
   to {
-    box-shadow: 0 0 0 3px var(--messing), 0 0 0 24px transparent, var(--skygge);
+    box-shadow: 0 0 0 3px var(--fremhevet), 0 0 0 24px transparent, var(--skygge);
   }
 }
 
@@ -310,7 +304,7 @@
   }
 }
 
-/* Gnistene: en ring i utfallets farge og åtte messinggnister som spruter ut fra ruta. */
+/* Gnistene: en ring i utfallets farge og åtte fremhevetgnister som spruter ut fra ruta. */
 .vakt-gnister {
   position: absolute;
   left: calc(var(--x) * 12.5%);
@@ -350,8 +344,8 @@
   height: 9px;
   margin-left: -4.5px;
   border-radius: 50%;
-  background: var(--messing);
-  box-shadow: 0 0 8px var(--messing);
+  background: var(--fremhevet);
+  box-shadow: 0 0 8px var(--fremhevet);
 }
 
 @keyframes vakt-ring {
@@ -402,12 +396,8 @@
   justify-content: center;
   gap: 14px;
   border: 0;
-  border-radius: 6px;
   background: var(--tekst);
   color: var(--flate);
-  box-shadow:
-    inset 0 0 0 3px var(--tekst),
-    inset 0 0 0 4px color-mix(in srgb, var(--flate) 45%, transparent);
   font: var(--skrift-tittel-vekt) 22px/1 var(--skrift-tittel);
   letter-spacing: 0.02em;
   cursor: pointer;
@@ -415,7 +405,7 @@
 }
 
 .vakt-alarm:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--tekst) 88%, var(--messing));
+  background: color-mix(in srgb, var(--tekst) 88%, var(--fremhevet));
 }
 
 .vakt-alarm:active:not(:disabled) {
@@ -423,7 +413,7 @@
 }
 
 .vakt-alarm:focus-visible {
-  outline: 2px solid var(--messing);
+  outline: 2px solid var(--fremhevet);
   outline-offset: 3px;
 }
 
@@ -435,7 +425,6 @@
 .vakt-tast {
   padding: 3px 8px;
   border: 1px solid color-mix(in srgb, var(--flate) 40%, transparent);
-  border-radius: 4px;
   font: 400 12px var(--skrift-notasjon);
   letter-spacing: 0;
   opacity: 0.75;
@@ -465,7 +454,6 @@
   align-items: center;
   gap: 10px;
   border: 1px solid var(--linje-sterk);
-  border-radius: 6px;
   background: var(--flate);
   color: var(--tekst);
   font: 600 15px var(--skrift);
@@ -474,7 +462,7 @@
 }
 
 .vakt-hopp:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--flate) 85%, var(--messing));
+  background: color-mix(in srgb, var(--flate) 85%, var(--fremhevet));
 }
 
 .vakt-hopp:active:not(:disabled) {
@@ -482,7 +470,7 @@
 }
 
 .vakt-hopp:focus-visible {
-  outline: 2px solid var(--messing);
+  outline: 2px solid var(--fremhevet);
   outline-offset: 3px;
 }
 
@@ -517,7 +505,7 @@
 
 .vakt-oppgave {
   gap: 12px;
-  border-top: 3px double var(--messing);
+  border-top: 6px solid var(--fremhevet);
 }
 
 .vakt-oppgave.bom {
@@ -540,7 +528,6 @@
 
 .vakt-lapp {
   padding: 3px 10px;
-  border-radius: 999px;
   font: 600 13px var(--skrift);
   white-space: nowrap;
 }
@@ -566,10 +553,10 @@
   color: var(--advarsel);
 }
 
-/* Brukerens eget trekk, i messing som pilen på brettet. Messing sier ikke om det var godt. */
+/* Brukerens eget trekk, fremhevet som pilen på brettet. Fremhevingen sier ikke om det var godt. */
 .vakt-lapp.ditt {
-  background: color-mix(in srgb, var(--messing) 16%, var(--flate));
-  color: var(--messing-tekst);
+  background: color-mix(in srgb, var(--fremhevet) 16%, var(--flate));
+  color: var(--fremhevet-tekst);
 }
 
 .vakt-avsloring-tittel .vakt-lapp,
@@ -577,13 +564,12 @@
   animation: vakt-sprett 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both;
 }
 
-/* Treff på rad: et messingmerke ved siden av lappen. */
+/* Treff på rad: et fremhevetmerke ved siden av lappen. */
 .vakt-parad {
   margin-left: auto;
   padding: 3px 10px;
-  border: 1px solid var(--messing);
-  border-radius: 999px;
-  color: var(--messing-tekst);
+  border: 1px solid var(--fremhevet);
+  color: var(--fremhevet-tekst);
   font: 600 13px var(--skrift);
   white-space: nowrap;
   animation-delay: 0.2s;
@@ -596,15 +582,15 @@
   }
 }
 
-/* Tidsbonusen: messing, for den er pynt på et treff som allerede er grønt. */
+/* Tidsbonusen: fremhevet, for den er pynt på et treff som allerede er grønt. */
 .vakt-lapp.tidsbonus {
-  background: var(--messing);
+  background: var(--fremhevet);
   color: var(--flate);
 }
 
-/* Brettet mens straffen spilles av: en messingramme, som når alarmen går. */
+/* Brettet mens straffen spilles av: en fremhevetramme, som når alarmen går. */
 .vakt-brett.avspilles {
-  box-shadow: 0 0 0 3px var(--messing), var(--skygge);
+  box-shadow: 0 0 0 3px var(--fremhevet), var(--skygge);
 }
 
 .vakt-avspiller {
@@ -612,8 +598,7 @@
   flex-direction: column;
   gap: 10px;
   padding: 10px 12px;
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--messing) 8%, var(--flate));
+  background: color-mix(in srgb, var(--fremhevet) 8%, var(--flate));
   animation: vakt-inn 0.3s ease both;
 }
 
@@ -629,7 +614,6 @@
 .vakt-straffelinje button {
   padding: 3px 7px;
   border: 0;
-  border-radius: 4px;
   background: none;
   color: var(--tekst);
   font: 500 14px var(--skrift-notasjon);
@@ -637,7 +621,7 @@
 }
 
 .vakt-straffelinje button:hover {
-  background: color-mix(in srgb, var(--messing) 18%, var(--flate));
+  background: color-mix(in srgb, var(--fremhevet) 18%, var(--flate));
 }
 
 .vakt-straffelinje .bukk button {
@@ -645,7 +629,7 @@
 }
 
 .vakt-straffelinje button[aria-current] {
-  background: var(--messing);
+  background: var(--fremhevet);
   color: var(--flate);
 }
 
@@ -691,7 +675,6 @@
 
 .vakt-andel {
   height: 8px;
-  border-radius: 4px;
   background: linear-gradient(90deg, var(--linje-sterk) calc(var(--andel) * 100%), var(--linje) 0);
 }
 
@@ -720,7 +703,7 @@
   flex-wrap: wrap;
   gap: 6px 18px;
   padding: 10px 0;
-  border-top: 3px double var(--linje-sterk);
+  border-top: 2px solid var(--tekst);
   border-bottom: 1px solid var(--linje);
   color: var(--dempet);
   font-size: 14px;
@@ -762,11 +745,11 @@
   gap: 18px;
 }
 
-/* Arten av en kritisk stilling: en liten stikktittel ved utfallet, som i en trykt bok. */
+/* Arten av en kritisk stilling: ved siden av utfallet. */
 /* Trekket brukeren stoppet etter, eller bukken som gikk forbi. */
 .vakt-bukk {
   font: 600 16px var(--skrift-notasjon);
-  color: var(--messing-tekst);
+  color: var(--fremhevet-tekst);
 }
 
 /* Årvåkenhet og presisjon som to store tall side om side, i tittelskriften. */
@@ -823,7 +806,6 @@
 
 .vakt-funnet-stolpe {
   height: 8px;
-  border-radius: 4px;
   background: linear-gradient(90deg, var(--aksent) calc(var(--andel) * 100%), var(--linje) 0);
 }
 
@@ -835,7 +817,7 @@
 
 .vakt-vaktbok {
   gap: 12px;
-  border-top: 3px double var(--linje-sterk);
+  border-top: 2px solid var(--tekst);
   animation: vakt-inn 0.5s 0.15s ease both;
 }
 
@@ -892,7 +874,6 @@
   justify-content: space-between;
   gap: 12px;
   border: 1px solid transparent;
-  border-radius: 6px;
   background: none;
   color: var(--tekst);
   font: inherit;
@@ -905,8 +886,8 @@
 }
 
 .vakt-oyeblikk button[aria-current='true'] {
-  border-color: var(--messing);
-  background: color-mix(in srgb, var(--messing) 10%, var(--flate));
+  border-color: var(--fremhevet);
+  background: color-mix(in srgb, var(--fremhevet) 10%, var(--flate));
 }
 
 .vakt-trekkliste {
@@ -952,7 +933,6 @@
 .vakt-trekkliste button {
   padding: 0 2px;
   border: 0;
-  border-radius: 3px;
   background: none;
   color: inherit;
   font: inherit;
@@ -961,15 +941,14 @@
 
 .vakt-trekkliste button:hover,
 .vakt-trekkliste button[aria-current] {
-  background: var(--messing);
+  background: var(--fremhevet);
   color: var(--flate);
 }
 
 /* Et trekk som kan holdes inne for å se stillingen før det. */
 .vakt-trekkmerke {
   padding: 1px 6px;
-  border: 1px dashed color-mix(in srgb, var(--messing) 70%, transparent);
-  border-radius: 4px;
+  border: 1px dashed color-mix(in srgb, var(--fremhevet) 70%, transparent);
   background: none;
   cursor: pointer;
   touch-action: none;
@@ -980,16 +959,16 @@
 .vakt-trekkmerke:hover,
 .vakt-trekkmerke:active {
   border-style: solid;
-  background: color-mix(in srgb, var(--messing) 14%, var(--flate));
+  background: color-mix(in srgb, var(--fremhevet) 14%, var(--flate));
 }
 
 .vakt-alarmrad .vakt-trekkmerke {
   font-size: 14px;
 }
 
-/* Når brukeren ser tilbake: stiplet messingramme rundt brettet, og en linje under som sier hvor. */
+/* Når brukeren ser tilbake: stiplet fremhevetramme rundt brettet, og en linje under som sier hvor. */
 .vakt-brett.titter {
-  box-shadow: 0 0 0 3px var(--flate), 0 0 0 5px var(--messing), var(--skygge);
+  box-shadow: 0 0 0 3px var(--flate), 0 0 0 5px var(--fremhevet), var(--skygge);
   animation: none;
 }
 
@@ -1005,8 +984,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  border-radius: 999px;
-  background: var(--messing);
+  background: var(--fremhevet);
   color: var(--flate);
   box-shadow: var(--skygge);
   font-size: 14px;
@@ -1022,9 +1000,8 @@
 .vakt-titt button {
   padding: 3px 10px;
   border: 0;
-  border-radius: 999px;
   background: var(--flate);
-  color: var(--messing-tekst);
+  color: var(--fremhevet-tekst);
   font: 600 13px var(--skrift);
   white-space: nowrap;
   cursor: pointer;
@@ -1045,13 +1022,13 @@
 /* ---------------------------------------------------------------- stigen */
 
 /* Stigen på oppsettsiden: ratingen som et stort tall, gradene som fire medaljer på rad, og målerne mot
-   neste grad. Den står mellom doble linjer, som et avsnitt i en trykt bok. */
+   neste grad. Den står mellom to linjer. */
 .vakt-stige {
   display: flex;
   flex-direction: column;
   gap: 12px;
   padding: 14px 0;
-  border-block: 3px double var(--linje-sterk);
+  border-block: 2px solid var(--tekst);
 }
 
 .vakt-stige p {
@@ -1094,7 +1071,6 @@
   gap: 2px;
   min-width: 52px;
   padding: 6px 2px 4px;
-  border-radius: 6px;
   font-size: 12px;
   color: var(--dempet);
 }
@@ -1102,7 +1078,7 @@
 /* Graden brukeren øver mot er merket med en grønn ramme. */
 .vakt-grader li.aktiv {
   color: var(--tekst);
-  box-shadow: inset 0 0 0 1.5px var(--aksent);
+  box-shadow: inset 0 0 0 1.5px var(--handling);
 }
 
 .vakt-stige-neste {
@@ -1183,7 +1159,6 @@
 .vakt-krav-stolpe {
   position: relative;
   height: 8px;
-  border-radius: 4px;
   --fyll: var(--linje-sterk);
   background: linear-gradient(90deg, var(--fyll) calc(var(--andel) * 100%), var(--linje) 0);
 }
@@ -1237,7 +1212,7 @@
   align-items: center;
   gap: 16px;
   padding: 12px 0;
-  border-block: 3px double var(--linje-sterk);
+  border-block: 2px solid var(--tekst);
 }
 
 .vakt-stigeendring > div {
@@ -1252,7 +1227,7 @@
 }
 
 .vakt-stigeendring.opp {
-  border-color: var(--messing);
+  border-color: var(--fremhevet);
 }
 
 .vakt-stigeendring.opp .vakt-medalje {

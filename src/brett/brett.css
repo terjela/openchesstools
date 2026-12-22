@@ -1,12 +1,7 @@
-/* Brettet er rammet inn med en tynn blekkstrek litt utenfor, som et diagram i en sjakkbok. */
 .brett {
   width: 100%;
   aspect-ratio: 1;
-  border-radius: 2px;
   overflow: hidden;
-  outline: 1px solid color-mix(in srgb, var(--tekst) 55%, transparent);
-  outline-offset: 3px;
-  box-shadow: 0 10px 28px -14px rgb(40 30 10 / 0.45);
 }
 
 .brett .cg-wrap {
@@ -26,11 +21,11 @@
 }
 
 .brett cg-board square.last-move {
-  background-color: color-mix(in srgb, var(--markering) 65%, transparent);
+  background-color: var(--markering);
 }
 
 .brett cg-board square.selected {
-  background-color: color-mix(in srgb, var(--aksent) 45%, transparent);
+  background-color: color-mix(in srgb, var(--fremhevet) 45%, transparent);
 }
 
 .brett cg-board square.move-dest {
@@ -47,8 +42,8 @@
 
 /* Et felt verktøyet vil peke på, f.eks. brikken et hint gjelder. */
 .brett cg-board square.markert {
-  background: color-mix(in srgb, var(--aksent) 35%, transparent);
-  box-shadow: inset 0 0 0 4px var(--aksent);
+  background: color-mix(in srgb, var(--fremhevet) 35%, transparent);
+  box-shadow: inset 0 0 0 4px var(--fremhevet);
 }
 
 /*
@@ -60,8 +55,8 @@
  */
 .brett {
   container-type: inline-size;
-  --koord-pa-lys: #3f5c46;
-  --koord-pa-mork: #f8f3e7;
+  --koord-pa-lys: #3b4a86;
+  --koord-pa-mork: #ffffff;
 }
 
 .brett .cg-wrap coords {
@@ -123,19 +118,18 @@
   width: 100%;
   height: 100%;
   overflow: hidden;
-  border-radius: 4px;
-  background: #2b2a27;
+  background: #14204d;
   /* Kanten skiller den hvite delen fra en lys bakgrunn. */
   box-shadow:
     0 0 0 1px var(--linje-sterk),
-    0 1px 2px rgba(20, 32, 27, 0.16);
+    0 1px 2px transparent;
 }
 
 .vurderingsstolpe-hvit {
   position: absolute;
   inset: auto 0 0 0;
   height: calc(var(--hvit) * 100%);
-  background: #f6f1e4;
+  background: #ffffff;
   transition: height 0.4s ease;
 }
 
@@ -168,12 +162,12 @@
 }
 
 .vurderingsstolpe-tall.hos-hvit {
-  color: #2b2a27;
+  color: #14204d;
 }
 
 .vurderingsstolpe-tall.hos-sort {
   inset: 3px 0 auto 0;
-  color: #f6f1e4;
+  color: #ffffff;
 }
 
 .vurderingsstolpe.snudd .vurderingsstolpe-tall.hos-hvit {
@@ -190,14 +184,13 @@
 
 /*
  * Liggende stolpe over brettet (økten på mobil): en tynn stripe der den hvite delen vokser fra venstre,
- * med midten markert i messing og tallet til høyre for stripen.
+ * med midten markert i blått og tallet til høyre for stripen.
  */
 .vurderingsstolpe.liggende {
   display: flex;
   align-items: center;
   gap: 8px;
   overflow: visible;
-  border-radius: 0;
   background: none;
   box-shadow: none;
 }
@@ -211,7 +204,7 @@
   position: relative;
   height: 6px;
   overflow: hidden;
-  background: #2b2a27;
+  background: #14204d;
 }
 
 .vurderingsstolpe-felt::after {
@@ -219,7 +212,7 @@
   position: absolute;
   inset: 0 auto 0 50%;
   width: 1px;
-  background: var(--messing);
+  background: var(--fremhevet);
 }
 
 .vurderingsstolpe.liggende .vurderingsstolpe-hvit {

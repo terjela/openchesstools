@@ -48,20 +48,28 @@ export const en: Tekst = {
     tilMorkt: 'Switch to dark theme',
     tilLyst: 'Switch to light theme',
   },
+  finn: {
+    knapp: 'Find a tool',
+    tittel: 'Find a tool',
+    felt: 'The name of a tool, or the square it is on',
+    plass: 'Name or square, such as a3',
+    ingen: 'No tool by that name.',
+    lukk: 'Close',
+    rute: (r: string) => `Square ${r}`,
+  },
   hjem: {
-    stikktittel: 'Open toolbox',
     tittel: 'Tools for getting better at chess.',
     beskrivelse:
       'Free chess tools: an opening trainer where you practise openings the way they are actually played, a game analysis and a blunder check where you practise spotting blunders. No account needed.',
-    ingress:
-      'Here is an opening trainer where you practise openings the way people actually play them, a game analysis that separates the mistakes you should have avoided from those almost everyone at your level makes, and a blunder check where you practise spotting blunders while the game is running. More tools are on the way. You do not need an account. Without signing in, your progress is stored in your browser.',
+    ingress: 'Free and open, and you do not need an account. Without signing in, your progress is stored in your browser.',
     start: 'Start the opening trainer',
+    fortsett: 'Pick up where you left off',
     verktoy: 'Tools',
-    tilgjengelig: 'Available now',
-    apne: 'Open the tool',
-    planlagt: 'Planned',
     kommer: 'Coming',
-    planlagte: [{ navn: 'Tactics puzzles', beskrivelse: 'Find the best move in positions with a tactical solution.' }],
+    planlagte: { taktikk: { navn: 'Tactics puzzles', beskrivelse: 'Find the best move in positions with a tactical solution.' } },
+    /** Når i et parti verktøyet er til hjelp. Verktøyene er gruppert etter det. */
+    faser: { alle: 'All', for: 'Before the game', under: 'During the game', etter: 'After the game' },
+    filter: 'When do you need it?',
   },
   konto: {
     tittel: 'Account',
@@ -228,7 +236,7 @@ export const en: Tekst = {
     etterTrekket: (trekk: string, v: Vurdering) => `After ${trekk}: ${vurdering(v)}.`,
     sluttstilling: 'The game is over.',
     pilene: (elo: number) =>
-      `The arrows show the moves within reach around ${elo}: green ones hold, red ones are mistakes. The move that was played is in brass.`,
+      `The arrows show the moves within reach around ${elo}: green ones hold, red ones are mistakes. The move that was played is dark blue.`,
     venter: 'Waiting for the analysis …',
     provHjelp: 'Move a piece or click a move in the list to try it. The opponent replies with the most common move at the level.',
     prov: (trekk: string) => `Try ${trekk}`,
@@ -365,7 +373,7 @@ export const en: Tekst = {
     iPartiet: (trekk: string, holdt: boolean | null) =>
       `In the game, ${trekk} was played${holdt === null ? '' : holdt ? ', which holds' : ', which is a mistake'}.`,
     pilene: (bukk: boolean) =>
-      `Green arrows ${bukk ? 'punish the blunder' : 'hold'}, red ones ${bukk ? 'do not' : 'are mistakes'}. Your move is in brass.`,
+      `Green arrows ${bukk ? 'punish the blunder' : 'hold'}, red ones ${bukk ? 'do not' : 'are mistakes'}. Your move is dark blue.`,
     paRad: (n: number) => `${n} in a row`,
     arvakenhet: 'Alertness',
     arvakenhetHjelp: 'How many of the blunders you stopped for.',

@@ -28,7 +28,7 @@ Grensene er satt før verktøyet er prøvd på mange partier, og må justeres et
 
 Alle analyseverktøy viser Stockfish sitt beste trekk, men det er ofte et trekk ingen på spillerens nivå ville sett. Det viktigste i partianalysen er derfor det **Beste trekket innen rekkevidde**: det beste av trekkene minst 10 % på nivået spiller, når det holder. Stockfish sitt trekk står med, men dempet.
 
-Når man står på et trekk, viser brettet stillingen der trekket ble spilt, ikke stillingen etter. Da står alt om valget på samme sted: trekkene innen rekkevidde som piler, grønne når de holder og røde når de er en **Feil**, og trekket som ble spilt i messing. Slik ser man hva man burde gjort uten å gå et trekk tilbake.
+Når man står på et trekk, viser brettet stillingen der trekket ble spilt, ikke stillingen etter. Da står alt om valget på samme sted: trekkene innen rekkevidde som piler, grønne når de holder og røde når de er en **Feil**, og trekket som ble spilt i mørkeblått. Slik ser man hva man burde gjort uten å gå et trekk tilbake.
 
 Hvert trekk innen rekkevidde står med Stockfish sin vurdering etter trekket, sett fra hvit som stolpen. Et trykk på trekket, eller et trekk gjort på brettet, starter en **Sidelinje**: motstanderen svarer med det trekket Maia mener er vanligst på motstanderens rating, og hver stilling i sidelinjen analyseres som stillingene i partiet. Svaret er det vanligste, ikke det beste, for spørsmålet er hvordan det ville gått mot en på nivået. Spiller man trekket fra partiet, går man bare et trekk frem.
 

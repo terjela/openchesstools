@@ -22,6 +22,7 @@ import {
   spillUci,
 } from './analyse';
 import { type Analysetilstand, type Eloer, type Stillingsanalyse, stillingerI, useAnalyse, useStilling } from './kjoring';
+import { MotivAnalyse, Plakathode } from '../../ramme/Plakat';
 import './partianalyse.css';
 
 /** Ratingen som brukes når partiet ikke har noen. */
@@ -53,50 +54,50 @@ function Innliming({ onParti }: { onParti: (p: Parti) => void }) {
     else onParti(svar);
   };
   return (
-    <div className="analyse-start smal">
-      <header>
-        <p className="stikk">{t.navn}</p>
-        <h1 className="tittel">{t.tittel}</h1>
-      </header>
-      <p className="ingress">{t.forklaring}</p>
-      <form
-        className="kort analyse-skjema"
-        onSubmit={(e) => {
-          e.preventDefault();
-          les();
-        }}
-      >
-        <label className="felt">
-          {t.pgn}
-          <textarea
-            value={pgn}
-            onChange={(e) => {
-              setPgn(e.target.value);
-              setFeil(null);
-            }}
-            rows={10}
-            spellCheck={false}
-            autoFocus
-            placeholder={'[White "…"]\n[Black "…"]\n\n1. e4 e5 2. Nf3 …'}
-            aria-describedby="pgn-hjelp"
-            aria-invalid={feil !== null}
-          />
-        </label>
-        <p id="pgn-hjelp" className="dempet analyse-hjelp">
-          {t.pgnHjelp}
-        </p>
-        {feil && (
-          <p className="analyse-feil" role="alert">
-            {feil}
+    <div className="analyse-start plakatside">
+      <Plakathode farge="rosa" tittel={t.tittel} motiv={<MotivAnalyse />}>
+        <p>{t.forklaring}</p>
+      </Plakathode>
+      <div className="plakatside-innhold">
+        <form
+          className="kort analyse-skjema"
+          onSubmit={(e) => {
+            e.preventDefault();
+            les();
+          }}
+        >
+          <label className="felt">
+            {t.pgn}
+            <textarea
+              value={pgn}
+              onChange={(e) => {
+                setPgn(e.target.value);
+                setFeil(null);
+              }}
+              rows={10}
+              spellCheck={false}
+              autoFocus
+              placeholder={'[White "…"]\n[Black "…"]\n\n1. e4 e5 2. Nf3 …'}
+              aria-describedby="pgn-hjelp"
+              aria-invalid={feil !== null}
+            />
+          </label>
+          <p id="pgn-hjelp" className="dempet analyse-hjelp">
+            {t.pgnHjelp}
           </p>
-        )}
-        <div className="knapperad">
-          <button type="submit" className="knapp" disabled={!pgn.trim()}>
-            {t.analyser}
-          </button>
-        </div>
-      </form>
-      <p className="dempet analyse-kreditering">{t.kreditering}</p>
+          {feil && (
+            <p className="analyse-feil" role="alert">
+              {feil}
+            </p>
+          )}
+          <div className="knapperad">
+            <button type="submit" className="knapp" disabled={!pgn.trim()}>
+              {t.analyser}
+            </button>
+          </div>
+        </form>
+        <p className="dempet analyse-kreditering">{t.kreditering}</p>
+      </div>
     </div>
   );
 }
@@ -157,11 +158,11 @@ function Analysevisning({ parti, onNytt }: { parti: Parti; onNytt: () => void })
   const beste = her?.linjer?.[0];
   const vurdering = beste ? fraHvit(beste, hvit) : null;
   const forrige = sidelinje ? spiltISidelinjen[spiltISidelinjen.length - 1] : parti.trekk[valgt - 1];
-  // Trekket som ble spilt herfra, i partiet eller i sidelinjen, fremheves i messing.
+  // Trekket som ble spilt herfra, i partiet eller i sidelinjen, fremheves i mørkeblått.
   const neste = sidelinje ? sidelinje.trekk[sidelinje.peker] : parti.trekk[valgt];
   const kandidater = kandidaterI(her);
   const storst = Math.max(...kandidater.map((k) => k.andel), 0.01);
-  // Trekkene innen rekkevidde i grønt eller rødt etter om de holder, og trekket som ble spilt i messing.
+  // Trekkene innen rekkevidde i grønt eller rødt etter om de holder, og trekket som ble spilt i mørkeblått.
   const piler: Pil[] = [
     ...kandidater
       .filter((k) => k.holder !== null && k.uci !== neste?.uci)

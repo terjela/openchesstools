@@ -51,6 +51,7 @@ import {
   stigen,
   tidNadd,
 } from './stige';
+import { MotivVakt, Plakathode } from '../../ramme/Plakat';
 import './vaktpost.css';
 
 /** Hvor lenge hver stilling står, i millisekunder, eller null når brukeren går videre selv. */
@@ -139,112 +140,112 @@ function Oppsettside({
   // På stigen velges ratingen bare før det første partiet; siden er det stigen som flytter den.
   const visRating = !paStigen || !stand.begynt;
   return (
-    <div className="vakt-start smal">
-      <header>
-        <p className="stikk">{t.navn}</p>
-        <h1 className="tittel">{t.tittel}</h1>
-      </header>
-      <p className="ingress">{t.forklaring}</p>
-      <form
-        className="kort vakt-skjema"
-        onSubmit={(e) => {
-          e.preventDefault();
-          onEndre({ ...oppsett, elo: visRating ? bruk() : oppsett.elo });
-          onStart();
-        }}
-      >
-        <fieldset className="vakt-valg">
-          <legend className="felt">{t.modus}</legend>
-          <div className="vakt-segment">
-            {(['stige', 'fritt'] as Modus[]).map((modus) => (
-              <label key={modus} className={`vakt-segmentknapp${oppsett.modus === modus ? ' valgt' : ''}`}>
-                <input
-                  type="radio"
-                  name="vakt-modus"
-                  checked={oppsett.modus === modus}
-                  onChange={() => onEndre({ ...oppsett, modus })}
-                />
-                {t.modi[modus]}
-              </label>
-            ))}
-          </div>
-          <p className="dempet vakt-hjelp">{t.modusHjelp[oppsett.modus]}</p>
-        </fieldset>
-
-        {paStigen && <Stigekort stand={stand} />}
-
-        {visRating && (
-          <>
-            <label className="felt">
-              {paStigen ? t.begynnPa : t.rating}
-              <input
-                type="number"
-                inputMode="numeric"
-                min={MIN_ELO}
-                max={MAKS_ELO}
-                step={50}
-                value={elo}
-                onChange={(e) => setElo(e.target.value)}
-                onBlur={bruk}
-                aria-describedby="vakt-rating-hjelp"
-              />
-            </label>
-            <p id="vakt-rating-hjelp" className="dempet vakt-hjelp">
-              {t.ratingHjelp}
-            </p>
-          </>
-        )}
-
-        <fieldset className="vakt-valg">
-          <legend className="felt">{t.farge}</legend>
-          <div className="vakt-segment">
-            {(['white', 'black'] as const).map((farge) => (
-              <label key={farge} className={`vakt-segmentknapp${oppsett.nederst === farge ? ' valgt' : ''}`}>
-                <input
-                  type="radio"
-                  name="vakt-farge"
-                  checked={oppsett.nederst === farge}
-                  onChange={() => onEndre({ ...oppsett, nederst: farge })}
-                />
-                <span className={`vakt-prikk ${farge}`} aria-hidden="true" />
-                {farge === 'white' ? t.hvit : t.sort}
-              </label>
-            ))}
-          </div>
-          <p className="dempet vakt-hjelp">{t.fargeHjelp}</p>
-        </fieldset>
-
-        {!paStigen && (
+    <div className="vakt-start plakatside">
+      <Plakathode farge="natt" tittel={t.tittel} motiv={<MotivVakt />}>
+        <p>{t.forklaring}</p>
+      </Plakathode>
+      <div className="plakatside-innhold">
+        <form
+          className="kort vakt-skjema"
+          onSubmit={(e) => {
+            e.preventDefault();
+            onEndre({ ...oppsett, elo: visRating ? bruk() : oppsett.elo });
+            onStart();
+          }}
+        >
           <fieldset className="vakt-valg">
-            <legend className="felt">{t.tempo}</legend>
+            <legend className="felt">{t.modus}</legend>
             <div className="vakt-segment">
-              {TEMPOER.map((tempo) => (
-                <label key={tempo} className={`vakt-segmentknapp${oppsett.tempo === tempo ? ' valgt' : ''}`}>
+              {(['stige', 'fritt'] as Modus[]).map((modus) => (
+                <label key={modus} className={`vakt-segmentknapp${oppsett.modus === modus ? ' valgt' : ''}`}>
                   <input
                     type="radio"
-                    name="vakt-tempo"
-                    checked={oppsett.tempo === tempo}
-                    onChange={() => onEndre({ ...oppsett, tempo })}
+                    name="vakt-modus"
+                    checked={oppsett.modus === modus}
+                    onChange={() => onEndre({ ...oppsett, modus })}
                   />
-                  <span>
-                    {t.tempoer[tempo]}
-                    <small>{TEMPO[tempo] === null ? t.selv : t.sekunder(TEMPO[tempo] / 1000)}</small>
-                  </span>
+                  {t.modi[modus]}
                 </label>
               ))}
             </div>
-            <p className="dempet vakt-hjelp">{t.tempoHjelp}</p>
+            <p className="dempet vakt-hjelp">{t.modusHjelp[oppsett.modus]}</p>
           </fieldset>
-        )}
 
-        <div className="knapperad">
-          <button type="submit" className="knapp">
-            {t.start}
-          </button>
-        </div>
-      </form>
-      <Vaktbok partier={partier} />
-      <p className="dempet vakt-kreditering">{t.kreditering}</p>
+          {paStigen && <Stigekort stand={stand} />}
+
+          {visRating && (
+            <>
+              <label className="felt">
+                {paStigen ? t.begynnPa : t.rating}
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min={MIN_ELO}
+                  max={MAKS_ELO}
+                  step={50}
+                  value={elo}
+                  onChange={(e) => setElo(e.target.value)}
+                  onBlur={bruk}
+                  aria-describedby="vakt-rating-hjelp"
+                />
+              </label>
+              <p id="vakt-rating-hjelp" className="dempet vakt-hjelp">
+                {t.ratingHjelp}
+              </p>
+            </>
+          )}
+
+          <fieldset className="vakt-valg">
+            <legend className="felt">{t.farge}</legend>
+            <div className="vakt-segment">
+              {(['white', 'black'] as const).map((farge) => (
+                <label key={farge} className={`vakt-segmentknapp${oppsett.nederst === farge ? ' valgt' : ''}`}>
+                  <input
+                    type="radio"
+                    name="vakt-farge"
+                    checked={oppsett.nederst === farge}
+                    onChange={() => onEndre({ ...oppsett, nederst: farge })}
+                  />
+                  <span className={`vakt-prikk ${farge}`} aria-hidden="true" />
+                  {farge === 'white' ? t.hvit : t.sort}
+                </label>
+              ))}
+            </div>
+            <p className="dempet vakt-hjelp">{t.fargeHjelp}</p>
+          </fieldset>
+
+          {!paStigen && (
+            <fieldset className="vakt-valg">
+              <legend className="felt">{t.tempo}</legend>
+              <div className="vakt-segment">
+                {TEMPOER.map((tempo) => (
+                  <label key={tempo} className={`vakt-segmentknapp${oppsett.tempo === tempo ? ' valgt' : ''}`}>
+                    <input
+                      type="radio"
+                      name="vakt-tempo"
+                      checked={oppsett.tempo === tempo}
+                      onChange={() => onEndre({ ...oppsett, tempo })}
+                    />
+                    <span>
+                      {t.tempoer[tempo]}
+                      <small>{TEMPO[tempo] === null ? t.selv : t.sekunder(TEMPO[tempo] / 1000)}</small>
+                    </span>
+                  </label>
+                ))}
+              </div>
+              <p className="dempet vakt-hjelp">{t.tempoHjelp}</p>
+            </fieldset>
+          )}
+
+          <div className="knapperad">
+            <button type="submit" className="knapp">
+              {t.start}
+            </button>
+          </div>
+        </form>
+        <Vaktbok partier={partier} />
+        <p className="dempet vakt-kreditering">{t.kreditering}</p>
+      </div>
     </div>
   );
 }
@@ -751,7 +752,7 @@ function Gnister({ rute, nederst, utfall }: { rute: string; nederst: 'white' | '
   );
 }
 
-/** Trekkene innen rekkevidde i grønt eller rødt etter om de holder, og brukerens trekk i messing. */
+/** Trekkene innen rekkevidde i grønt eller rødt etter om de holder, og brukerens trekk i mørkeblått. */
 function pilerFor(v: Stillingsvurdering, svar: Svar | null): Pil[] {
   const storst = Math.max(...v.kandidater.map((k) => k.andel), 0.01);
   return [

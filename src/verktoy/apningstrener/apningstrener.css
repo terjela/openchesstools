@@ -5,7 +5,7 @@
   gap: 24px;
 }
 
-/* Seksjonene på valgsidene har overskrift med dobbel linje under, og trenger mer luft over seg enn treningen. */
+/* Seksjonene på valgsidene har overskrift, og trenger mer luft over seg enn treningen. */
 .velg {
   gap: 40px;
 }
@@ -35,7 +35,6 @@
 .apningstre {
   background: var(--flate);
   border: 1px solid var(--linje);
-  border-radius: 12px;
   overflow: hidden;
 }
 
@@ -59,7 +58,6 @@
   width: 44px;
   height: 44px;
   border: 0;
-  border-radius: 8px;
   background: none;
   color: var(--dempet);
   font-size: 22px;
@@ -77,8 +75,8 @@
 }
 
 .gren-veksle:hover {
-  background: var(--aksent-svak);
-  color: var(--aksent-svak-tekst);
+  background: var(--valgt);
+  color: var(--valgt-tekst);
 }
 
 .gren-innhold {
@@ -116,9 +114,9 @@
 
 /* «Hvit» og «Sort» i listen er like tunge: begge med kant, og fargen står bare i prikken foran. */
 .fargevalg .knapp:hover {
-  border-color: var(--aksent);
-  background: var(--aksent-svak);
-  color: var(--aksent-svak-tekst);
+  border-color: var(--handling);
+  background: var(--valgt);
+  color: var(--valgt-tekst);
 }
 
 /*
@@ -127,37 +125,37 @@
  */
 .fargeveksler .farge-hvit span {
   background: #ffffff;
-  color: #14201b;
+  color: #14204d;
   border-color: var(--linje-sterk);
 }
 
 .fargeveksler .farge-sort span {
-  background: #161a18;
+  background: #14204d;
   color: #ffffff;
   border-color: var(--linje-sterk);
 }
 
 .fargeveksler .farge-hvit:hover span {
-  background: #e8ece8;
+  background: #e8ebf5;
 }
 
 .fargeveksler .farge-sort:hover span {
-  background: #2c3430;
+  background: #2b3a78;
 }
 
-/* Den valgte fargen får hake og en grønn ramme, siden bakgrunnen nå viser fargen og ikke valget. */
+/* Den valgte fargen får hake og en ramme, siden bakgrunnen nå viser fargen og ikke valget. */
 .fargeveksler input:checked + span {
   font-weight: 600;
-  box-shadow: inset 0 0 0 3px var(--aksent);
+  box-shadow: inset 0 0 0 3px var(--handling);
 }
 
 .fargeveksler .farge-hvit input:checked + span {
   background: #ffffff;
-  color: #14201b;
+  color: #14204d;
 }
 
 .fargeveksler .farge-sort input:checked + span {
-  background: #161a18;
+  background: #14204d;
   color: #ffffff;
 }
 
@@ -182,7 +180,7 @@
 }
 
 .fargeprikk.sort {
-  background: #161a18;
+  background: #14204d;
 }
 
 .apningsnavn {
@@ -215,9 +213,7 @@
   font-family: var(--skrift-notasjon);
   font-size: 12px;
   font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--messing-tekst);
+  color: var(--fremhevet-tekst);
 }
 
 .ukefremgang strong {
@@ -259,9 +255,9 @@
   border-top: 1px solid var(--linje);
 }
 
-/* En rad som nesten har nådd neste steg på stigen: en messingstrek langs kanten. */
+/* En rad som nesten har nådd neste steg på stigen: en fremhevetstrek langs kanten. */
 .pagaende-rader li.nesten {
-  box-shadow: inset 3px 0 var(--messing);
+  box-shadow: inset 3px 0 var(--fremhevet);
 }
 
 /* Lenken fyller raden, med menyen ved siden av. */
@@ -276,7 +272,6 @@
   min-width: 0;
   min-height: 56px;
   padding: 8px 4px 8px 12px;
-  border-radius: 8px;
   display: flex;
   align-items: center;
   gap: 4px;
@@ -286,7 +281,7 @@
 
 .pagaende-lenke:hover,
 .pagaende-lenke:focus-visible {
-  background: var(--aksent-svak);
+  background: var(--valgt);
 }
 
 .pagaende-lenke .fargeprikk {
@@ -318,7 +313,7 @@
   flex: none;
   font-size: 24px;
   line-height: 1;
-  color: var(--aksent);
+  color: var(--handling);
 }
 
 /* Menyen med slett-valgene: diskret, og ikke ved siden av «Fortsett» som en lik knapp. */
@@ -327,7 +322,6 @@
   width: 36px;
   height: 44px;
   border: 0;
-  border-radius: 8px;
   background: none;
   color: var(--dempet);
   font-size: 20px;
@@ -338,8 +332,8 @@
 .meny-knapp:hover,
 .meny-knapp:focus-visible,
 .meny-knapp[aria-expanded='true'] {
-  background: var(--aksent-svak);
-  color: var(--aksent-svak-tekst);
+  background: var(--valgt);
+  color: var(--valgt-tekst);
 }
 
 .pagaende-meny {
@@ -386,13 +380,12 @@
   padding: 0;
   list-style: none;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 16px;
 }
 
 /*
- * Et startkort er én lenke. Det løfter seg og får messingkant øverst når pekeren er over det, som
- * verktøykortene på forsiden. Nederst, under en tynn linje, står fargen man trener med og en pil.
+ * Et startkort er én lenke. Det får blekkant når pekeren er over det. Nederst, under en tynn linje, står fargen man trener med og en pil.
  */
 .anbefalte > li {
   display: flex;
@@ -403,7 +396,6 @@
   gap: 4px;
   color: var(--tekst);
   text-decoration: none;
-  border-top: 3px solid var(--linje);
   transition:
     transform 0.2s cubic-bezier(0.2, 0.7, 0.2, 1),
     box-shadow 0.2s,
@@ -411,9 +403,7 @@
 }
 
 .anbefalt:hover {
-  transform: translateY(-3px);
-  border-top-color: var(--messing);
-  box-shadow: var(--skygge), 0 14px 28px -16px rgb(0 0 0 / 0.35);
+  box-shadow: inset 0 0 0 2px var(--tekst);
 }
 
 .anbefalt p {
@@ -437,7 +427,7 @@
 
 .anbefalt-pil {
   margin-left: auto;
-  color: var(--aksent);
+  color: var(--handling);
   transition: transform 0.2s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
@@ -455,20 +445,19 @@
   width: 30px;
   height: 30px;
   padding: 3px;
-  border-radius: 3px;
-  stroke: #1d1c19;
+  stroke: #14204d;
   stroke-width: 1.4;
   stroke-linejoin: round;
 }
 
 .bonde.hvit {
   background: var(--felt-mork);
-  fill: #f6f1e4;
+  fill: #ffffff;
 }
 
 .bonde.sort {
   background: var(--felt-lys);
-  fill: #1d1c19;
+  fill: #14204d;
 }
 
 /* Nivå med forklaringen under. */
@@ -487,7 +476,6 @@
 .oppsett-boks {
   background: var(--flate);
   border: 1px solid var(--linje);
-  border-radius: 12px;
 }
 
 .oppsett-boks > summary {
@@ -500,7 +488,6 @@
   gap: 2px;
   list-style: none;
   cursor: pointer;
-  border-radius: 12px;
 }
 
 .oppsett-boks > summary::-webkit-details-marker {
@@ -523,7 +510,7 @@
 }
 
 .oppsett-boks > summary:hover {
-  background: var(--aksent-svak);
+  background: var(--valgt);
 }
 
 .oppsett-boks-tittel {
@@ -533,7 +520,6 @@
 .oppsett-boks .oppsett {
   border: 0;
   border-top: 1px solid var(--linje);
-  border-radius: 0 0 12px 12px;
 }
 
 /* Sidehodet over brettet er kompakt, så brettet får mest mulig av høyden. */
@@ -656,9 +642,7 @@
 .utfall-straffet {
   display: inline-block;
   padding: 2px 10px;
-  border-radius: 999px;
-  background: var(--aksent);
-  color: var(--aksent-tekst);
+  background: var(--dom-tekst);
   font-size: 15px;
   vertical-align: 0.1em;
 }
@@ -670,38 +654,51 @@
  */
 .dom {
   --dom-farge: var(--aksent);
-  --dom-flate: var(--aksent-svak);
+  --dom-tekst: var(--pa-signal);
   display: flex;
   flex-direction: column;
   gap: 4px;
   margin-bottom: 8px;
-  padding: 10px 14px;
-  border-radius: 8px;
-  border-left: 4px solid var(--dom-farge);
-  background: var(--dom-flate);
+  padding: 14px 18px 16px;
+  background: var(--dom-farge);
+  color: var(--dom-tekst);
+}
+
+.dom .utfall,
+.dom .dempet,
+.dom .dom-vurdering,
+.dom .trekkmerke-ikon {
+  color: inherit;
 }
 
 .dom-utenfor,
 .dom-bedre,
 .dom-tvilsomt {
-  --dom-farge: var(--advarsel);
-  --dom-flate: var(--advarsel-svak);
+  --dom-farge: var(--gul);
+  --dom-tekst: var(--natt);
 }
 
 .dom-feil {
   --dom-farge: var(--feil);
-  --dom-flate: color-mix(in srgb, var(--feil) 10%, transparent);
+}
+
+.dom-ukjent,
+.dom.vant {
+  background: none;
+  color: var(--tekst);
+  box-shadow: inset 0 0 0 2px var(--dom-farge);
 }
 
 .dom-ukjent {
   --dom-farge: var(--linje-sterk);
-  --dom-flate: none;
 }
 
-.dom.vant {
-  --dom-flate: none;
-  border: 1px solid var(--linje);
-  border-left: 3px solid var(--dom-farge);
+.dom.vant .utfall {
+  color: var(--dom-farge);
+}
+
+.dom .utfall-straffet {
+  color: var(--dom-farge);
 }
 
 .dom-topp {
@@ -712,12 +709,10 @@
 }
 
 .dom-trekk {
-  font-size: 18px;
-  font-weight: 600;
-}
-
-.dom .utfall:not(.utfall-straffet) {
-  color: var(--dom-farge);
+  font-size: 38px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.035em;
 }
 
 .dom-frivillig {
@@ -734,7 +729,6 @@
 .trekkmerke {
   padding: 1px 8px;
   border: 1px solid transparent;
-  border-radius: 999px;
   background: var(--obs-svak);
   color: var(--obs);
   font: 600 12px/16px var(--skrift);
@@ -787,7 +781,6 @@
   margin: -4px -8px;
   padding: 4px 8px;
   border: 0;
-  border-radius: 6px;
   background: none;
   color: inherit;
   font: inherit;
@@ -797,11 +790,11 @@
 
 .alternativ:hover,
 .alternativ:focus-visible {
-  background: var(--aksent-svak);
+  background: var(--valgt);
 }
 
 .alternativ:focus-visible {
-  outline: 2px solid var(--aksent);
+  outline: 2px solid var(--handling);
 }
 
 .hint {
@@ -812,7 +805,6 @@
 .stolpe {
   display: block;
   height: 8px;
-  border-radius: 4px;
   background: var(--linje);
   overflow: hidden;
 }
@@ -820,11 +812,10 @@
 .stolpe > span {
   display: block;
   height: 100%;
-  border-radius: 4px;
   background: var(--aksent);
 }
 
-/* Merket for det neste steg krever: en messingstrek tvers over stolpen. */
+/* Merket for det neste steg krever: en fremhevetstrek tvers over stolpen. */
 .stolpe {
   position: relative;
 }
@@ -834,8 +825,7 @@
   top: 0;
   width: 2px;
   margin-left: -1px;
-  border-radius: 0;
-  background: var(--messing);
+  background: var(--fremhevet);
 }
 
 /* Neste steg på stigen, under målerne og når en linje er ferdig. */
@@ -872,7 +862,6 @@
   margin: -2px -6px;
   padding: 2px 6px;
   border: 0;
-  border-radius: 6px;
   background: none;
   color: var(--tekst);
   font: inherit;
@@ -883,7 +872,7 @@
 
 .trekkliste .trekk-tilbake:hover:not(:disabled),
 .trekkliste .trekk-tilbake:focus-visible {
-  background: var(--aksent-svak);
+  background: var(--valgt);
 }
 
 .trekkliste .trekk-tilbake:disabled {
@@ -894,13 +883,12 @@
   justify-self: start;
   margin: -2px -6px;
   padding: 2px 6px;
-  border-radius: 6px;
 }
 
 /* Trekket musen holder over, og som brettet viser stillingen etter. */
 .trekkliste .vist,
 .trekkliste .trekk-tilbake.vist:disabled {
-  background: var(--aksent-svak);
+  background: var(--valgt);
 }
 
 /*
@@ -986,7 +974,6 @@
   padding: 20px;
   background: var(--flate);
   border: 1px solid var(--linje);
-  border-radius: 12px;
 }
 
 .oppsett-brett {
@@ -1032,7 +1019,6 @@
   min-height: 32px;
   padding: 2px 6px;
   border: 0;
-  border-radius: 6px;
   background: none;
   color: var(--tekst);
   font: inherit;
@@ -1041,12 +1027,12 @@
 
 .oppsett-trekk button:hover,
 .oppsett-trekk button:focus-visible {
-  background: var(--aksent-svak);
+  background: var(--valgt);
 }
 
 .oppsett-trekk button.naa {
   font-weight: 600;
-  background: var(--aksent-svak);
+  background: var(--valgt);
 }
 
 .advarsel {
@@ -1094,8 +1080,6 @@
 
 .okt-status .oppgave .liten-tittel {
   font-size: 13px;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .okt-status .knapperad {
@@ -1128,11 +1112,11 @@
 
 .hjelptekst {
   font-weight: 600;
-  color: var(--aksent);
+  color: var(--handling);
 }
 
 .trykk-igjen {
-  color: var(--aksent);
+  color: var(--handling);
   font-weight: 600;
 }
 
@@ -1164,7 +1148,7 @@
 .forklaringer summary {
   padding: 10px 0;
   font-weight: 600;
-  color: var(--aksent);
+  color: var(--handling);
   cursor: pointer;
 }
 
